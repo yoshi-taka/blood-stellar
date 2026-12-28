@@ -1,0 +1,136 @@
+namespace stellar;
+
+@derive(Copy, Eq) pub enum Cue { Quiet, Intro, Step, Fire, Hit, Lost, Bonus, End }
+@derive(Copy) pub struct Controls { left: bool = false, right: bool = false, fire: bool = false }
+pub struct Game {
+    phase: Phase = .Title
+    seed: u64
+    awards: Vec<u64>
+    high: u64 = 0
+    score: u64 = 0
+    wave: u64 = 1
+    humans: u64 = 10
+    shots: u64 = 0
+    hits: u64 = 0
+    quota: u64 = 9
+    gun: u64 = 15
+    x: u64 = 13
+    y: u64 = 0
+    beam: u64 = 0
+    points: u64 = 0
+    bonus: u64 = 0
+    delay: u64 = 750
+    paused: bool = false
+    muted: bool = false
+}
+pub fn game(seed: u64) -> Game { Game { seed: seed % 4294967296, awards: prices() } }
+priv fn roll(mut g: Game, sides: u64) -> u64 {
+    g.seed = (1664525 * g.seed + 1013904223) % 4294967296
+    g.seed * sides / 4294967296
+}
+pub fn spawn_x(die: u64) -> u64 {
+    if die <= 12 { 13 } else if die > 28 { 28 } else { die }
+}
+priv fn spawn(mut g: Game) {
+    let die = roll(mut g,33)
+    g.x = spawn_x(die)
+    g.y = 0
+    g.phase = .Fall
+}
+priv fn begin_wave(mut g: Game) {
+    let n = roll(mut g,15)
+    g.quota = if n < 9 { 9 } else { n }
+    g.gun = 15
+    g.hits = 0
+    g.shots = 0
+    g.bonus = 0
+    spawn(mut g)
+}
+priv fn end(mut g: Game) -> Cue {
+    g.phase = .End
+    if g.score > g.high { g.high = g.score }
+    .End
+}
+pub fn start(mut g: Game) -> Cue {
+    let high = g.high
+    let muted = g.muted
+    g = game(g.seed)
+    g.high = high
+    g.muted = muted
+    g.phase = .Intro
+    g.delay = 35
+    .Intro
+}
+// One joystick sample per enemy row; shots sweep the frozen board, as in
+// STELLAR.BAS lines 20-26. Reaching row 21 preempts firing (213-214).
+pub fn descend(mut g: Game, keys: Controls, die: u64) -> Cue {
+    g.y = g.y + 1
+    g.x = drift(g.x,die)
+    g.gun = steer(g.gun,keys)
+    g.phase = approach(g.y == 21,keys.fire)
+    if g.phase is .Beam {
+        g.shots = g.shots + 1
+        g.beam = 20
+        return .Fire
+    }
+    if g.phase is .Retreat { return .Lost }
+    .Step
+}
+priv fn beam_step(mut g: Game) -> Cue {
+    if g.beam == g.y && g.gun == g.x {
+        g.points = g.awards[20 - g.y]
+        g.score = g.score + g.points
+        g.hits = g.hits + 1
+        g.phase = .Flash
+        g.delay = 16
+        return .Hit
+    }
+    if g.beam > 1 { g.beam = g.beam - 1; return .Quiet }
+    g.phase = result(false,false,g.shots == 75)
+    if g.phase is .End { return end(mut g) }
+    .Quiet
+}
+priv fn after_hit(mut g: Game) -> Cue {
+    let next = result(true,g.hits == g.quota,g.shots == 75)
+    if next is .End { return end(mut g) }
+    if next is .Bonus {
+        g.bonus = g.humans * g.wave * g.hits * 10
+        g.score = g.score + g.bonus
+        g.humans = g.humans + 1
+        g.phase = .Bonus
+        g.delay = 120
+        return .Bonus
+    }
+    spawn(mut g)
+    .Quiet
+}
+pub fn tick(mut g: Game, keys: Controls) -> Cue {
+    if g.paused { return .Quiet }
+    if g.delay > 0 { g.delay = g.delay - 1; return .Quiet }
+    match g.phase {
+        .Title => return start(mut g)
+        .Help | .End => return .Quiet
+        .Intro => begin_wave(mut g)
+        .Bonus => { g.wave = g.wave + 1; begin_wave(mut g) }
+        .Fall => {
+            let die = roll(mut g,51)
+            let cue = descend(mut g,keys,die)
+            if g.phase is .Fall { g.delay = 6 }
+            return cue
+        }
+        .Beam => return beam_step(mut g)
+        .Flash => return after_hit(mut g)
+        .Retreat => {
+            if g.y > 1 { g.y = g.y - 1; return .Quiet }
+            g.humans = g.humans - 1
+            g.phase = escape(g.humans == 0)
+            if g.phase is .End { return end(mut g) }
+            // Lines 450-510 reuse the outer FOR variable B. NEXT B
+            // resumes at row 1, without rolling another spawn position.
+            g.y = 0
+            g.x = if g.x == 27 { 14 } else { g.x + 1 }
+            g.delay = 22
+        }
+    }
+    .Quiet
+}

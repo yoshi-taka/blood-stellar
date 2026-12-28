@@ -1,0 +1,112 @@
+namespace stellar;
+
+// One type per altitude. The row and award are advanced together, so a
+// successful hit can't be priced using the next invader's position.
+@derive(Copy) pub struct Tag<T> {}
+@derive(Copy) pub struct Bottom {}
+@derive(Copy) pub struct Above<T> {}
+pub trait Altitude { fn award(t: Tag<Self>) -> u64 }
+impl Altitude for Bottom { fn award(_t: Tag<Bottom>) -> u64 { 100 } }
+impl<T: Altitude> Altitude for Above<T> {
+    fn award(_t: Tag<Above<T>>) -> u64 { 10 + Altitude.award(Tag<T> {}) }
+}
+priv fn add_five<T: Altitude>(_t: Tag<T>, mut awards: Vec<u64>) {
+    awards.push(Altitude.award(Tag<T> {}))
+    awards.push(Altitude.award(Tag<Above<T>> {}))
+    awards.push(Altitude.award(Tag<Above<Above<T>>> {}))
+    awards.push(Altitude.award(Tag<Above<Above<Above<T>>>> {}))
+    awards.push(Altitude.award(Tag<Above<Above<Above<Above<T>>>>> {}))
+}
+priv fn add_ten<T: Altitude>(_t: Tag<T>, mut awards: Vec<u64>) {
+    add_five(Tag<T> {}, mut awards)
+    add_five(Tag<Above<Above<Above<Above<Above<T>>>>>> {}, mut awards)
+}
+pub fn prices() -> Vec<u64> {
+    let a: Vec<u64> = []
+    add_ten(Tag<Bottom> {}, mut a)
+    add_ten(Tag<Above<Above<Above<Above<Above<Above<Above<Above<Above<Above<Bottom>>>>>>>>>>> {}, mut a)
+    a
+}
+
+// BASIC 213 precedes 214; 420 precedes 425. Both edge cases matter.
+@derive(Copy) pub struct No {}
+@derive(Copy) pub struct Yes {}
+@derive(Copy) pub struct Approach<Breach,Trigger> {}
+@derive(Copy) pub struct Result<Hit,Quota,Empty> {}
+@derive(Copy) pub struct Escape<Last> {}
+@derive(Copy) pub struct Descend {}
+@derive(Copy) pub struct Shoot {}
+@derive(Copy) pub struct Lose {}
+@derive(Copy) pub struct Spawn {}
+@derive(Copy) pub struct Clear {}
+@derive(Copy) pub struct Over {}
+pub trait Transition<Next> {}
+impl<T> Transition<Lose> for Approach<Yes,T> {}
+impl Transition<Shoot> for Approach<No,Yes> {}
+impl Transition<Descend> for Approach<No,No> {}
+impl<E> Transition<Clear> for Result<Yes,Yes,E> {}
+impl Transition<Spawn> for Result<Yes,No,No> {}
+impl Transition<Over> for Result<Yes,No,Yes> {}
+impl<Q> Transition<Over> for Result<No,Q,Yes> {}
+impl<Q> Transition<Descend> for Result<No,Q,No> {}
+impl Transition<Over> for Escape<Yes> {}
+impl Transition<Descend> for Escape<No> {}
+
+@derive(Copy, Eq) pub enum Phase { Title, Help, Intro, Fall, Beam, Flash, Retreat, Bonus, End }
+pub trait Decode { fn phase(t: Tag<Self>) -> Phase }
+impl Decode for Descend { fn phase(_t: Tag<Descend>) -> Phase { .Fall } }
+impl Decode for Shoot { fn phase(_t: Tag<Shoot>) -> Phase { .Beam } }
+impl Decode for Lose { fn phase(_t: Tag<Lose>) -> Phase { .Retreat } }
+impl Decode for Spawn { fn phase(_t: Tag<Spawn>) -> Phase { .Flash } }
+impl Decode for Clear { fn phase(_t: Tag<Clear>) -> Phase { .Bonus } }
+impl Decode for Over { fn phase(_t: Tag<Over>) -> Phase { .End } }
+priv fn select<I: Transition<O>, O: Decode>(_input: I) -> Phase { Decode.phase(Tag<O> {}) }
+priv fn approach(breach: bool, fire: bool) -> Phase {
+    if breach {
+        if fire { select(Approach<Yes,Yes> {}) } else { select(Approach<Yes,No> {}) }
+    } else if fire { select(Approach<No,Yes> {}) } else { select(Approach<No,No> {}) }
+}
+priv fn result(hit: bool, quota: bool, empty: bool) -> Phase {
+    if hit {
+        if quota {
+            if empty { select(Result<Yes,Yes,Yes> {}) } else { select(Result<Yes,Yes,No> {}) }
+        } else if empty { select(Result<Yes,No,Yes> {}) } else { select(Result<Yes,No,No> {}) }
+    } else if empty { select(Result<No,No,Yes> {}) } else { select(Result<No,No,No> {}) }
+}
+pub fn escape(last: bool) -> Phase {
+    if last { select(Escape<Yes> {}) } else { select(Escape<No> {}) }
+}
+
+// Moving left at the minimum and right at the maximum are distinct
+// transitions from the invader's asymmetric right-edge snap (line 179).
+@derive(Copy) pub struct Min {}
+@derive(Copy) pub struct Mid {}
+@derive(Copy) pub struct Max {}
+@derive(Copy) pub struct Zig {}
+@derive(Copy) pub struct Zag {}
+@derive(Copy) pub struct Move<Edge,Direction> {}
+@derive(Copy) pub struct Stay {}
+@derive(Copy) pub struct Snap {}
+pub trait Shift { fn apply(t: Tag<Self>, x: u64) -> u64 }
+impl Shift for Zig { fn apply(_t: Tag<Zig>, x: u64) -> u64 { x - 1 } }
+impl Shift for Zag { fn apply(_t: Tag<Zag>, x: u64) -> u64 { x + 1 } }
+impl Shift for Stay { fn apply(_t: Tag<Stay>, x: u64) -> u64 { x } }
+impl Shift for Snap { fn apply(_t: Tag<Snap>, _x: u64) -> u64 { 27 } }
+impl Transition<Stay> for Move<Min,Zig> {}
+impl Transition<Stay> for Move<Max,Zag> {}
+impl<D> Transition<D> for Move<Mid,D> {}
+impl Transition<Snap> for Move<Max,Snap> {}
+priv fn shift<I: Transition<O>, O: Shift>(_input: I, x: u64) -> u64 { Shift.apply(Tag<O> {},x) }
+pub fn steer(x: u64, keys: Controls) -> u64 {
+    if keys.left == keys.right { return x }
+    if keys.left {
+        if x == 11 { shift(Move<Min,Zig> {},x) } else { shift(Move<Mid,Zig> {},x) }
+    } else if x == 28 { shift(Move<Max,Zag> {},x) } else { shift(Move<Mid,Zag> {},x) }
+}
+pub fn drift(x: u64, die: u64) -> u64 {
+    if die <= 20 {
+        if x == 12 { shift(Move<Min,Zig> {},x) } else { shift(Move<Mid,Zig> {},x) }
+    } else if die >= 30 {
+        if x >= 27 { shift(Move<Max,Snap> {},x) } else { shift(Move<Mid,Zag> {},x) }
+    } else { x }
+}

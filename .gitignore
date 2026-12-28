@@ -1,0 +1,7 @@
+# Local builds
+/stellar
+/stellar.dSYM/
+/build/
+
+# macOS Finder
+.DS_Store
