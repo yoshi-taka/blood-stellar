@@ -1,0 +1,256 @@
+namespace stellar;
+
+@derive(Copy) priv struct BlastVoice<A,B> {}
+@derive(Copy) priv struct PokeyRetreat<After> {}
+@derive(Copy) priv struct LossSweep {}
+@derive(Copy) priv struct PokeyEnd {}
+@derive(Copy) priv struct PokeySound<Divider,Distortion,Volume> {}
+@derive(Copy) priv struct PokeyMute {}
+@derive(Copy) priv struct PokeyUp<Start,Step> {}
+@derive(Copy) priv struct PokeyDown<Start,Step> {}
+@derive(Copy) priv struct PokeyFixed<N> {}
+@derive(Copy) priv struct PokeyFade<Start,Step,Divisor> {}
+@derive(Copy) priv struct PokeyRandomVolume<Min,Range> {}
+
+// Line 405 writes channel A first, then B. B retains its previous value in between.
+impl SfxPreset<BlastVoice<
+        PokeySound<PokeyUp<D0,Dec<D1,D0>>,D0,PokeyFade<Dec<D1,D5>,Dec<D1,D0>,Dec<D1,D7>>>,
+        PokeySound<PokeyUp<Dec<Dec<D1,D2>,D8>,D5>,D8,PokeyRandomVolume<D8,D7>>
+>> for SfxExplosion {}
+
+// The terminal branch on line 506 skips the entire sweep.
+impl SfxPreset<PokeyRetreat<LossSweep>> for SfxLost {}
+impl SfxPreset<PokeyRetreat<PokeyEnd>> for SfxLastDrop {}
+
+impl<A,B> SfxCompile<BlastVoice<A,B>> for BlastVoice<A,B> {}
+impl<After> SfxCompile<PokeyRetreat<After>> for PokeyRetreat<After> {}
+
+priv trait PokeyParameter { fn at(_param: SfxType<Self>, stage: u64, random: u64) -> u64 }
+impl<N: SfxNumber> PokeyParameter for PokeyFixed<N> {
+    fn at(_param: SfxType<PokeyFixed<N>>, _stage: u64, _random: u64) -> u64 {
+        SfxNumber.value(SfxType<N> {})
+    }
+}
+impl<Start: SfxNumber,Step: SfxNumber> PokeyParameter for PokeyUp<Start,Step> {
+    fn at(_param: SfxType<PokeyUp<Start,Step>>, stage: u64, _random: u64) -> u64 {
+        SfxNumber.value(SfxType<Start> {}) + stage * SfxNumber.value(SfxType<Step> {})
+    }
+}
+impl<Start: SfxNumber,Step: SfxNumber> PokeyParameter for PokeyDown<Start,Step> {
+    fn at(_param: SfxType<PokeyDown<Start,Step>>, stage: u64, _random: u64) -> u64 {
+        SfxNumber.value(SfxType<Start> {}) - stage * SfxNumber.value(SfxType<Step> {})
+    }
+}
+impl<Start: SfxNumber,Step: SfxNumber,Divisor: SfxNumber> PokeyParameter for PokeyFade<Start,Step,Divisor> {
+    fn at(_param: SfxType<PokeyFade<Start,Step,Divisor>>, stage: u64, _random: u64) -> u64 {
+        let divisor = SfxNumber.value(SfxType<Divisor> {})
+        let start = SfxNumber.value(SfxType<Start> {})
+        (start * divisor - stage * SfxNumber.value(SfxType<Step> {}) + divisor / 2) / divisor
+    }
+}
+impl<Min: SfxNumber,Range: SfxNumber> PokeyParameter for PokeyRandomVolume<Min,Range> {
+    fn at(_param: SfxType<PokeyRandomVolume<Min,Range>>, _stage: u64, random: u64) -> u64 {
+        SfxNumber.value(SfxType<Min> {}) + (random * SfxNumber.value(SfxType<Range> {}) + 32768) / 65536
+    }
+}
+
+@derive(Copy,Eq) priv struct PokeyRegisters { divider: u64 = 0, distortion: u64 = 0, volume: u64 = 0 }
+@derive(Copy) priv struct PokeyStage { end_sample: u64, a: PokeyRegisters, b: PokeyRegisters }
+
+priv trait DescribePokeySound { fn at(_sound: SfxType<Self>, stage: u64, random: u64) -> PokeyRegisters }
+impl DescribePokeySound for PokeyMute {
+    fn at(_sound: SfxType<PokeyMute>, _stage: u64, _random: u64) -> PokeyRegisters { PokeyRegisters {} }
+}
+impl<Divider: PokeyParameter,Distortion: SfxNumber,Volume: PokeyParameter> DescribePokeySound for PokeySound<Divider,Distortion,Volume> {
+    fn at(_sound: SfxType<PokeySound<Divider,Distortion,Volume>>, stage: u64, random: u64) -> PokeyRegisters {
+        PokeyRegisters {
+            divider: PokeyParameter.at(SfxType<Divider> {},stage,random)
+            distortion: SfxNumber.value(SfxType<Distortion> {})
+            volume: PokeyParameter.at(SfxType<Volume> {},stage,random)
+        }
+    }
+}
+
+priv trait RetreatTail { fn append(_tail:SfxType<Self>,mut stages:Vec<PokeyStage>) }
+impl RetreatTail for PokeyEnd {
+    fn append(_tail:SfxType<PokeyEnd>,mut _stages:Vec<PokeyStage>) {}
+}
+@derive(Copy) priv struct SweepAt<Divider> {}
+@derive(Copy) priv struct SweepStart {}
+@derive(Copy) priv struct SweepDone {}
+priv trait SweepWrite<Before,Next,Sound,End> {}
+priv fn sweep_write<Op:SweepWrite<I,J,S,T>,I,J,S:DescribePokeySound,T:SfxNumber>(
+    _op:SfxType<Op>,mut stages:Vec<PokeyStage>,_prior:SweepAt<I>) -> SweepAt<J> {
+    stages.push(PokeyStage { end_sample:drop_end_sample(SfxType<T> {}),
+        a:DescribePokeySound.at(SfxType<S> {},0,0),b:PokeyRegisters {} })
+    SweepAt<J> {}
+}
+priv trait BlastPair<Prev,Next,Second,End> {}
+priv fn blast_pair<Op:BlastPair<I,J,T,U>,I:SfxNumber,J,T:SfxNumber,U:SfxNumber,A:DescribePokeySound,B:DescribePokeySound>(
+    _op:SfxType<Op>,_voice:SfxType<BlastVoice<A,B>>,mut stages:Vec<PokeyStage>,_prev:Position<I>) -> Position<J> {
+    let i = SfxNumber.value(SfxType<I> {})
+    let random = 1u64
+    for _j in 0..(i+1) { random = (random * 25173 + 13849) % 65536 }
+    let a = DescribePokeySound.at(SfxType<A> {},i,random)
+    let b = stages[stages.len()-1].b
+    stages.push(PokeyStage { end_sample:drop_end_sample(SfxType<T> {}),a,b })
+    stages.push(PokeyStage { end_sample:drop_end_sample(SfxType<U> {}),a,
+        b:DescribePokeySound.at(SfxType<B> {},i,random) })
+    Position<J> {}
+}
+impl<A:DescribePokeySound,B:DescribePokeySound> DescribeSfx for BlastVoice<A,B> {
+    fn describe(voice:SfxType<BlastVoice<A,B>>) -> SfxProgram {
+        .Pokey(blast_program(voice))
+    }
+}
+
+priv fn drop_end_sample<End: SfxNumber>(_end: SfxType<End>) -> u64 {
+    drop_ns(SfxNumber.value(SfxType<End> {})) * sample_rate() / 1000000000
+}
+
+priv fn append_drop_row<End: SfxNumber>(_end: SfxType<End>, row: u64, mut stages: Vec<PokeyStage>) {
+    stages.push(PokeyStage {
+        end_sample: drop_end_sample(SfxType<End> {})
+        a: DescribePokeySound.at(SfxType<PokeySound<PokeyDown<Dec<Dec<D2,D1>,D0>,Dec<D1,D0>>,D2,PokeyFixed<D8>>> {},row,0)
+        b: PokeyRegisters {}
+    })
+}
+
+impl<After: RetreatTail> DescribeSfx for PokeyRetreat<After> {
+    fn describe(_voice: SfxType<PokeyRetreat<After>>) -> SfxProgram {
+        let stages: Vec<PokeyStage> = []
+        // From entry at line 450 to the first write at line 500.
+        stages.push(PokeyStage {
+            end_sample: drop_end_sample(SfxType<DropClock0> {})
+            a: PokeyRegisters {}
+            b: PokeyRegisters {}
+        })
+        // Each line 500 write lasts until the next entry at 500 or 501.
+        append_drop_row(SfxType<DropClock1> {},0,mut stages)
+        append_drop_row(SfxType<DropClock2> {},1,mut stages)
+        append_drop_row(SfxType<DropClock3> {},2,mut stages)
+        append_drop_row(SfxType<DropClock4> {},3,mut stages)
+        append_drop_row(SfxType<DropClock5> {},4,mut stages)
+        append_drop_row(SfxType<DropClock6> {},5,mut stages)
+        append_drop_row(SfxType<DropClock7> {},6,mut stages)
+        append_drop_row(SfxType<DropClock8> {},7,mut stages)
+        append_drop_row(SfxType<DropClock9> {},8,mut stages)
+        append_drop_row(SfxType<DropClock10> {},9,mut stages)
+        append_drop_row(SfxType<DropClock11> {},10,mut stages)
+        append_drop_row(SfxType<DropClock12> {},11,mut stages)
+        append_drop_row(SfxType<DropClock13> {},12,mut stages)
+        append_drop_row(SfxType<DropClock14> {},13,mut stages)
+        append_drop_row(SfxType<DropClock15> {},14,mut stages)
+        append_drop_row(SfxType<DropClock16> {},15,mut stages)
+        append_drop_row(SfxType<DropClock17> {},16,mut stages)
+        append_drop_row(SfxType<DropClock18> {},17,mut stages)
+        append_drop_row(SfxType<DropClock19> {},18,mut stages)
+        append_drop_row(SfxType<DropClock20> {},19,mut stages)
+        append_drop_row(SfxType<DropClock21> {},20,mut stages)
+        RetreatTail.append(SfxType<After> {},mut stages)
+        .Pokey(move stages)
+    }
+}
+
+@derive(Copy) priv struct PokeyVoice { remaining:u64, high:bool }
+@derive(Copy) priv struct AtariSound {}
+@derive(Copy) priv struct ToggleBit {}
+@derive(Copy) priv struct NoiseBit {}
+@derive(Copy) priv struct HoldBit {}
+priv trait DividerRule<Initial,Step,ReloadBias,InitialBit> {}
+impl DividerRule<D1,D1,D1,D0> for AtariSound {}
+priv trait VoiceRule<Pure,Noise,Blocked,High,Low> {}
+impl VoiceRule<ToggleBit,NoiseBit,HoldBit,PositiveSample,NegativeSample> for AtariSound {}
+priv trait BitAction { fn bit(_t:SfxType<Self>,prior:bool,noise:bool) -> bool }
+impl BitAction for ToggleBit {
+    fn bit(_t:SfxType<ToggleBit>,prior:bool,_noise:bool) -> bool { !prior }
+}
+impl BitAction for NoiseBit {
+    fn bit(_t:SfxType<NoiseBit>,_prior:bool,noise:bool) -> bool { noise }
+}
+impl BitAction for HoldBit {
+    fn bit(_t:SfxType<HoldBit>,prior:bool,_noise:bool) -> bool { prior }
+}
+priv fn start_voice<T:DividerRule<I,S,R,B>,I:SfxNumber,S,R,B:SfxNumber>(_t:T) -> PokeyVoice {
+    PokeyVoice { remaining:SfxNumber.value(SfxType<I> {}),high:SfxNumber.value(SfxType<B> {}) != 0 }
+}
+priv fn divider_due<T:DividerRule<I,S,R,B>,I,S:SfxNumber,R:SfxNumber,B>(_t:T,mut voice:PokeyVoice,divider:u64) -> bool {
+    voice.remaining -= SfxNumber.value(SfxType<S> {})
+    if voice.remaining != 0 { return false }
+    voice.remaining = divider+SfxNumber.value(SfxType<R> {})
+    true
+}
+priv trait PokeyMix<Clock,Gain,Bypass,Pure> {}
+impl PokeyMix<Dec<Dec<Dec<Dec<D6,D3>,D9>,D2>,D1>,Dec<Dec<D2,D0>,D0>,D8,D2> for AtariSound {}
+@derive(Copy) priv struct Mixer { clock:u64, gain:i16, bypass:u64, pure:u64 }
+priv fn mixer<T:PokeyMix<C,G,B,P>,C:SfxNumber,G:SfxNumber,B:SfxNumber,P:SfxNumber>(_t:T) -> Mixer {
+    Mixer { clock:SfxNumber.value(SfxType<C> {}),gain:SfxNumber.value(SfxType<G> {}).to_i16(),
+        bypass:SfxNumber.value(SfxType<B> {}),pure:SfxNumber.value(SfxType<P> {}) }
+}
+
+priv fn clock_pokey<T:VoiceRule<P,N,B,H,L>,P:BitAction,N:BitAction,B:BitAction,H,L>(
+    _t:T,mut voice: PokeyVoice, regs: PokeyRegisters, gate: bool, noise: bool, mix:Mixer) {
+    if !divider_due(AtariSound {},mut voice,regs.divider) { return }
+    // AUDC's high bit bypasses the poly5 gate; the pure bit toggles
+    // the output instead of taking the long polynomial's next bit.
+    if (regs.distortion & mix.bypass) != 0 || gate {
+        voice.high = if (regs.distortion & mix.pure) != 0 { BitAction.bit(SfxType<P> {},voice.high,noise) }
+            else { BitAction.bit(SfxType<N> {},voice.high,noise) }
+    } else {
+        voice.high = BitAction.bit(SfxType<B> {},voice.high,noise)
+    }
+}
+
+priv fn pokey_level<T:VoiceRule<P,N,B,H,L>,P,N,B,H:SampleSign,L:SampleSign>(_t:T,voice: PokeyVoice, regs: PokeyRegisters, mix:Mixer) -> i16 {
+    let amp = regs.volume.to_i16() * mix.gain
+    if voice.high { SampleSign.pokey(SfxType<H> {},amp) } else { SampleSign.pokey(SfxType<L> {},amp) }
+}
+
+@derive(Copy) priv struct GateNoise {}
+@derive(Copy) priv struct VoiceNoise {}
+priv trait NoiseRule<Width,Tap,Seed> {}
+impl NoiseRule<D5,D2,Dec<D3,D1>> for GateNoise {}
+impl NoiseRule<Dec<D1,D7>,D3,Dec<Dec<Dec<Dec<Dec<D1,D3>,D1>,D0>,D7>,D1>> for VoiceNoise {}
+priv trait NoisePair<Gate,Voice> {}
+impl NoisePair<GateNoise,VoiceNoise> for AtariSound {}
+@derive(Copy) priv struct NoiseState { bits:u64, top:u64, tap:u64 }
+priv fn noise_state<T:NoiseRule<W,K,S>,W:SfxNumber,K:SfxNumber,S:SfxNumber>(_t:SfxType<T>) -> NoiseState {
+    NoiseState { bits:SfxNumber.value(SfxType<S> {}),top:SfxNumber.value(SfxType<W> {})-1,
+        tap:SfxNumber.value(SfxType<K> {}) }
+}
+priv fn noise_pair<T:NoisePair<G,V>,G:NoiseRule<A,B,C>,V:NoiseRule<D,E,F>,
+    A:SfxNumber,B:SfxNumber,C:SfxNumber,D:SfxNumber,E:SfxNumber,F:SfxNumber>(_t:T) -> (NoiseState,NoiseState) {
+    (noise_state(SfxType<G> {}),noise_state(SfxType<V> {}))
+}
+@inline(always)
+priv fn advance_noise(mut s:NoiseState) -> bool {
+    let bit = (s.bits ^ (s.bits >> s.tap)) & 1
+    s.bits = (s.bits >> 1) | (bit << s.top)
+    (s.bits & 1) != 0
+}
+priv fn render_pokey(stages: [PokeyStage]) -> Vec<i16> {
+    let rate = sample_rate()
+    let mix = mixer(AtariSound {})
+    let samples = Vec.with_capacity<i16>(stages[stages.len() - 1].end_sample)
+    let a = start_voice(AtariSound {})
+    let b = start_voice(AtariSound {})
+    let (poly5,poly17) = noise_pair(AtariSound {})
+    let clock = 0u64
+    for stage in stages {
+        let start = samples.len()
+        for _ in start..stage.end_sample {
+            // Approximate the default NTSC POKEY clock (1.79 MHz / 28).
+            // Both channels share the free-running polynomials.
+            clock += mix.clock
+            while clock >= rate {
+                clock -= rate
+                let gate = advance_noise(mut poly5)
+                let noise = advance_noise(mut poly17)
+                clock_pokey(AtariSound {},mut a,stage.a,gate,noise,mix)
+                clock_pokey(AtariSound {},mut b,stage.b,gate,noise,mix)
+            }
+            samples.push(pokey_level(AtariSound {},a,stage.a,mix) + pokey_level(AtariSound {},b,stage.b,mix))
+        }
+    }
+    samples
+}

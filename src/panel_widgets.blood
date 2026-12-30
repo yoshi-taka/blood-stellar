@@ -1,0 +1,110 @@
+namespace stellar;
+
+// A widget's type carries its children and its presentation. The interpreter
+// only reads the current app data and emits the corresponding ui.View calls.
+@derive(Copy) priv struct Widget<W> {}
+priv trait DrawWidget {
+    fn draw(_w: Widget<Self>, s: TypedApp, mut v: ui.View<TypedMsg>)
+}
+priv fn draw_widget<W: DrawWidget>(s: TypedApp, mut v: ui.View<TypedMsg>) {
+    DrawWidget.draw(Widget<W> {},s,mut v)
+}
+
+@derive(Copy) priv struct EmptyWidget {}
+impl DrawWidget for EmptyWidget {
+    fn draw(_w: Widget<EmptyWidget>, _s: TypedApp, mut _v: ui.View<TypedMsg>) {}
+}
+impl<A: DrawWidget,B: DrawWidget> DrawWidget for (A,B) {
+    fn draw(_w: Widget<(A,B)>, s: TypedApp, mut v: ui.View<TypedMsg>) {
+        draw_widget<A>(s,mut v)
+        draw_widget<B>(s,mut v)
+    }
+}
+impl<A: DrawWidget,B: DrawWidget,C: DrawWidget> DrawWidget for (A,B,C) {
+    fn draw(_w: Widget<(A,B,C)>, s: TypedApp, mut v: ui.View<TypedMsg>) {
+        draw_widget<(A,(B,C))>(s,mut v)
+    }
+}
+impl<A: DrawWidget,B: DrawWidget,C: DrawWidget,D: DrawWidget> DrawWidget for (A,B,C,D) {
+    fn draw(_w: Widget<(A,B,C,D)>, s: TypedApp, mut v: ui.View<TypedMsg>) {
+        draw_widget<(A,(B,C,D))>(s,mut v)
+    }
+}
+
+@derive(Copy) priv struct Column<L,W> {}
+@derive(Copy) priv struct Row<L,W> {}
+priv trait PanelBox { fn layout(_w: Widget<Self>) -> (str,ui.Box) }
+impl<L: PanelBox,W: DrawWidget> DrawWidget for Column<L,W> {
+    fn draw(_w: Widget<Column<L,W>>, s: TypedApp, mut v: ui.View<TypedMsg>) {
+        let (key,box) = PanelBox.layout(Widget<L> {})
+        v.col(key,box) { mut v => draw_widget<W>(s,mut v) }
+    }
+}
+impl<L: PanelBox,W: DrawWidget> DrawWidget for Row<L,W> {
+    fn draw(_w: Widget<Row<L,W>>, s: TypedApp, mut v: ui.View<TypedMsg>) {
+        let (key,box) = PanelBox.layout(Widget<L> {})
+        v.row(key,box) { mut v => draw_widget<W>(s,mut v) }
+    }
+}
+
+@derive(Copy) priv struct HasBoard {}
+@derive(Copy) priv struct IsMuted {}
+@derive(Copy) priv struct HasFailed {}
+priv trait HudFlag { fn read(_w:Widget<Self>,s:TypedApp) -> bool }
+impl HudFlag for HasBoard { fn read(_w:Widget<HasBoard>,s:TypedApp) -> bool { s.board is .Some(_) } }
+impl HudFlag for IsMuted { fn read(_w:Widget<IsMuted>,s:TypedApp) -> bool { s.muted } }
+impl HudFlag for HasFailed { fn read(_w:Widget<HasFailed>,s:TypedApp) -> bool { s.failed } }
+priv trait HudBranch<Flag,Yes,No> {}
+priv fn branch_widget<K:HudBranch<F,Y,N>,F:HudFlag,Y:DrawWidget,N:DrawWidget>(
+    _slot:Widget<K>,s:TypedApp,mut v:ui.View<TypedMsg>) {
+    if HudFlag.read(Widget<F> {},s) { draw_widget<Y>(s,mut v) }
+    else { draw_widget<N>(s,mut v) }
+}
+priv fn branch_text<K:HudBranch<F,Y,N>,F:HudFlag,Y:PanelWords,N:PanelWords>(_slot:Widget<K>,s:TypedApp) -> str {
+    if HudFlag.read(Widget<F> {},s) { panel_words<Y>(s) } else { panel_words<N>(s) }
+}
+
+priv trait PanelCaption { fn caption(_w: Widget<Self>, s: TypedApp) -> (str,str) }
+priv trait PanelInk<Size,Face,Paint> {}
+priv trait LabelStyle { fn style(_w:Widget<Self>) -> (f32,u8,u32) }
+priv fn panel_style<T:PanelInk<S,F,P>,S:SfxNumber,F:SfxNumber,P:ArtPaint>(_w:Widget<T>) -> (f32,u8,u32) {
+    (SfxNumber.value(SfxType<S> {}).to_f32(),SfxNumber.value(SfxType<F> {}).to_u8(),ArtPaint.rgb(ArtTag<P> {}))
+}
+@derive(Copy) priv struct Label<Content,Ink> {}
+impl<Content: PanelCaption,Ink: LabelStyle> DrawWidget for Label<Content,Ink> {
+    fn draw(_w: Widget<Label<Content,Ink>>, s: TypedApp, mut v: ui.View<TypedMsg>) {
+        let (key,text) = PanelCaption.caption(Widget<Content> {},s)
+        let (size,face,rgb) = LabelStyle.style(Widget<Ink> {})
+        let style = v.style(ui.Style { font: ui.Font.sized(size,face), color: .Some(color(rgb)) })
+        v.text(key,text,style)
+    }
+}
+
+priv trait PanelButton { fn button(_w: Widget<Self>) -> (str,str,TypedMsg) }
+@derive(Copy) priv struct Button<B> {}
+impl<B: PanelButton> DrawWidget for Button<B> {
+    fn draw(_w: Widget<Button<B>>, _s: TypedApp, mut v: ui.View<TypedMsg>) {
+        let (key,label,msg) = PanelButton.button(Widget<B> {})
+        v.button(key,label,msg)
+    }
+}
+@derive(Copy) priv struct BindKeys<Enter,Space> {}
+impl<Enter: PanelButton,Space: PanelButton> DrawWidget for BindKeys<Enter,Space> {
+    fn draw(_w: Widget<BindKeys<Enter,Space>>, _s: TypedApp, mut v: ui.View<TypedMsg>) {
+        let (_,_,enter) = PanelButton.button(Widget<Enter> {})
+        let (_,_,space) = PanelButton.button(Widget<Space> {})
+        tv_bind(mut v,enter,space)
+    }
+}
+
+priv trait PanelArt {
+    fn canvas_size(_w: Widget<Self>) -> (str,ui.Size)
+    fn paint(_w: Widget<Self>, s: TypedApp, mut c: ui.canvas.Ctx)
+}
+@derive(Copy) priv struct Canvas<Art> {}
+impl<Art: PanelArt> DrawWidget for Canvas<Art> {
+    fn draw(_w: Widget<Canvas<Art>>, s: TypedApp, mut v: ui.View<TypedMsg>) {
+        let (key,size) = PanelArt.canvas_size(Widget<Art> {})
+        v.canvas(key,size) { mut c, _ => PanelArt.paint(Widget<Art> {},s,mut c) }
+    }
+}

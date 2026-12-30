@@ -1,0 +1,97 @@
+namespace stellar;
+
+@derive(Copy) priv struct ArtTag<T> {}
+priv trait ArtValue { fn value(_tag: ArtTag<Self>) -> f32 }
+
+@derive(Copy) priv struct ArtD0 {}
+@derive(Copy) priv struct ArtD1 {}
+@derive(Copy) priv struct ArtD2 {}
+@derive(Copy) priv struct ArtD3 {}
+@derive(Copy) priv struct ArtD4 {}
+@derive(Copy) priv struct ArtD5 {}
+@derive(Copy) priv struct ArtD6 {}
+@derive(Copy) priv struct ArtD7 {}
+@derive(Copy) priv struct ArtD8 {}
+@derive(Copy) priv struct ArtD9 {}
+
+impl ArtValue for ArtD0 { fn value(_tag: ArtTag<ArtD0>) -> f32 { 0.0 } }
+impl ArtValue for ArtD1 { fn value(_tag: ArtTag<ArtD1>) -> f32 { 1.0 } }
+impl ArtValue for ArtD2 { fn value(_tag: ArtTag<ArtD2>) -> f32 { 2.0 } }
+impl ArtValue for ArtD3 { fn value(_tag: ArtTag<ArtD3>) -> f32 { 3.0 } }
+impl ArtValue for ArtD4 { fn value(_tag: ArtTag<ArtD4>) -> f32 { 4.0 } }
+impl ArtValue for ArtD5 { fn value(_tag: ArtTag<ArtD5>) -> f32 { 5.0 } }
+impl ArtValue for ArtD6 { fn value(_tag: ArtTag<ArtD6>) -> f32 { 6.0 } }
+impl ArtValue for ArtD7 { fn value(_tag: ArtTag<ArtD7>) -> f32 { 7.0 } }
+impl ArtValue for ArtD8 { fn value(_tag: ArtTag<ArtD8>) -> f32 { 8.0 } }
+impl ArtValue for ArtD9 { fn value(_tag: ArtTag<ArtD9>) -> f32 { 9.0 } }
+
+// Decimal coordinates stay legible as types: ArtDec3<ArtD1,ArtD2,ArtD3> is 123.
+@derive(Copy) priv struct ArtDec<Prefix,Last> {}
+@derive(Copy) priv struct ArtDec3<A,B,C> {}
+@derive(Copy) priv struct ArtNeg<N> {}
+impl<P: ArtValue,L: ArtValue> ArtValue for ArtDec<P,L> {
+    @inline(always)
+    fn value(_tag: ArtTag<ArtDec<P,L>>) -> f32 {
+        ArtValue.value(ArtTag<P> {}) * 10.0 + ArtValue.value(ArtTag<L> {})
+    }
+}
+impl<A: ArtValue,B: ArtValue,C: ArtValue> ArtValue for ArtDec3<A,B,C> {
+    @inline(always)
+    fn value(_tag: ArtTag<ArtDec3<A,B,C>>) -> f32 {
+        ArtValue.value(ArtTag<ArtDec<A,B>> {}) * 10.0 + ArtValue.value(ArtTag<C> {})
+    }
+}
+impl<N: ArtValue> ArtValue for ArtNeg<N> {
+    @inline(always)
+    fn value(_tag: ArtTag<ArtNeg<N>>) -> f32 { -ArtValue.value(ArtTag<N> {}) }
+}
+
+@derive(Copy) priv struct ArtStroke { x: f32, y: f32, w: f32, h: f32, ink: u32 }
+priv trait ArtTarget { fn stroke(mut target: Self, s: ArtStroke) }
+
+priv trait ArtShape<T> {
+    fn stamp(_tag: ArtTag<Self>, mut dest: T, x: f32, y: f32, ink: u32)
+}
+@derive(Copy) priv struct ArtBar<X,Y,W,H> {}
+impl<X: ArtValue,Y: ArtValue,W: ArtValue,H: ArtValue,T: ArtTarget> ArtShape<T> for ArtBar<X,Y,W,H> {
+    @inline(always)
+    fn stamp(_tag: ArtTag<ArtBar<X,Y,W,H>>, mut dest: T, x: f32, y: f32, ink: u32) {
+        dest.stroke(ArtStroke {
+            x: x + ArtValue.value(ArtTag<X> {}), y: y + ArtValue.value(ArtTag<Y> {}),
+            w: ArtValue.value(ArtTag<W> {}), h: ArtValue.value(ArtTag<H> {}), ink
+        })
+    }
+}
+
+// A nonempty type list; its left part can itself be a list.
+@derive(Copy) priv struct ArtThen<A,B> {}
+@inline(always)
+priv fn art_join<A,B>(_first: ArtTag<A>, _second: ArtTag<B>) -> ArtTag<ArtThen<A,B>> {
+    ArtTag<ArtThen<A,B>> {}
+}
+impl<A: ArtShape<T>,B: ArtShape<T>,T: ArtTarget> ArtShape<T> for ArtThen<A,B> {
+    @inline(always)
+    fn stamp(_tag: ArtTag<ArtThen<A,B>>, mut dest: T, x: f32, y: f32, ink: u32) {
+        ArtShape.stamp(ArtTag<A> {},mut dest,x,y,ink)
+        ArtShape.stamp(ArtTag<B> {},mut dest,x,y,ink)
+    }
+}
+
+priv trait ArtPaint { fn rgb(_tag: ArtTag<Self>) -> u32 }
+priv trait ArtScene<T> {
+    fn emit(_tag: ArtTag<Self>, mut dest: T, x: f32, y: f32)
+}
+@derive(Copy) priv struct ArtLayer<P,S> {}
+impl<P: ArtPaint,S: ArtShape<T>,T: ArtTarget> ArtScene<T> for ArtLayer<P,S> {
+    @inline(always)
+    fn emit(_tag: ArtTag<ArtLayer<P,S>>, mut dest: T, x: f32, y: f32) {
+        ArtShape.stamp(ArtTag<S> {},mut dest,x,y,ArtPaint.rgb(ArtTag<P> {}))
+    }
+}
+impl<A: ArtScene<T>,B: ArtScene<T>,T: ArtTarget> ArtScene<T> for ArtThen<A,B> {
+    @inline(always)
+    fn emit(_tag: ArtTag<ArtThen<A,B>>, mut dest: T, x: f32, y: f32) {
+        ArtScene.emit(ArtTag<A> {},mut dest,x,y)
+        ArtScene.emit(ArtTag<B> {},mut dest,x,y)
+    }
+}

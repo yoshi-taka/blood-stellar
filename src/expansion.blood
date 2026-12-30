@@ -1,0 +1,80 @@
+namespace stellar;
+
+// Recipe types fix the continuation after the beam and after the award.
+// Only a scoring beam has an award; only an award can carry a wave.
+@derive(Copy) priv struct BeamRun<End> {}
+@derive(Copy) priv struct RetreatRun<Sound> {}
+@derive(Copy) priv struct BeamMiss {}
+@derive(Copy) priv struct BeamAward<Next> {}
+@derive(Copy) priv struct FinishAward {}
+@derive(Copy) priv struct ShowWave {}
+priv trait ReelPlan<Recipe> {}
+impl ReelPlan<BeamRun<BeamMiss>> for WirePlaysMiss {}
+impl ReelPlan<BeamRun<BeamAward<FinishAward>>> for WirePlaysHit {}
+impl ReelPlan<BeamRun<BeamAward<ShowWave>>> for WirePlaysClear {}
+impl ReelPlan<RetreatRun<LossStart>> for WirePlaysLoss {}
+impl ReelPlan<RetreatRun<LastStart>> for WirePlaysLast {}
+
+priv trait Expand { fn run(_tag:Panel<Self>,data:ReelData) -> Option<Vec<Exposure>> }
+priv trait ReelName { fn name(_k:Panel<Self>) -> str }
+@derive(Copy) priv struct PayloadKey<Sound,Tail> {}
+@derive(Copy) priv struct WireLaser {}
+@derive(Copy) priv struct WireAlarm {}
+@derive(Copy) priv struct WireFinalAlarm {}
+@derive(Copy) priv struct WireStop {}
+@derive(Copy) priv struct WireErasePair {}
+@derive(Copy) priv struct WireFlash<Palette,End> {}
+@derive(Copy) priv struct WireSetColor25 {}
+@derive(Copy) priv struct WireExplosion13 {}
+@derive(Copy) priv struct WireCelebrate<End> {}
+priv trait PayloadRule<Kind> {}
+priv trait ReelShape { fn accepts(_key:Panel<Self>,raw:str,data:ReelData) -> bool }
+priv fn expand_as<P:PayloadRule<K>,K:ReelPlan<R> + ReelName + ReelShape,R:Expand + PayloadLayout<F>,F:ReadPayload>(
+    _payload:P,raw:str,source:ReelData) -> Option<DecodedReel> {
+    let data = source.clone()
+    if !ReadPayload.read(Panel<F> {},mut data) { return .None }
+    if !ReelShape.accepts(Panel<K> {},raw,data) { return .None }
+    let frames = Expand.run(Panel<R> {},data) ?? return .None
+    .Some(DecodedReel { mode:ReelName.name(Panel<K> {}),frames:move frames })
+}
+priv trait RetreatSound {}
+impl RetreatSound for LossStart {}
+impl RetreatSound for LastStart {}
+impl<S:StageCue + RetreatSound> Expand for RetreatRun<S> {
+    fn run(_tag:Panel<RetreatRun<S>>,data:ReelData) -> Option<Vec<Exposure>> {
+        decode_return(SfxType<S> {},data.args[4],data.fixed,data.moving)
+    }
+}
+priv trait BeamEnding {
+    fn path(_tag:Panel<Self>) -> str
+    fn append(_tag:Panel<Self>,data:ReelData,mut frames:Vec<Exposure>) -> bool
+}
+impl<E:BeamEnding> Expand for BeamRun<E> {
+    fn run(_tag:Panel<BeamRun<E>>,data:ReelData) -> Option<Vec<Exposure>> {
+        let frames:Vec<Exposure> = []
+        if !beam_program(mut frames,data.args[3],BeamEnding.path(Panel<E> {}),data.fixed,data.moving) { return .None }
+        if !BeamEnding.append(Panel<E> {},data,mut frames) { return .None }
+        .Some(move frames)
+    }
+}
+impl BeamEnding for BeamMiss {
+    fn path(_tag:Panel<BeamMiss>) -> str { "miss" }
+    fn append(_tag:Panel<BeamMiss>,_data:ReelData,mut _frames:Vec<Exposure>) -> bool { true }
+}
+priv trait AfterAward { fn append(_tag:Panel<Self>,data:ReelData,mut frames:Vec<Exposure>) }
+impl<N:AfterAward> BeamEnding for BeamAward<N> {
+    fn path(_tag:Panel<BeamAward<N>>) -> str { "hit" }
+    fn append(_tag:Panel<BeamAward<N>>,data:ReelData,mut frames:Vec<Exposure>) -> bool {
+        award_stages(mut frames,data.score,data.points)
+        AfterAward.append(Panel<N> {},data,mut frames)
+        true
+    }
+}
+impl AfterAward for FinishAward {
+    fn append(_tag:Panel<FinishAward>,_data:ReelData,mut _frames:Vec<Exposure>) {}
+}
+impl AfterAward for ShowWave {
+    fn append(_tag:Panel<ShowWave>,data:ReelData,mut frames:Vec<Exposure>) {
+        wave_program(mut frames,data.completed,data.bonus)
+    }
+}

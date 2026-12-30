@@ -1,0 +1,2 @@
+// Templates are assembled in disposable test packages by the audit runners.
+Package { name: "stellar_tools_semantics" }

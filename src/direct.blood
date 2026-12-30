@@ -1,0 +1,103 @@
+namespace stellar;
+
+// One printable ASCII line per request, including its final LF in the
+// byte budget. IoChild appends a whole read, so never read into the frame.
+priv fn append_reply(mut bytes:std.bytes.Bytes,chunk:std.bytes.Bytes) -> bool {
+    let used = bytes.len()
+    let n = chunk.len()
+    if used >= 65536 || n == 0 || n > 65536-used { return false }
+    for i in 0u64..n {
+        let b = chunk.byte(i)
+        if b == 10 {
+            if i+1 != n { return false }
+        } else if b < 32 || b > 126 { return false }
+    }
+    bytes.push_bytes(chunk.view_of())
+    true
+}
+
+// Only one request is in flight. Retire the pipe on a framing or read
+// error. A later read still has to prove the current query independently.
+priv fn request_type(mut child: std.sys.IoChild, dir: str, source: str) -> Option<str>
+    needs { std.sys.Fs } fails { std.sys.IoError } {
+    std.sys.write_text(std.path.join(dir,"main.blood"),source)?
+    child.write_all("check\n")?
+    receive_line(mut child)?
+}
+priv fn receive_line(mut child:std.sys.IoChild) -> Option<str> fails { std.sys.IoError } {
+    let bytes = std.bytes.Bytes.with_capacity(16384)
+    let start = std.perf.now_ns()
+    let chunk = std.bytes.Bytes.new()
+    while bytes.len() < 65536 {
+        chunk.clear()
+        let elapsed = std.perf.now_ns()-start
+        if elapsed >= 5_000_000_000 { fail std.sys.io(.TimedOut,"stdout") }
+        if child.read_stdout_within(mut chunk,5_000_000_000-elapsed)? == 0 { return .None }
+        if std.perf.now_ns()-start >= 5_000_000_000 { fail std.sys.io(.TimedOut,"stdout") }
+        if !append_reply(mut bytes,chunk) { return .None }
+        if chunk.byte(chunk.len()-1) != 10 { continue }
+        let line = bytes.to_str() ?? return .None
+        if line.ends_with("\n") {
+            return .Some(line.trim().replace("arcade.","").replace(" ",""))
+        }
+    }
+    .None
+}
+
+priv fn launch_driver(driver: str, dir: str) -> std.sys.IoChild
+    needs { std.sys.Fs, std.sys.Process } fails { std.sys.IoError } {
+    std.sys.write_text(std.path.join(dir,"main.blood"),query_state(.None,[],false))?
+    let cmd = std.sys.command(driver)
+    std.sys.arg(mut cmd,dir)
+    // Revalidate the first turn's contract dependencies on each new pin.
+    std.sys.arg(mut cmd,"--headers")
+    std.sys.spawn_io(cmd,std.sys.SpawnOptions.piped())?
+}
+
+// The rules are fixed in a private directory for the lifetime of this
+// worker. Cache only answers from its own compiler, keyed by the entire
+// source (including the opaque seed). Never cache native projections.
+priv struct CompilerTape {
+    compiler:str
+    dir:str
+    state:str = ""
+    answers:Map<str,str> = Map.new()
+}
+priv fn turn_source(input:str) -> str {
+    "namespace arcade;\npub fn main() {\n    let result = receipt($input {})\n    let _state = result\n}\n"
+}
+@derive(Copy) priv struct ReceiptFields {}
+impl WireName for ReceiptFields { fn token(_p:Panel<ReceiptFields>) -> str { "Receipt<" } }
+impl WireArity<D2> for ReceiptFields {}
+priv fn read_receipt(state:str,request:EncodedRequest,line:str) -> Option<CheckedFrame> {
+    let input = resident_query(state,request) ?? return .None
+    let fields = wire_fields(Panel<ReceiptFields> {},line) ?? return .None
+    if fields[0] != input { return .None }
+    read_response(request,fields[1])
+}
+priv fn accept_answer(mut tape:CompilerTape,request:EncodedRequest,line:str) -> Option<Snapshot>
+    needs { std.sys.Fs,std.sys.Process } {
+    let frame = read_receipt(tape.state,request,line) ?? return .None
+    let source = turn_source(resident_query(tape.state,request) ?? return .None)
+    let check = confirmation_source(source,line) ?? return .None
+    if (compiler_check(tape.compiler,tape.dir,check,0) ?? Option.None) is .None { return .None }
+    if tape.answers.len() >= 1024 { tape.answers = Map.new() }
+    tape.answers.insert(source.clone(),line.clone())
+    tape.state = frame.state
+    .Some(frame.snap)
+}
+priv fn stock_turn(compiler:str,dir:str,mut tape:CompilerTape,key:TypedMsg) -> Option<Snapshot>
+    needs { std.sys.Fs, std.sys.Process } {
+    let request = request_for(key) ?? return .None
+    let source = turn_source(resident_query(tape.state,request) ?? return .None)
+    let line = tape.answers.get_cloned(source) ?? (stock_receipt(compiler,dir,request,source) ?? Option.None) ?? return .None
+    accept_answer(mut tape,request,line)
+}
+priv fn stock_receipt(compiler:str,dir:str,request:EncodedRequest,source:str) -> Option<str>
+    needs { std.sys.Fs, std.sys.Process } fails { std.sys.IoError } {
+    let json = run_check(compiler,dir,reveal(source))? ?? return .None
+    let text = reported_type(json) ?? return .None
+    let fields = wire_fields(Panel<ReceiptFields> {},text) ?? return .None
+    if turn_source(fields[0]) != source || read_response(request,fields[1]) is .None { return .None }
+    .Some(move text)
+}

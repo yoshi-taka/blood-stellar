@@ -1,0 +1,239 @@
+@derive(Eq) priv struct VworkerRecord {
+    site:u64
+    text:str = ""
+    fields:Vec<str> = []
+    count:u64 = 0
+    ok:bool = false
+}
+
+priv fn vworker_fault(mut injected:bool,target:u64,site:u64) -> bool {
+    if injected || target != site { return false }
+    injected = true
+    true
+}
+
+priv fn vworker_checkpoint(frame:Option<CheckedFrame>) -> str {
+    let .Some(value) = frame else { return "" }
+    value.state.clone()
+}
+
+priv fn vworker_snapshot(snapshot:Option<Snapshot>,expected:u64) {
+    if expected == 0 { assert snapshot is .None; return }
+    let .Some(frame) = snapshot else { assert false; return }
+    assert frame.event == "Walk"
+    let board = [frame.gun,frame.x,frame.y,frame.shots,frame.hits,frame.quota,frame.humans,frame.wave,frame.score]
+    if expected == 1 { assert board == [15,13,0,0,0,10,10,1,0] }
+    else { assert board == [14,14,1,0,0,10,10,1,0] }
+}
+
+// The prefix must match in full, and the selected site must record its
+// independently predicted bad value before any downstream effects.
+priv fn vworker_detect(actual:Vec<VworkerRecord>,expected:Vec<VworkerRecord>,at:u64,bad:VworkerRecord) {
+    assert actual.len() > at && bad.site == expected[at].site && bad != expected[at]
+    for i in 0u64..at { assert actual[i] == expected[i] }
+    assert actual[at] == bad
+}
+
+priv fn vworker_receipts(rules:Rules,request:EncodedRequest) {
+    let .Some(plain) = read_receipt(rules,"",request,VW_LINE) else { assert false; return }
+    assert plain.state == VW_BOOT
+    vworker_snapshot(.Some(plain.snap.clone()),1)
+    let expected:Vec<VworkerRecord> = [
+        VworkerRecord { site:9, fields:[VW_INPUT,VW_OUTPUT] },
+        VworkerRecord { site:17, text:VW_INPUT },
+        VworkerRecord { site:28, text:VW_BOOT },
+    ]
+    let log:Vec<VworkerRecord> = []
+    let .Some(frame) = vworker_read_receipt(mut log,0,rules,"",request,VW_LINE) else { assert false; return }
+    assert frame.state == plain.state && frame.snap == plain.snap && log == expected
+    let bad = [
+        VworkerRecord { site:9 },
+        VworkerRecord { site:17, text:VW_OUTPUT },
+        VworkerRecord { site:28 },
+    ]
+    for i in 0u64..bad.len() {
+        let changed:Vec<VworkerRecord> = []
+        assert vworker_read_receipt(mut changed,bad[i].site,rules,"",request,VW_LINE) is .None
+        vworker_detect(changed,expected,i,bad[i])
+        assert changed.len() == i+1
+    }
+}
+
+priv fn vworker_full_tape(rules:Rules) -> CompilerTape {
+    let tape = CompilerTape { rules:rules.clone() }
+    for i in 0u64..1024u64 { tape.answers.insert("guard$i","keep") }
+    tape
+}
+
+priv fn vworker_accepts(rules:Rules,request:EncodedRequest) {
+    let plain = vworker_full_tape(rules)
+    let baseline = accept_answer(mut plain,request,VW_LINE)
+    vworker_snapshot(baseline,1)
+    assert plain.state == VW_BOOT && plain.answers.len() == 1
+    assert plain.answers.get_cloned(VW_SOURCE) == .Some(VW_LINE)
+    assert plain.answers.get_cloned("guard0") is .None
+    let expected:Vec<VworkerRecord> = [
+        VworkerRecord { site:4, text:VW_BOOT },
+        VworkerRecord { site:11, text:VW_INPUT },
+        VworkerRecord { site:16, text:VW_SOURCE },
+        VworkerRecord { site:19, count:1024 },
+        VworkerRecord { site:22 },
+    ]
+    let log:Vec<VworkerRecord> = []
+    let tape = vworker_full_tape(rules)
+    assert vworker_accept_answer(mut log,0,mut tape,request,VW_LINE) == baseline
+    assert tape.state == plain.state && tape.answers.len() == plain.answers.len()
+    assert tape.answers.get_cloned(VW_SOURCE) == .Some(VW_LINE)
+    assert tape.answers.get_cloned("guard0") is .None && log == expected
+    let bad = [
+        VworkerRecord { site:4 },
+        VworkerRecord { site:11 },
+        VworkerRecord { site:16, text:VW_BADSOURCE },
+        VworkerRecord { site:19, count:1023 },
+        VworkerRecord { site:22, count:1 },
+    ]
+    for i in 0u64..bad.len() {
+        let changed:Vec<VworkerRecord> = []
+        let altered = vworker_full_tape(rules)
+        let result = vworker_accept_answer(mut changed,bad[i].site,mut altered,request,VW_LINE)
+        vworker_detect(changed,expected,i,bad[i])
+        if i < 2 {
+            assert result is .None && altered.state == "" && altered.answers.len() == 1024
+        } else {
+            assert result == baseline && altered.state == VW_BOOT
+            if i == 2 {
+                assert altered.answers.len() == 1 && altered.answers.get_cloned(VW_SOURCE) is .None
+                assert altered.answers.get_cloned(VW_BADSOURCE) == .Some(VW_LINE)
+            } else if i == 3 {
+                assert altered.answers.len() == 1025 && altered.answers.get_cloned("guard0") == .Some("keep")
+            } else {
+                assert altered.answers.len() == 2 && altered.answers.get_cloned("extra") == .Some("fault")
+            }
+        }
+    }
+}
+
+priv fn vworker_cached(rules:Rules) -> CompilerTape {
+    let tape = CompilerTape { rules:rules.clone() }
+    tape.answers.insert(VW_SOURCE,VW_LINE)
+    tape
+}
+
+priv fn vworker_stocks(rules:Rules,absent:str,dir:str) needs { std.sys.Fs, std.sys.Process } {
+    let plain = vworker_cached(rules)
+    let baseline = stock_turn(absent,dir,mut plain,.New)
+    vworker_snapshot(baseline,1)
+    assert plain.state == VW_BOOT && plain.answers.len() == 1
+    assert plain.answers.get_cloned(VW_SOURCE) == .Some(VW_LINE)
+    let expected:Vec<VworkerRecord> = [
+        VworkerRecord { site:8, text:VW_INPUT },
+        VworkerRecord { site:13, text:VW_SOURCE },
+        VworkerRecord { site:17, text:VW_LINE },
+    ]
+    let log:Vec<VworkerRecord> = []
+    let tape = vworker_cached(rules)
+    assert vworker_stock_turn(mut log,0,absent,dir,mut tape,.New) == baseline
+    assert tape.state == plain.state && tape.answers.len() == plain.answers.len()
+    assert tape.answers.get_cloned(VW_SOURCE) == .Some(VW_LINE) && log == expected
+    let bad = [
+        VworkerRecord { site:8 },
+        VworkerRecord { site:13, text:VW_BADSOURCE },
+        VworkerRecord { site:17 },
+    ]
+    for i in 0u64..bad.len() {
+        let changed:Vec<VworkerRecord> = []
+        let altered = vworker_cached(rules)
+        assert vworker_stock_turn(mut changed,bad[i].site,absent,dir,mut altered,.New) is .None
+        vworker_detect(changed,expected,i,bad[i])
+        assert altered.state == "" && altered.answers.len() == 1
+        assert altered.answers.get_cloned(VW_SOURCE) == .Some(VW_LINE)
+    }
+}
+
+priv fn vworker_run(mut log:Vec<VworkerRecord>,trace:bool,fault:u64,engine:Engine,compiler:str,dir:str) -> Vec<Option<Snapshot>>
+    needs { std.sys.Fs, std.sys.Process, std.sys.Stdio } {
+    let jobs = std.sync.Channel.new<TypedMsg>(3)
+    let replies = std.sync.Channel.new<Option<Snapshot>>(3)
+    let sink = std.sync.Channel.new<Option<Snapshot>>(1)
+    defer std.sync.Channel.release(move jobs)
+    defer std.sync.Channel.release(move replies)
+    defer std.sync.Channel.release(move sink)
+    sink.close()
+    let keys:Vec<TypedMsg> = if engine is .Stock { [TypedMsg.New,.New] } else { [TypedMsg.New,.Quit,.Left] }
+    for key in keys { assert jobs.try_send(key).is_ok() }
+    jobs.close()
+    if trace { vworker_worker(mut log,fault,sink,engine,compiler,"",dir,jobs,replies) }
+    else { worker(engine,compiler,"",dir,jobs,replies) }
+    let output:Vec<Option<Snapshot>> = []
+    while true {
+        let .Ok(reply) = replies.try_recv() else { break }
+        output.push(move reply)
+    }
+    assert replies.try_recv() is .Err(.Empty)
+    output
+}
+
+priv fn vworker_replies(actual:Vec<Option<Snapshot>>,expected:Vec<u64>) {
+    assert actual.len() == expected.len()
+    for i in 0u64..expected.len() { vworker_snapshot(actual[i],expected[i]) }
+}
+
+priv fn vworker_workers(compiler:str,dir:str) needs { std.sys.Fs, std.sys.Process, std.sys.Stdio } {
+    for engine in [Engine.Stock,.Resident] {
+        let plain:Vec<VworkerRecord> = []
+        let baseline = vworker_run(mut plain,false,0,engine,compiler,dir)
+        let expected:Vec<VworkerRecord> = if engine is .Stock {
+            vworker_replies(baseline,[1u64,1])
+            [
+                VworkerRecord { site:12 },
+                VworkerRecord { site:35, ok:true }, VworkerRecord { site:36, ok:true },
+                VworkerRecord { site:35, ok:true }, VworkerRecord { site:36, ok:true },
+            ]
+        } else {
+            vworker_replies(baseline,[1u64,0,2])
+            [
+                VworkerRecord { site:85, text:VW_BOOT },
+                VworkerRecord { site:102, ok:true }, VworkerRecord { site:103, ok:true },
+                VworkerRecord { site:85 },
+                VworkerRecord { site:89, ok:true }, VworkerRecord { site:90, ok:true },
+                VworkerRecord { site:85, text:VW_LEFT },
+                VworkerRecord { site:102, ok:true }, VworkerRecord { site:103, ok:true },
+            ]
+        }
+        let log:Vec<VworkerRecord> = []
+        assert vworker_run(mut log,true,0,engine,compiler,dir) == baseline && log == expected
+        let faults:Vec<(u64,VworkerRecord,Vec<u64>)> = if engine is .Stock {
+            [(0,VworkerRecord { site:12, count:1 },[0,0]),
+             (1,VworkerRecord { site:35 },[]),
+             (2,VworkerRecord { site:36 },[1])]
+        } else {
+            [(0,VworkerRecord { site:85 },[0,0,0]),
+             (1,VworkerRecord { site:102 },[]),
+             (2,VworkerRecord { site:103 },[1]),
+             (4,VworkerRecord { site:89 },[1]),
+             (5,VworkerRecord { site:90 },[1,0])]
+        }
+        for (at,bad,want) in faults {
+            let changed:Vec<VworkerRecord> = []
+            let result = vworker_run(mut changed,true,bad.site,engine,compiler,dir)
+            vworker_detect(changed,expected,at,bad)
+            vworker_replies(result,want)
+            assert result != baseline
+        }
+    }
+}
+
+test "write evidence vworker receipt values and delivery" {
+    provide { std.sys.Host } {
+        let td = std.r#test.TempDir.with_prefix("stellar-vworker-")?
+        defer std.r#test.TempDir.close_quiet(move td)
+        prepare_game(td)?
+        let dir = td.path()
+        let rules = load_rules(dir) ?? { assert false; return }
+        let request = request_for(.New) ?? { assert false; return }
+        vworker_receipts(rules,request)
+        vworker_accepts(rules,request)
+        vworker_stocks(rules,td.join("absent")?,dir)
+        vworker_workers(compiler_path(),dir)
+    }
+}

@@ -1,0 +1,428 @@
+namespace blood.direct;
+
+priv struct SourceFile { name: str, path: str, text: str }
+
+priv fn read_file(path: str) -> Option<str> needs { std.sys.Fs } {
+    try { .Some(std.sys.Fs.read_text(path)?) } catch {
+        std.sys.IoError { .. } => .None,
+        std.Malformed { .. } => .None,
+    }
+}
+
+priv fn write_out(s: str) needs { std.sys.Stdio } {
+    if !(try std.sys.Stdio.write_out(s)).is_ok() { write_err("stdout write failed") }
+}
+
+priv fn write_err(s: str) needs { std.sys.Stdio } {
+    std.sys.Stdio.eprintln(s)
+}
+
+priv fn collect_files(dir: str) -> Vec<SourceFile> needs { std.sys.Fs } {
+    let out: Vec<SourceFile> = []
+    let entries = try { std.sys.Fs.list(dir)? } catch { std.sys.IoError { .. } => return out }
+    for e in entries {
+        if !(e.kind is std.sys.FileKind.File) { continue }
+        if !e.name.ends_with(".blood") { continue }
+        if e.name == "package.blood" { continue }
+        let path = std.path.join(dir, e.name)
+        if read_file(path) is .Some(text) {
+            out.push(SourceFile { name: e.name.clone(), path, text })
+        }
+    }
+    // Stable order: main.blood last is fine; sort by name for determinism.
+    out.sort_by(|a: SourceFile, b: SourceFile| -> std.Ordering { if a.name < b.name { .Less } else if a.name > b.name { .Greater } else { .Equal } })
+    out
+}
+
+priv fn pkg_meta(entry: str) -> blood.PkgMeta {
+    blood.PkgMeta {
+        id: blood.PackageId.of_root("arcade")
+        trust: .User
+        allow_ffi: false
+        is_root: true
+        is_external: false
+        caps: 0u32
+        test_caps: 0u32
+        root: "arcade"
+        entry: entry.clone()
+        name: "arcade"
+    }
+}
+
+priv fn make_request(meta: blood.PkgMeta, cache_dir: str) -> blood.query.QueryRequest {
+    let fence = blood.store_v2.Store.new(7u64, "spine").fence()
+    let space = blood_core.CacheSpace { toolchain: fence.exact, format: blood_core.CACHE_FORMAT }
+    let domain = blood_core.DomainDigest { space, policy: fence.scope }
+    let domains = blood.query.StageDomains { expand: domain, contract: domain, check: domain, access: domain, emit: domain, bake: domain, instance: domain, link: domain, tests: domain }
+    let req = blood.query.QueryRequest {
+        cache_dir: cache_dir.clone()
+        mode: .Incremental
+        domains
+        ban: blood.query.BanFence { space: domain.space, state: .Clean, epoch: 1u64 }
+        scope: .Workspace([])
+    }
+    req.parameters.insert(blood.query.close_target_key(), blood_core.packed(blood.query.CloseTarget { triple: blood.drive_core.host_target_triple() }))
+    req.parameters.insert(blood.query.pkg_meta_key("arcade"), blood_core.packed(meta))
+    req
+}
+
+priv fn resolve_slot_name(
+    mut cs: blood.query.QuerySession,
+    by_id: Map<blood_core.DefId, str>,
+    owner_id: blood_core.DefId,
+    slot_lineages: Vec<Option<blood.ingest.Lineage>>,
+    slot: blood.SlotPath,
+) -> Option<str> needs { std.sys.Fs } {
+    let n = slot.slots.len()
+    if n == 0u64 { return by_id.get_cloned(owner_id) }
+    let s0 = slot.slots[0u64].to_u64()
+    if s0 >= slot_lineages.len() { return .None }
+    let first = match slot_lineages[s0] {
+        .Some(v) => v,
+        .None => return .None,
+    }
+    let cur = blood_core.DefId { hi: first.hi, lo: first.lo }
+    for k in 1u64..n {
+        let idx = slot.slots[k].to_u64()
+        let member_opt = cs.member_at(cur) ?? return .None
+        let member = match member_opt {
+            .Some(v) => v,
+            .None => return .None,
+        }
+        if idx >= member.targets.len() { return .None }
+        match member.targets[idx] {
+            .Follow { lineage } => { cur = blood_core.DefId { hi: lineage.hi, lo: lineage.lo } },
+            .Pinned { def: _ } => { return .None },
+        }
+    }
+    by_id.get_cloned(cur)
+}
+
+priv struct Live {
+    result:str = ""
+    resident:blood.query.ResidentState
+    decls:Vec<blood.drive.V2Decl> = []
+    by_id:Map<blood_core.DefId,str> = Map.new()
+    main_id:Option<blood_core.DefId> = .None
+    full:bool
+    workspace:bool
+    check_only:bool
+    prefetch:bool
+    headers:bool
+    providers:Vec<blood_core.Product> = []
+    profile:bool
+}
+priv struct StorePaths { store:str, cache:str }
+priv fn query_type(mut live:Live, files: Vec<SourceFile>, latest:str, paths:StorePaths) -> u8 needs { std.sys.Fs, std.sys.Process, std.sys.Stdio } {
+    live.result = ""
+    let t0 = std.perf.now_ns()
+    let meta = pkg_meta("arcade.main")
+    let held = live.resident.take_session(paths.store)
+    let single = latest.starts_with("namespace arcade;\npub fn main() {")
+    let warm = held is .Some(_) && !live.decls.is_empty() && single
+    let owner = match move held {
+        .Some(s) => move s
+        .None => blood.store_v2.recover_tip(paths.store) ?? { write_err("store open failed"); write_out("ERROR store open failed\n"); return 2u8 }
+    }
+    let t1 = std.perf.now_ns()
+    let names = Map.new<blood.PackageId, str>()
+    names.insert(meta.id, "arcade")
+    let ops: Vec<blood.ingest.DeltaOp> = []
+    for f in files {
+        if warm && f.name != "main.blood" { continue }
+        let text = if f.name == "main.blood" { latest.clone() } else { f.text.clone() }
+        ops.push(.Upsert { unit: blood.ingest.SourceUnit { path: std.path.join("arcade", f.name), batch: "arcade", text } })
+    }
+    let units = ops.len()
+    let delta = blood.ingest.IngestDelta { pkgs: [meta.clone()], ops }
+    let registry: Vec<blood.drive.V2Decl> = []
+    let sites = blood.drive.ImportSites {}
+    let edits = if warm {
+        blood.drive.direct_edit(mut owner,delta,live.decls) ?? {
+            write_out("ERROR rejected checkout edit\n")
+            return 3u8
+        }
+    } else { try { blood.drive.import_query_edits(mut owner, blood.drive.QueryStd {}, delta, .WhenClean, [], 1u64, names, mut registry, mut sites)? } catch {
+        blood.drive.ImportFault.Rejected(fs) => {
+            for lf in fs {
+                let line = "IMPORT reject ${lf.path}"
+                for d in lf.diags {
+                    line = "$line ${blood.code_name(d.code)}"
+                    for a in d.args {
+                        if a is .Word { text } { line = "$line word=$text" }
+                        if a is .Num { n } { line = "$line n=$n" }
+                    }
+                }
+                write_err(line)
+            }
+            write_out("ERROR import rejected\n"); return 3u8
+        }
+        blood.drive.ImportFault.Duplicate(n) => { write_err("IMPORT duplicate ${n.pkg}.${n.ns}.${n.label}"); write_out("ERROR import duplicate\n"); return 3u8 }
+        blood.drive.ImportFault.Query(_) => { write_err("IMPORT query fault"); write_out("ERROR import query\n"); return 3u8 }
+        blood.drive.ImportFault.Malformed(m) => { write_err("IMPORT malformed $m"); write_out("ERROR import malformed\n"); return 3u8 }
+    } }
+    let t2 = std.perf.now_ns()
+    let _ = blood.query.ingest_k2(mut owner, move edits) ?? { write_err("ingest failed"); write_out("ERROR ingest failed\n"); return 4u8 }
+    // direct_edit only emits UpdateDef for the existing main ID. A full
+    // import can change bindings, so rebuild the spelling index there.
+    if !warm {
+        live.by_id = Map.new()
+        live.main_id = .None
+        let entries: Vec<blood_core.DefEntry> = owner.admit_catalog() ?? { write_out("ERROR catalog lookup failed\n"); return 5u8 }
+        for entry in entries {
+            live.by_id.insert(entry.id, blood.declared_join(entry.name.ns, entry.name.label))
+            if entry.name.label == "main" && entry.name.ns == "arcade" {
+                live.main_id = .Some(entry.id)
+            }
+        }
+    }
+    let .Some(mid) = live.main_id else { write_err("no arcade.main"); write_out("ERROR no arcade.main\n"); return 5u8 }
+    let req = make_request(meta, paths.cache)
+    req.profile = live.profile
+    if !warm { live.providers = [] }
+    if warm && !live.workspace {
+        req.index = .Selection
+        let roots = live.providers.clone()
+        roots.push(blood.query.member_product(mid,.Check))
+        if !live.check_only { roots.push(blood.query.member_product(mid,.Access)) }
+        req.scope = .Roots(move roots)
+    }
+    let t3 = std.perf.now_ns()
+    let cs = blood.query.QuerySession.check(move owner, req) ?? { write_err("check run failed"); write_out("ERROR check run failed\n"); return 6u8 }
+    let t4 = std.perf.now_ns()
+    // Request product identities only. Blood validates every dependency
+    // against the current pin; no answer, evidence or input is injected.
+    let learn = warm && live.prefetch && live.providers.is_empty() && cs.is_clean()
+    if live.profile || learn {
+        let s = cs.ledger()
+        if live.profile {
+            write_err("prefetched ${live.providers.len()}")
+            write_err("retry ${s.rerun[5]} ${s.demand[5]}")
+        }
+        let deps = (try cs.accepted_dependencies(blood.query.member_product(mid,.Check))).ok() ?? Option.None
+        if deps is .Some(d) {
+            let names = ""
+            let seen = Set.new<blood_core.Product>()
+            for read in d.entry.key.reads {
+                if read.selector is .Output(k) && k.provider.subject is .Member(id) {
+                    if live.profile && live.by_id.get_view(id) is .Some(name) { names.push(" $name") }
+                    if learn && id != mid && !seen.contains(k.provider) {
+                        if k.provider.phase is .Contract || (!live.headers && k.provider.phase is .Members | .Expand | .Check) {
+                            let _ = seen.insert(k.provider)
+                            live.providers.push(k.provider)
+                        }
+                    }
+                }
+            }
+            if live.profile { write_err("deps ${d.entry.key.reads.len()}$names") }
+        }
+        if live.profile {
+        write_err("phases ${s.roots} ${s.root_ns} ${s.frontier_ns} ${s.accept_ns} ${s.replay_ns} ${s.reader_ns} ${s.proof_ns} ${s.single[1]} ${s.single[2]} ${s.single[3]} ${s.single[5]} ${s.single[4]} ${s.passes[5]}")
+        }
+    }
+    let code = answer(mut cs,mid,live.by_id,"result",mut live.result)
+    if live.full || code != 0 || !single {
+        blood.query.QuerySession.close(mut cs)
+    } else {
+        if !warm { live.decls = move registry }
+        blood.query.QuerySession.into_resident(move cs,mut live.resident)
+    }
+    let t5 = std.perf.now_ns()
+    if live.profile {
+        write_err("profile $units ${t1-t0} ${t2-t1} ${t3-t2} ${t4-t3} ${t5-t4}")
+    }
+    code
+}
+
+priv fn answer(mut cs:blood.query.QuerySession,mid:blood_core.DefId,by_id:Map<blood_core.DefId,str>,local_name:str,mut result:str) -> u8 needs { std.sys.Fs,std.sys.Stdio } {
+    if !cs.is_clean() {
+        for issue in blood.query.reported_issues(cs.result.issues.view_of()) {
+            let line = "ERROR issue"
+            if issue.fault.len() != 0u64 {
+                let fault = (try blood_core.unpacked<blood.drive_core.Fault>(issue.fault.view_of())).ok()
+                if fault is .Some(value) {
+                    let code = ""
+                    if value.why is blood.drive.Why.Rejected { diags } {
+                        if diags.len() != 0u64 {
+                            code = blood.code_name(diags[0].code)
+                            for a in diags[0].args {
+                                if a is .Word { text } { code = "$code word=$text" }
+                                if a is .Num { n } { code = "$code n=$n" }
+                            }
+                        }
+                    }
+                    line = "$line ${value.item} ${blood.drive_core.stage_name(value.stage)} $code"
+                }
+            }
+            write_err(line)
+        }
+        write_out("ERROR check failed\n")
+        return 7u8
+    }
+    let raw_opt = cs.output(blood.query.member_product(mid, .Check), blood_core.Facet.TypedCore) ?? Option<Vec<u8>>.None
+    let raw = match raw_opt {
+        .Some(value) => value,
+        .None => { write_err("no typed core"); write_out("ERROR no typed core\n"); return 8u8 },
+    }
+    let rawv = raw.view_of()
+    let core = blood.query.decode_answer<blood.query.CheckCore>(rawv) ?? { write_err("core decode failed"); write_out("ERROR core decode failed\n"); return 9u8 }
+    let .Checked { cfg, slot_lineages, .. } = core.types else {
+        write_err("no checked answer")
+        write_out("ERROR no checked answer\n")
+        return 10u8
+    }
+    let member_opt = cs.member_at(mid) ?? Option<blood.query.MemberInput>.None
+    let member = match member_opt {
+        .Some(value) => value,
+        .None => { write_err("no member"); write_out("ERROR no member\n"); return 11u8 },
+    }
+    let locals = member.sidecar.locals.clone()
+    let pres: Option<u32> = .None
+    for i in 0..locals.len() {
+        if locals[i] == local_name { pres = .Some(i.to_u32()) }
+    }
+    let pres_idx = match pres {
+        .Some(value) => value,
+        .None => { write_err("no local $local_name"); write_out("ERROR no local $local_name\n"); return 12u8 },
+    }
+    let ty: Option<blood.TyId> = .None
+    for row in cfg.locals.rows {
+        match row.pres_local {
+            .Some(local_slot) => if local_slot == pres_idx { ty = .Some(row.ty) },
+            .None => (),
+        }
+    }
+    let tid = match ty {
+        .Some(value) => value,
+        .None => { write_err("no local type"); write_out("ERROR no local type\n"); return 13u8 },
+    }
+    let flat_names: Vec<str> = []
+    let flat_index: Map<str, u16> = Map.new()
+    let src_nodes = cfg.types.nodes
+    let new_nodes: Vec<blood.TyNode> = Vec.with_capacity<blood.TyNode>(src_nodes.len())
+    for i in 0..src_nodes.len() {
+        let node = src_nodes[i].clone()
+        match node {
+            blood.TyNode.Named { slot, args } => {
+                let maybe = resolve_slot_name(mut cs, by_id, mid, slot_lineages, slot)
+                match maybe {
+                    .Some(name) => {
+                        let idx = match flat_index.get_cloned(name.clone()) {
+                            .Some(v) => v,
+                            .None => {
+                                let v = flat_names.len().to_u16()
+                                flat_names.push(name.clone())
+                                flat_index.insert(name, v)
+                                v
+                            },
+                        }
+                        new_nodes.push(blood.TyNode.Named { slot: blood.SlotPath { slots: [idx] }, args: args.clone() })
+                    },
+                    .None => new_nodes.push(blood.TyNode.Named { slot: slot.clone(), args: args.clone() }),
+                }
+            },
+            blood.TyNode.Variant { slot, variant } => {
+                let maybe = resolve_slot_name(mut cs, by_id, mid, slot_lineages, slot)
+                match maybe {
+                    .Some(name) => {
+                        let idx = match flat_index.get_cloned(name.clone()) {
+                            .Some(v) => v,
+                            .None => {
+                                let v = flat_names.len().to_u16()
+                                flat_names.push(name.clone())
+                                flat_index.insert(name, v)
+                                v
+                            },
+                        }
+                        new_nodes.push(blood.TyNode.Variant { slot: blood.SlotPath { slots: [idx] }, variant })
+                    },
+                    .None => new_nodes.push(blood.TyNode.Variant { slot: slot.clone(), variant }),
+                }
+            },
+            _ => new_nodes.push(node.clone()),
+        }
+    }
+    let presentation = blood.Presentation {
+        name: "arcade.main"
+        docs: ""
+        locals
+        slots: flat_names
+        type_params: member.sidecar.type_params.clone()
+    }
+    let sn = blood.drive_core.slot_names_of(.Some(presentation))
+    let spelled = blood.drive_core.spell_ty(blood.TyTree { types: blood.Types { nodes: new_nodes }, root: tid }, sn)
+    match spelled {
+        .Some(text) => { result = move text; 0u8 }
+        .None => { write_err("unspellable type"); write_out("ERROR unspellable type\n"); return 14u8 }
+    }
+}
+
+pub struct Checker {
+    live: Live
+    files: Vec<SourceFile>
+    paths:StorePaths
+}
+pub fn open_checker(dir:str) -> Option<Checker> needs { std.sys.Fs,std.sys.Process } {
+    let store = std.path.join(dir,"store")
+    let cache = std.path.join(dir,"cache")
+    let cuts = blood.store_v2.Cuts {}
+    let _ = std.sys.Fs.make_dir_all(cache) ?? return .None
+    let _ = blood.store_v2.initialize(store,8u64,"image",mut cuts) ?? return .None
+    let files = collect_files(dir)
+    files.push(SourceFile { name:"main.blood",path:"",text:"" })
+    let live = Live { resident:blood.query.ResidentState.new(),full:false,profile:false,
+        prefetch:true,headers:true,workspace:false,check_only:false }
+    .Some(Checker { live:move live,files:move files,paths:StorePaths { store,cache } })
+}
+pub fn infer(mut c:Checker,source:str) -> Option<str> needs { std.sys.Fs,std.sys.Process,std.sys.Stdio } {
+    if query_type(mut c.live,c.files,source,c.paths) != 0 { return .None }
+    .Some(c.live.result.replace("arcade.","").replace(" ",""))
+}
+pub fn close_checker(move c:Checker) { c.live.resident.close() }
+
+pub fn main() -> u8 {
+    provide { std.sys.Host, std.os.Libc } {
+        let args = std.os.args()
+        if args.len() == 1 && args[0] == "--version" { return blood.drive.direct_version(args) }
+        if args.len() < 1u64 {
+            write_err("usage: blood-direct DIR")
+            write_out("ERROR usage\n")
+            return 1u8
+        }
+        let dir = args[0u64].clone()
+        let tmp = std.os.temp_dir(dir, ".blood-direct") ?? { write_err("temp dir failed"); return 20u8 }
+        defer { let _ = try std.sys.Fs.remove_tree(tmp) }
+        let store_dir = std.path.join(tmp, "store")
+        let cache_dir = std.path.join(tmp, "cache")
+        let cuts = blood.store_v2.Cuts {}
+        let _ = std.sys.Fs.make_dir_all(cache_dir) ?? { write_err("cache dir failed"); return 21u8 }
+        let _ = blood.store_v2.initialize(store_dir, 8u64, "image", mut cuts) ?? { write_err("store init failed"); return 22u8 }
+        let paths = StorePaths { store:store_dir,cache:cache_dir }
+        let files = collect_files(dir)
+        if files.is_empty() { write_err("No Blood sources"); return 2u8 }
+        let input = std.path.join(dir,"main.blood")
+        let live = Live { resident:blood.query.ResidentState.new(),full:args.contains("--full"),profile:args.contains("--profile"),
+            prefetch:args.contains("--prefetch") || args.contains("--headers"),headers:args.contains("--headers"),
+            workspace:args.contains("--workspace"),check_only:args.contains("--check-only") }
+        defer live.resident.close()
+        let read_buf = std.bytes.Bytes.new()
+        let pending: str = ""
+        loop {
+            let got = std.sys.Stdio.read_in(mut read_buf) ?? { write_err("stdin read failed"); return 23u8 }
+            if got == 0u64 { break }
+            let chunk = read_buf.to_str() ?? { write_err("invalid stdin"); return 24u8 }
+            read_buf.clear()
+            pending.push(chunk)
+            let parts = pending.split("\n")
+            if parts.len() <= 1u64 { continue }
+            let last = parts.len() - 1u64
+            for li in 0..last {
+                // Each LF-terminated request line reloads main.blood and answers once.
+                let latest = read_file(input) ?? { write_out("ERROR cannot read main.blood\n"); continue }
+                if query_type(mut live,files,latest,paths) == 0 { write_out("${live.result}\n") }
+            }
+            pending = parts[last].clone()
+        }
+        0u8
+    }
+}

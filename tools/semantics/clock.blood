@@ -1,0 +1,52 @@
+namespace stellar;
+test "semantic matrix clock boundaries" {
+    let messages:Vec<TypedMsg> = [.Quit,.Mute,.Clock,.Sample(42),.Start,.Help,.Pause,.New,.Left,.Right,.Wait,.Fire,.LeftFire,.RightFire]
+    let names = ["QuitGame","MuteSound","DisplayClock","InputWindow","Begin","Explain","Toggle","Restart","JoyLeft","JoyRight","JoyWait","JoyFire","JoyLeftFire","JoyRightFire"]
+    for i in 0u64..14u64 {
+        let trace:Vec<str> = []
+        let op = if i == 0 { EventOp.Exit } else if i == 1 { EventOp.Audio } else if i == 2 { EventOp.Refresh } else { EventOp.Dispatch }
+        assert event_op(messages[i]) == op
+        assert trace_event_op(mut trace,messages[i]) == op && trace == [names[i].clone()]
+    }
+    let window = 1668816u64
+    let floor = 8344083u64
+    let count = 0u64
+    for start in [0u64,9000000000,std.u64.MAX-20000000] {
+        for delta in [0u64,1,8344082,8344083,8344084,16688166] {
+            let due = start+delta
+            let target = if delta <= floor { start+floor } else { due }
+            for clock in [start,target-1,target,target+1,std.u64.MAX] {
+                let trace:Vec<str> = []
+                let wait = if clock < target { target-clock } else { 1u64 }
+                assert refresh_wait(DisplayClock {},due,start,clock) == wait
+                assert trace_refresh_wait(mut trace,DisplayClock {},due,start,clock) == wait
+                assert trace == [if delta <= floor { "floor" } else { "due" },if clock < target { "wait" } else { "minimum" }]
+            }
+        }
+        for direct in [true,false] {
+            for cue in [Cue.Step,.Quiet,.Fire,.Intro,.Hit,.Lost,.Bonus,.End,.Explosion,.LastDrop,.Human] {
+                for d in [0u64,1,1668815,1668816,1668817,16688166] {
+                    let at = if d < window { window } else { d }
+                    for r in [0u64,1,at-1,at,at+1,20000000] {
+                        let s = TypedApp { direct,page:.Playing,board:.Some(specimen(1)),deadline:start+d,refresh:start+r }
+                        let trace:Vec<str> = []
+                        let expected:Vec<str> = []
+                        let answer:Option<u64> = .None
+                        if cue != .Step || !direct { expected.push("blocked") }
+                        else if r == 0 { expected.push("expired") }
+                        else {
+                            expected.push(if d <= window { "E" } else { "L" })
+                            expected.push(if r > at { "B" } else if r == at { "Q" } else { "A" })
+                            if r > at { answer = .Some(at) }
+                        }
+                        assert sample_delay(InputWindow {},s,cue,start) == answer
+                        assert trace_sample_delay(mut trace,InputWindow {},s,cue,start) == answer
+                        assert trace == expected
+                        count += 1
+                    }
+                }
+            }
+        }
+    }
+    assert count == 2376
+}

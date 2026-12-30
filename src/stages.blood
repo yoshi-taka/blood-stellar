@@ -1,0 +1,78 @@
+namespace stellar;
+
+@derive(Copy,Eq) pub struct Registers {
+    text:u64 = 14, field:u64 = 0, border:u64 = 6
+    points:u64 = 0, stage:u64 = 0
+}
+priv struct StageTape { frames:Vec<Exposure> = [], end:u64 = 0 }
+@derive(Copy) priv struct StageQuiet {}
+@derive(Copy) priv struct BlastStart {}
+@derive(Copy) priv struct LossStart {}
+@derive(Copy) priv struct LastStart {}
+priv trait StageCue { fn cue(_t:SfxType<Self>) -> Cue }
+// Only a silent raster can be folded into the next refresh.
+@derive(Copy) priv struct Fold<C> {}
+@derive(Copy) priv struct HoldFrame<C> {}
+priv trait Delivery { fn plan(_t:SfxType<Self>) -> Playback }
+impl Delivery for Fold<StageQuiet> {
+    fn plan(_t:SfxType<Fold<StageQuiet>>) -> Playback { .Fold }
+}
+impl<C:StageCue> Delivery for HoldFrame<C> {
+    fn plan(_t:SfxType<HoldFrame<C>>) -> Playback { .Present(StageCue.cue(SfxType<C> {})) }
+}
+impl StageCue for StageQuiet { fn cue(_t:SfxType<StageQuiet>) -> Cue { .Quiet } }
+impl StageCue for BlastStart { fn cue(_t:SfxType<BlastStart>) -> Cue { .Explosion } }
+impl StageCue for LossStart { fn cue(_t:SfxType<LossStart>) -> Cue { .Lost } }
+impl StageCue for LastStart { fn cue(_t:SfxType<LastStart>) -> Cue { .LastDrop } }
+
+@derive(Copy) priv struct Write<Index> {}
+@derive(Copy) priv struct Position<N> {}
+@derive(Copy) priv struct Contact {}
+@derive(Copy) priv struct Printed {}
+priv trait LeadIn<Next,End> {}
+priv fn hold_impact<P:LeadIn<N,T>,N,T:SfxNumber>(_prev:Position<P>,mut tape:StageTape,
+    pixels:Vec<Cell>,palette:Registers) -> Position<N> {
+    let end = drop_ns(SfxNumber.value(SfxType<T> {}))
+    tape.frames.push(Exposure { pixels:pixels.clone(),palette,play:.Fold,span:end-tape.end })
+    tape.end = end
+    Position<N> {}
+}
+priv trait PaletteWrite<Before,Index,Text,Field,Border,End,CueType> {}
+priv fn write_palette<I:SfxNumber,F:SfxNumber,B:SfxNumber,R:SfxNumber,T:SfxNumber,C:Delivery,
+    Prev,Op:PaletteWrite<Prev,I,F,B,R,T,C>>(_op:SfxType<Op>,mut tape:StageTape,pixels:Vec<Cell>,points:u64,
+    _before:Position<Prev>) -> Position<I> {
+    let end = drop_ns(SfxNumber.value(SfxType<T> {}))
+    let palette = Registers { text:SfxNumber.value(SfxType<F> {}),field:SfxNumber.value(SfxType<B> {}),
+        border:SfxNumber.value(SfxType<R> {}),points,stage:SfxNumber.value(SfxType<I> {}) }
+    tape.frames.push(Exposure { pixels:pixels.clone(),palette,play:Delivery.plan(SfxType<C> {}),span:end-tape.end })
+    tape.end = end
+    Position<I> {}
+}
+
+@derive(Copy) priv struct WithGun {}
+@derive(Copy) priv struct EmptyField {}
+@derive(Copy) priv struct WithEnemy<Row,Base> {}
+priv trait ReturnImage { fn image(_t:SfxType<Self>,fixed:Vec<Cell>,moving:Cell) -> Vec<Cell> }
+impl ReturnImage for WithGun {
+    fn image(_t:SfxType<WithGun>,fixed:Vec<Cell>,_moving:Cell) -> Vec<Cell> { fixed.clone() }
+}
+impl ReturnImage for EmptyField {
+    fn image(_t:SfxType<EmptyField>,_fixed:Vec<Cell>,_moving:Cell) -> Vec<Cell> { [] }
+}
+impl<Row:SfxNumber,Base:ReturnImage> ReturnImage for WithEnemy<Row,Base> {
+    fn image(_t:SfxType<WithEnemy<Row,Base>>,fixed:Vec<Cell>,moving:Cell) -> Vec<Cell> {
+        let out = ReturnImage.image(SfxType<Base> {},fixed,moving)
+        out.push(Cell { col:moving.col,row:SfxNumber.value(SfxType<Row> {}),ink:moving.ink })
+        out
+    }
+}
+@derive(Copy) priv struct ReturnOp<Index,Gun,Sound> {}
+priv trait ReturnWrite<Before,Next,Image,End,CueType> {}
+priv fn write_return<Op:ReturnWrite<Prev,Next,Image,End,C>,Prev,Next,Image:ReturnImage,End:SfxNumber,C:Delivery>(
+    _op:SfxType<Op>,mut tape:StageTape,fixed:Vec<Cell>,moving:Cell,_before:Position<Prev>) -> Position<Next> {
+    let end = drop_ns(SfxNumber.value(SfxType<End> {}))
+    let pixels = ReturnImage.image(SfxType<Image> {},fixed,moving)
+    tape.frames.push(Exposure { pixels,play:Delivery.plan(SfxType<C> {}),span:end-tape.end })
+    tape.end = end
+    Position<Next> {}
+}

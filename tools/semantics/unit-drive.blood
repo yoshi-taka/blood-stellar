@@ -1,0 +1,120 @@
+priv struct DriveEvidenceStep {
+    msg: TypedMsg = .Clock
+    closed: bool = false
+    reply: Option<Option<Snapshot>> = .None
+}
+
+priv fn drive_evidence_same(a:TypedApp,b:TypedApp) {
+    assert a.page == b.page && a.deadline == b.deadline && a.pending == b.pending
+    assert a.flight == b.flight && a.failed == b.failed
+    assert a.board == b.board && a.release == b.release && a.exposure == b.exposure
+    assert a.sampling == b.sampling && a.refresh == b.refresh && a.pause_at == b.pause_at
+    assert a.direct == b.direct && a.estimated == b.estimated && a.muted == b.muted
+}
+
+priv fn drive_evidence_run(input:TypedApp,step:DriveEvidenceStep,fault:Option<u64>,
+    want:TypedApp,cue:Cue,sent:Option<TypedMsg>,sites:Vec<u64>) {
+    let jobs = std.sync.Channel.new<TypedMsg>(1)
+    let results = std.sync.Channel.new<Option<Snapshot>>(1)
+    defer std.sync.Channel.release(move jobs)
+    defer std.sync.Channel.release(move results)
+    if step.closed { results.close() }
+    if step.reply is .Some(reply) { assert results.try_send(reply.clone()).is_ok() }
+    let app = input.clone()
+    let log:Vec<u64> = []
+    let actual = if fault is .Some(id) { trace_drive(mut log,id,mut app,step.msg,100,jobs,results) }
+        else { drive(mut app,step.msg,100,jobs,results) }
+    if fault.is_some() { assert log == sites } else { assert log.is_empty() }
+    assert actual == cue
+    drive_evidence_same(app,want)
+    if sent is .Some(key) { assert jobs.try_recv() is .Ok(actual_key) && actual_key == key }
+    assert jobs.try_recv() is .Err(.Empty)
+    if step.closed { assert results.try_recv() is .Err(.Closed) }
+    else { assert results.try_recv() is .Err(.Empty) }
+}
+
+priv fn drive_evidence_baseline(input:TypedApp,step:DriveEvidenceStep,want:TypedApp,
+    cue:Cue,sent:Option<TypedMsg>,sites:Vec<u64>) {
+    drive_evidence_run(input,step,.None,want,cue,sent,sites)
+    drive_evidence_run(input,step,.Some(0),want,cue,sent,sites)
+}
+
+test "write evidence drive channels and presentation" {
+    let board = Snapshot { event:"drive",gun:1,x:2,y:3,shots:4,hits:5,
+        quota:6,humans:7,wave:8,score:9,delay_ns:31 }
+    let base = TypedApp { page:.Playing,deadline:100,pending:.RightFire,
+        board:.Some(board.clone()), direct:true,muted:true,refresh:222,pause_at:17 }
+    let clock = DriveEvidenceStep {}
+
+    // Begin clears presentation state, arms the intro, and starts a history.
+    let title = base.clone()
+    title.page = .Title
+    title.sampling = true
+    title.failed = true
+    title.release = .Some(board.clone())
+    let start = DriveEvidenceStep { msg:.Start }
+    let begun = base.clone()
+    begun.page = .Intro
+    begun.deadline = 921687540
+    begun.pending = .Wait
+    begun.flight = .Waiting
+    begun.board = .None
+    drive_evidence_baseline(title,start,begun,.Intro,.Some(.New),[55,38])
+    let late = begun.clone()
+    late.deadline = 921687541
+    drive_evidence_run(title,start,.Some(55),late,.Intro,.Some(.New),[55,38])
+    let unsent = begun.clone()
+    unsent.flight = .Idle
+    drive_evidence_run(title,start,.Some(38),unsent,.Intro,.None,[55,38])
+
+    let busy_title = title.clone()
+    busy_title.flight = .Waiting
+    let waiting_since_begin = begun.clone()
+    waiting_since_begin.flight = .Draining
+    drive_evidence_baseline(busy_title,start,waiting_since_begin,.Intro,.None,[55])
+
+    // An empty channel keeps the outstanding job; a closed channel loses it.
+    let waiting = base.clone()
+    waiting.flight = .Waiting
+    let lost = base.clone()
+    lost.failed = true
+    let closed = DriveEvidenceStep { closed:true }
+    drive_evidence_baseline(waiting,clock,waiting,.Quiet,.None,[166])
+    drive_evidence_run(waiting,clock,.Some(166),lost,.Quiet,.None,[166])
+    drive_evidence_baseline(waiting,closed,lost,.Quiet,.None,[176])
+    drive_evidence_run(waiting,closed,.Some(176),waiting,.Quiet,.None,[176])
+
+    // Finishing a drain consumes even a rejected reply and sends a new boot.
+    let draining = base.clone()
+    draining.page = .Intro
+    draining.flight = .Draining
+    let drained = draining.clone()
+    drained.flight = .Idle
+    let restarted = drained.clone()
+    restarted.flight = .Waiting
+    let rejected = DriveEvidenceStep { reply:.Some(.None) }
+    drive_evidence_baseline(draining,rejected,restarted,.Quiet,.Some(.New),[202])
+    drive_evidence_run(draining,rejected,.Some(202),drained,.Quiet,.None,[202])
+
+    // A finished reel installs its snapshot and starts the next delay.
+    let final = board.clone()
+    final.page = .Over
+    final.cue = .End
+    final.score = 900
+    let projecting = base.clone()
+    projecting.release = .Some(final.clone())
+    let projected = base.clone()
+    projected.page = .Over
+    projected.deadline = 131
+    projected.board = .Some(move final)
+    drive_evidence_baseline(projecting,clock,projected,.End,.None,[292])
+    drive_evidence_run(projecting,clock,.Some(292),projecting,.Quiet,.None,[292])
+
+    // An idle arena consumes the pending key only when its deadline arrives.
+    let cleared = base.clone()
+    cleared.pending = .Wait
+    let submitted = cleared.clone()
+    submitted.flight = .Waiting
+    drive_evidence_baseline(base,clock,submitted,.Quiet,.Some(.RightFire),[315])
+    drive_evidence_run(base,clock,.Some(315),cleared,.Quiet,.None,[315])
+}

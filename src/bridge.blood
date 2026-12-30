@@ -1,0 +1,332 @@
+namespace stellar;
+
+// Display only. The checker receives its previous type, never these numbers.
+@derive(Eq) pub struct Snapshot {
+    event: str, gun: u64, x: u64, y: u64, shots: u64, hits: u64,
+    quota: u64, humans: u64, wave: u64, score: u64
+    pixels: Vec<Cell> = []
+    row_type: str = ""
+    banner: str = ""
+    page: Page = .Playing
+    predict: bool = false
+    cue: Cue = .Step
+    delay_ns: u64 = 0
+    animation: Vec<Exposure> = []
+    palette: Registers = Registers {}
+    card:WaveCard = .None
+    bonus:u64 = 0
+    completed:u64 = 0
+}
+
+// A checkpoint state is an opaque compiler type. Read the whole state in one
+// diagnostic, which carries both the screen frame and the seed for the next
+// check. Start from the exact prior state instead of replaying the whole tape.
+priv fn query_state(start: Option<str>, inputs: Vec<TypedMsg>, forecast: bool) -> str {
+    let src = "namespace arcade;\npub fn main() {\n"
+    match start {
+        .Some(s) => {
+            let saved = query_term(ResumeQuery {},s)
+            src.push("    let t0 = ${saved} {}\n")
+        }
+        .None => {
+            let origin = query_term(BootQuery {},"")
+            src.push("    let t0 = infer(Tag<$origin> {})\n")
+        }
+    }
+    let count = if !forecast && inputs.len() > 0 { inputs.len()-1 } else { inputs.len() }
+    for i in 0..count {
+        let key = key_types(inputs[i]) ?? return ""
+        src.push("    let t${i+1} = advance(t$i,$key)\n")
+    }
+    if forecast {
+        src.push("    let draw = prepare(t${inputs.len()})\n")
+        let keys = joystick()
+        if !complete_batch(keys.len()) { return "" }
+        let packed = ""
+        for i in 0..keys.len() {
+            let key = key_types(keys[i]) ?? return ""
+            src.push("    let b$i = film(draw,$key)\n")
+            if i > 0 { packed.push(",") }
+            packed.push("b$i")
+        }
+        src.push("    let result = pack($packed)\n")
+    } else if count < inputs.len() {
+        let key = key_types(inputs[count]) ?? return ""
+        src.push("    let result = film(prepare(t$count),$key)\n")
+    } else {
+        src.push("    let result = output(t${inputs.len()})\n")
+    }
+    src.push("    let _state = result\n}\n")
+    src
+}
+
+priv fn reveal(src: str) -> str {
+    // Only the CLI diagnostic needs every constructor named in the caller.
+    let header = "@derive(Copy) pub struct StateReveal {}\npub fn main() {\n"
+    header.push("    let _pixels = Output<Tag<Raster<RowCons<Row<GunRow,TwoPx<Px<InkEnemy,InkGun>,Px<InkBeam,InkSpawn>>>,NoRows>>>,InkRetreat,Effects<Continue,StepSound,Pulse>> {}\n")
+    header.push("    let _effects = Tag<Effects<Final,Effects<Laser,EndSound,Alarm>,Effects<Halt,Intermission,Pulse>>> {}\n")
+    header.push("    let _film = Film<Still<Steered>,Reel<Z,Z,Z,At<Z,Stop>,Flash<Z,Z>>> {}\n")
+    header.push("    let _stages = Award<InkScore,SetColor25,Explosion13> {}\n")
+    header.push("    let _wave = Celebrate<Explosion13,Z,Z> {}\n")
+    header.push("    let _return = TurnBack<ErasePair<KeepGun>,ClearGun> {}\n")
+    header.push("    let _last = FinalAlarm {}\n")
+    header.push("    let _waits = Reel<Silence,AfterShot,AfterHit,AfterEscape,Stop> {}\n")
+    header.push("    let _names = Tag<Running<Frame<Board<Odd<Z>,Even<Z>,Over,Clear,Hit,Lost,Miss,Walk,Finished<Z>>,Walk>,Seed<RBit<RB1,RBit<RB0,REnd>>>>> {}\n")
+    src.replace("pub fn main() {\n",header).replace("let _state = result","let _state: StateReveal = result")
+}
+
+priv fn number(s: str) -> Option<u64> {
+    let .Some(p) = parse_nat(s,0) else { return .None }
+    if p.next != s.len { return .None }
+    .Some(p.value)
+}
+
+@derive(std.Json) priv struct CheckReport { diagnostics: Vec<str> }
+
+@derive(Copy) priv struct P { next: u64, value: u64 }
+priv struct BoardP { next: u64, a: Vec<u64>, row_type: str }
+@derive(Copy) priv struct BoardWire {}
+priv trait BoardLayout<Count,Gun,X,Y,Shots,Hits,Quota,Humans,Wave,Score> {}
+impl BoardLayout<D9,D0,D1,D2,D3,D4,D5,D6,D7,D8> for BoardWire {}
+priv struct BoardSlots {
+    count:u64,gun:u64,x:u64,y:u64,shots:u64,hits:u64,quota:u64,humans:u64,wave:u64,score:u64
+}
+priv fn board_slots<B:BoardLayout<N,G,X,Y,S,H,Q,C,W,P>,N:SfxNumber,G:SfxNumber,
+    X:SfxNumber,Y:SfxNumber,S:SfxNumber,H:SfxNumber,Q:SfxNumber,C:SfxNumber,W:SfxNumber,P:SfxNumber>(
+    _b:B) -> BoardSlots {
+    BoardSlots {
+        count:SfxNumber.value(SfxType<N> {}),gun:SfxNumber.value(SfxType<G> {}),
+        x:SfxNumber.value(SfxType<X> {}),y:SfxNumber.value(SfxType<Y> {}),
+        shots:SfxNumber.value(SfxType<S> {}),hits:SfxNumber.value(SfxType<H> {}),
+        quota:SfxNumber.value(SfxType<Q> {}),humans:SfxNumber.value(SfxType<C> {}),
+        wave:SfxNumber.value(SfxType<W> {}),score:SfxNumber.value(SfxType<P> {})
+    }
+}
+priv struct CheckedFrame {
+    snap: Snapshot, state: str
+    forecast_from:str = "", forecast_key:TypedMsg = .New
+}
+
+// Validate and decode the opaque state grammar emitted by Blood. Only known
+// type constructors with their fixed arities and balanced generics pass.
+priv fn parse_nat(s: str, start: u64) -> Option<P> {
+    let pos = start
+    let n = 0u64
+    let digits = 0u64
+    while true {
+        if pos >= s.len { return .None }
+        if s[pos..s.len].starts_with("Z") {
+            pos += 1
+            break
+        }
+        if digits >= 64 { return .None }
+        if s[pos..s.len].starts_with("Odd<") {
+            n = n | (1u64 << digits)
+            pos += 4
+        } else if s[pos..s.len].starts_with("Even<") {
+            pos += 5
+        } else {
+            return .None
+        }
+        digits += 1
+    }
+    // The outer digit is least significant. Only Z can terminate with
+    // no set bit; Even<Z> would alias the same coordinate as Z.
+    if digits > 0 && (n >> (digits-1)) == 0 { return .None }
+    if pos + digits > s.len { return .None }
+    for j in 0..digits {
+        if s.byte(pos + j) != 62u8 { return .None }
+    }
+    .Some(P { next: pos + digits, value: n })
+}
+
+priv fn parse_bit(s: str, start: u64) -> Option<P> {
+    if start >= s.len { return .None }
+    if s[start..s.len].starts_with("RB0") {
+        return .Some(P { next: start + 3, value: 0 })
+    }
+    if s[start..s.len].starts_with("RB1") {
+        return .Some(P { next: start + 3, value: 1 })
+    }
+    .None
+}
+
+@derive(Copy) priv struct SeedWire {}
+priv trait SeedWidth<N> {}
+impl SeedWidth<Dec<D2,D4>> for SeedWire {}
+priv fn seed_bits<W:SeedWidth<N>,N:SfxNumber>(_wire:W) -> u64 {
+    SfxNumber.value(SfxType<N> {})
+}
+priv fn parse_seed(s: str, start: u64) -> Option<P> {
+    let width = seed_bits(SeedWire {})
+    if start >= s.len || !s[start..s.len].starts_with("Seed<") { return .None }
+    let pos = start + 5
+    let bits = 0u64
+    while true {
+        if pos >= s.len { return .None }
+        if s[pos..s.len].starts_with("REnd") {
+            pos += 4
+            break
+        }
+        if !s[pos..s.len].starts_with("RBit<") { return .None }
+        let .Some(b) = parse_bit(s,pos + 5) else { return .None }
+        pos = b.next
+        if pos >= s.len || s.byte(pos) != 44u8 { return .None }
+        pos += 1
+        bits += 1
+        if bits > width { return .None }
+    }
+    if bits != width || pos + bits + 1 > s.len { return .None }
+    for j in 0..bits+1 {
+        if s.byte(pos + j) != 62u8 { return .None }
+    }
+    .Some(P { next: pos + bits + 1, value: bits })
+}
+
+priv fn parse_board(s: str, start: u64) -> Option<BoardP> {
+    if start >= s.len || !s[start..s.len].starts_with("Board<") { return .None }
+    let pos = start + 6
+    let a: Vec<u64> = []
+    let row_type = ""
+    let slots = board_slots(BoardWire {})
+    for i in 0..slots.count {
+        let .Some(p) = parse_nat(s,pos) else { return .None }
+        if i == slots.y { row_type = s[pos..p.next].clone() }
+        a.push(p.value)
+        pos = p.next
+        if i+1 < slots.count {
+            if pos >= s.len || s.byte(pos) != 44u8 { return .None }
+            pos += 1
+        }
+    }
+    if pos >= s.len || s.byte(pos) != 62u8 { return .None }
+    .Some(BoardP { next: pos + 1, a: a, row_type })
+}
+
+priv fn parse_state_type(s: str) -> Option<CheckedFrame> {
+    if s.len == 0 || s.len > 4096 { return .None }
+    if !s.starts_with("Tag<") || !s.ends_with(">") { return .None }
+    let pos = 4u64
+    let label = ""
+    let board: Vec<u64> = []
+    let row_type = ""
+    if s[pos..s.len].starts_with("Running<") {
+        pos += 8
+        if pos >= s.len || !s[pos..s.len].starts_with("Frame<") { return .None }
+        pos += 6
+        let .Some(bp) = parse_board(s,pos) else { return .None }
+        pos = bp.next
+        board = bp.a
+        row_type = bp.row_type
+        if pos >= s.len || s.byte(pos) != 44u8 { return .None }
+        pos += 1
+        let start = pos
+        while pos < s.len && s.byte(pos) != 62u8 { pos += 1 }
+        if pos >= s.len { return .None }
+        label = running_event(s[start..pos]) ?? return .None
+        pos += 1
+        if pos >= s.len || s.byte(pos) != 44u8 { return .None }
+        pos += 1
+        let .Some(sp) = parse_seed(s,pos) else { return .None }
+        pos = sp.next
+        if pos >= s.len || s.byte(pos) != 62u8 { return .None }
+        pos += 1
+    } else if s[pos..s.len].starts_with("Finished<") {
+        pos += 9
+        let .Some(bp) = parse_board(s,pos) else { return .None }
+        pos = bp.next
+        board = bp.a
+        row_type = bp.row_type
+        label = terminal_event()
+        if pos >= s.len || s.byte(pos) != 62u8 { return .None }
+        pos += 1
+    } else { return .None }
+    if pos >= s.len || s.byte(pos) != 62u8 { return .None }
+    pos += 1
+    let slots = board_slots(BoardWire {})
+    if pos != s.len || board.len() != slots.count { return .None }
+    .Some(CheckedFrame {
+        snap: Snapshot {
+            event: label,
+            row_type,
+            gun: board[slots.gun], x: board[slots.x], y: board[slots.y],
+            shots: board[slots.shots], hits: board[slots.hits], quota: board[slots.quota],
+            humans: board[slots.humans], wave: board[slots.wave], score: board[slots.score]
+        },
+        state: s.clone()
+    })
+}
+
+// Only accept the deliberate marker failure. A real type error must leave
+// the previous input tape intact, even if the marker was also reported.
+priv fn reported_type(json: str) -> Option<str> {
+    let report = try { std.json.decode<CheckReport>(json)? } catch {
+        std.json.Bad { .. } => return .None
+    }
+    if report.diagnostics.len() != 1 { return .None }
+    let d = report.diagnostics[0]
+    if d.starts_with("[check] rejected type_mismatch: expected `arcade.StateReveal`, found `arcade.") {
+        let parts = d.split("`")
+        if parts.len() < 5 { return .None }
+        let text = parts[3].replace("arcade.","").replace(" ","")
+        return .Some(text)
+    }
+    .None
+}
+
+priv fn compiler_check(compiler: str, dir: str, src: str, expected:u8) -> Option<str>
+    needs { std.sys.Fs, std.sys.Process } fails { std.sys.IoError } {
+    std.sys.write_text(std.path.join(dir,"main.blood"),src)?
+    let cmd = std.sys.command(compiler)
+    for arg in ["check","main.blood","--json","--all-errors","--db",std.path.join(dir,".check-db")] { std.sys.arg(mut cmd,arg) }
+    std.sys.in_dir(mut cmd,dir)
+    std.sys.timeout(mut cmd,180_000_000_000)
+    let out = std.sys.Process.run_status(cmd)?
+    if out.status is .Code { code } && code == expected { return .Some(out.stdout) }
+    .None
+}
+priv fn run_check(compiler:str,dir:str,src:str) -> Option<str>
+    needs { std.sys.Fs, std.sys.Process } fails { std.sys.IoError } {
+    compiler_check(compiler,dir,src,1)?
+}
+// Preserve the original unannotated inference. Only after result has been
+// inferred, require exact agreement with the independently decoded reply.
+priv fn confirmation_source(source:str,text:str) -> Option<str> {
+    if text.is_empty() || text.len > 65536 || !source.contains("let _state = result") { return .None }
+    for i in 0..text.len {
+        let ch = text.byte(i)
+        if !clause_ident_part(ch) && ch != 60 && ch != 62 && ch != 44 { return .None }
+    }
+    .Some(source.replace("let _state = result","let _state: $text = result"))
+}
+
+// Split only at the outermost commas. The nested values are checked against
+// the state grammar before any of them can become compiler input.
+priv fn arguments(s: str, prefix: str, count: u64) -> Vec<str> {
+    let args: Vec<str> = []
+    if !s.starts_with(prefix) || !s.ends_with(">") || s.len <= prefix.len { return [] }
+    let begin = prefix.len
+    let depth = 0u64
+    for i in prefix.len..s.len-1 {
+        let ch = s.byte(i)
+        if ch == 60u8 { depth += 1 }
+        else if ch == 62u8 {
+            if depth == 0 { return [] }
+            depth -= 1
+        } else if ch == 44u8 && depth == 0 {
+            args.push(s[begin..i].clone())
+            begin = i+1
+        }
+    }
+    if depth != 0 || args.len()+1 != count { return [] }
+    args.push(s[begin..s.len-1].clone())
+    args
+}
+
+priv fn clause_ident_start(b: u8) -> bool {
+    (b >= 65 && b <= 90) || (b >= 97 && b <= 122) || b == 95
+}
+
+priv fn clause_ident_part(b: u8) -> bool {
+    clause_ident_start(b) || (b >= 48 && b <= 57)
+}

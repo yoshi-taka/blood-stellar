@@ -1,0 +1,78 @@
+namespace stellar;
+
+priv fn exercise_clock() {
+    let messages:Vec<TypedMsg> = [.Quit,.Mute,.Clock,.Sample(42),.Start,.Help,.Pause,.New,.Left,.Right,.Wait,.Fire,.LeftFire,.RightFire]
+    for i in 0u64..14u64 {
+        let expected = if i == 0 { EventOp.Exit } else if i == 1 { EventOp.Audio } else if i == 2 { EventOp.Refresh } else { EventOp.Dispatch }
+        assert event_op(messages[i]) == expected
+    }
+    let board = Snapshot { event:"test",gun:1,x:2,y:3,shots:4,hits:5,quota:6,humans:7,wave:8,score:9 }
+    for start in [0u64,9000000000,std.u64.MAX-20000000] {
+        for delta in [0u64,1,8344082,8344083,8344084,16688166] {
+            let due = start+delta
+            let target = if delta <= 8344083 { start+8344083 } else { due }
+            for clock in [start,target-1,target,target+1,std.u64.MAX] {
+                let expected = if clock < target { target-clock } else { 1u64 }
+                assert refresh_wait(DisplayClock {},due,start,clock) == expected
+            }
+        }
+        for direct in [true,false] {
+            for cue in [Cue.Step,.Quiet,.Fire,.Intro,.Hit,.Lost,.Bonus,.End,.Explosion,.LastDrop,.Human] {
+                for d in [0u64,1,1668815,1668816,1668817,16688166] {
+                    let at = if d < 1668816 { 1668816u64 } else { d }
+                    for r in [0u64,1,at-1,at,at+1,20000000] {
+                        let s = TypedApp { direct,page:.Playing,board:.Some(board.clone()),deadline:start+d,refresh:start+r }
+                        let want:Option<u64> = if direct && cue == .Step && r > at { .Some(at) } else { .None }
+                        assert sample_delay(InputWindow {},s,cue,start) == want
+                    }
+                }
+            }
+        }
+    }
+}
+
+pub fn main() -> u8 fails { std.sys.IoError } {
+    provide { std.sys.Host } {
+        let mode = std.sys.Env.var_non_empty("MODE") ?? ""
+        if mode == "clock" { exercise_clock(); return 0 }
+        if mode == "policy" || mode == "disabled" {
+            let board = Snapshot { event:"test",gun:1,x:2,y:3,shots:4,hits:5,quota:6,humans:7,wave:8,score:9 }
+            let s = TypedApp { direct:true,page:.Playing,board:.Some(board.clone()),deadline:1,refresh:20000000 }
+            let first = sample_delay(InputWindow {},s,.Step,0)
+            if mode == "disabled" { assert first is .None }
+            else { assert first == .Some(1668816) }
+            assert sample_delay(InputWindow {},s,.Step,0) == .Some(1668816)
+            return 0
+        }
+        let rules = load_rules("typed") ?? return 2
+        let jobs = std.sync.Channel.new<TypedMsg>(4)
+        let replies = std.sync.Channel.new<Option<Snapshot>>(4)
+        defer std.sync.Channel.release(move jobs)
+        defer std.sync.Channel.release(move replies)
+        if mode == "recover" {
+            for key in [TypedMsg.New,.New,.Right,.Left] { assert jobs.try_send(key).is_ok() }
+        } else {
+            let first = if mode == "key" { TypedMsg.Quit } else if mode == "state" { TypedMsg.Left } else { TypedMsg.New }
+            assert jobs.try_send(first).is_ok()
+        }
+        if mode == "full" {
+            for _i in 0u64..4u64 { assert replies.try_send(.None).is_ok() }
+        }
+        jobs.close()
+        let ok = direct_turns("./peer","work",move rules,jobs,replies)?
+        assert ok == (mode == "recover" || mode == "full" || mode == "bad")
+        if mode == "recover" {
+            for _i in 0u64..2u64 {
+                let .Ok(.Some(s)) = replies.try_recv() else { return 3 }
+                assert s.gun == 15 && s.x == 13 && s.y == 0
+            }
+            assert replies.try_recv() is .Ok(.None)
+            let .Ok(.Some(next)) = replies.try_recv() else { return 4 }
+            assert next.gun == 14 && next.x == 14 && next.y == 1
+        }
+        if mode == "full" { for _i in 0u64..4u64 { assert replies.try_recv() is .Ok(.None) } }
+        if mode == "bad" { assert replies.try_recv() is .Ok(.None) }
+        assert replies.try_recv() is .Err(.Empty)
+        0
+    }
+}

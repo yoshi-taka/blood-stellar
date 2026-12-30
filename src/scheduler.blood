@@ -1,0 +1,360 @@
+namespace stellar;
+
+// Real timestamps enter here. Each clock has exactly one tolerance and
+// increment, both in hundredths of an NTSC frame.
+@derive(Copy) priv struct ResultClock {}
+@derive(Copy) priv struct DisplayClock {}
+@derive(Copy) priv struct InputWindow {}
+// Timer identity determines both the emitted event and its renewal policy.
+priv trait TimerRule<Message> {}
+impl TimerRule<DisplayClock> for DisplayClock {}
+impl TimerRule<InputWindow> for InputWindow {}
+impl TimerRule<DisplayClock> for SendSample {}
+priv trait TimerMessage { fn emit(_p:Panel<Self>,token:u64) -> TypedMsg }
+impl TimerMessage for DisplayClock {
+    fn emit(_p:Panel<DisplayClock>,_token:u64) -> TypedMsg { .Clock }
+}
+impl TimerMessage for InputWindow {
+    fn emit(_p:Panel<InputWindow>,token:u64) -> TypedMsg { .Sample(token) }
+}
+priv fn timer_message<K:TimerRule<M>,M:TimerMessage + EventRule<A>,A:EventAction>(_k:K,token:u64) -> TypedMsg {
+    TimerMessage.emit(Panel<M> {},token)
+}
+priv trait PendingRule<Next> {}
+impl PendingRule<JoyWait> for Begin {}
+impl PendingRule<JoyWait> for SaveTime {}
+impl PendingRule<JoyWait> for ShiftTime {}
+impl PendingRule<JoyWait> for SendKeys {}
+priv fn pending_after<K:PendingRule<M>,M:JoystickMessage + InputRule<TurnQuery<AxisStay,TriggerWait,D0>>>(_k:K) -> TypedMsg {
+    JoystickMessage.message(JoySample<M> {})
+}
+priv trait LaunchRule<Request,Sound> {}
+impl LaunchRule<Restart,SfxIntro> for Begin {}
+impl LaunchRule<Restart,StageQuiet> for IssueNew {}
+priv trait LaunchMessage { fn key(_p:Panel<Self>) -> TypedMsg }
+impl LaunchMessage for Restart { fn key(_p:Panel<Restart>) -> TypedMsg { .New } }
+priv fn launch_turn<K:LaunchRule<M,C>,M:LaunchMessage + InputRule<BootQuery>,C:StageCue>(_k:K) -> (TypedMsg,Cue) {
+    (LaunchMessage.key(Panel<M> {}),StageCue.cue(SfxType<C> {}))
+}
+impl Cadence<Dec<D1,D0>> for InputWindow {}
+impl EventRule<DispatchOnly> for InputWindow {}
+// Only the timer renews the refresh chain.
+@derive(Copy) priv struct ExitWindow {}
+@derive(Copy) priv struct ToggleAudio {}
+@derive(Copy) priv struct DispatchOnly {}
+@derive(Copy) priv struct Renew<C> {}
+priv trait EventRule<Action> {}
+impl EventRule<ExitWindow> for QuitGame {}
+impl EventRule<ToggleAudio> for MuteSound {}
+impl EventRule<Renew<DisplayClock>> for DisplayClock {}
+impl EventRule<DispatchOnly> for Begin {}
+@derive(Copy) priv struct SelectSpeed {}
+impl EventRule<DispatchOnly> for SelectSpeed {}
+impl EventRule<DispatchOnly> for Explain {}
+impl EventRule<DispatchOnly> for Toggle {}
+impl EventRule<DispatchOnly> for Restart {}
+impl EventRule<DispatchOnly> for JoyLeft {}
+impl EventRule<DispatchOnly> for JoyRight {}
+impl EventRule<DispatchOnly> for JoyWait {}
+impl EventRule<DispatchOnly> for JoyFire {}
+impl EventRule<DispatchOnly> for JoyLeftFire {}
+impl EventRule<DispatchOnly> for JoyRightFire {}
+@derive(Copy,Eq) priv enum EventOp { Exit, Audio, Dispatch, Refresh }
+priv trait EventAction { fn action(_p:Panel<Self>) -> EventOp }
+impl EventAction for ExitWindow { fn action(_p:Panel<ExitWindow>) -> EventOp { .Exit } }
+impl EventAction for ToggleAudio { fn action(_p:Panel<ToggleAudio>) -> EventOp { .Audio } }
+impl EventAction for DispatchOnly { fn action(_p:Panel<DispatchOnly>) -> EventOp { .Dispatch } }
+impl EventAction for Renew<DisplayClock> { fn action(_p:Panel<Renew<DisplayClock>>) -> EventOp { .Refresh } }
+priv fn event_rule<E:EventRule<A>,A:EventAction>(_event:E) -> EventOp {
+    EventAction.action(Panel<A> {})
+}
+priv fn event_op(msg:TypedMsg) -> EventOp {
+    match msg {
+        .Quit => event_rule(QuitGame {})
+        .Mute => event_rule(MuteSound {})
+        .SetSpeed(_) => event_rule(SelectSpeed {})
+        .Press(_) | .Release(_) | .Focused(_) | .Blur => event_rule(InputWindow {})
+        .Clock => event_rule(DisplayClock {})
+        .Sample(_) => event_rule(InputWindow {})
+        .Start => event_rule(Begin {})
+        .Help => event_rule(Explain {})
+        .Pause => event_rule(Toggle {})
+        .New => event_rule(Restart {})
+        .Left => event_rule(JoyLeft {})
+        .Right => event_rule(JoyRight {})
+        .Wait => event_rule(JoyWait {})
+        .Fire => event_rule(JoyFire {})
+        .LeftFire => event_rule(JoyLeftFire {})
+        .RightFire => event_rule(JoyRightFire {})
+    }
+}
+@derive(Copy) priv struct RefreshPeriod {}
+// Runtime observations select a row. Its witnesses determine the timing,
+// eligibility for an early sample, and credit for an unanimated reply.
+@derive(Copy) priv struct AllowRow {}
+@derive(Copy) priv struct BlockRow {}
+priv trait RowFlag { fn enabled(_p:Panel<Self>) -> bool }
+impl RowFlag for AllowRow { fn enabled(_p:Panel<AllowRow>) -> bool { true } }
+impl RowFlag for BlockRow { fn enabled(_p:Panel<BlockRow>) -> bool { false } }
+@derive(Copy) priv struct LibraryMode {}
+@derive(Copy) priv struct CommandMode {}
+priv trait EngineClock<Overlap> {}
+impl EngineClock<BlockRow> for CommandMode {}
+impl EngineClock<AllowRow> for LibraryMode {}
+priv fn overlap<K:EngineClock<O>,O:RowFlag>(_k:K) -> bool { RowFlag.enabled(Panel<O> {}) }
+priv fn clock_mode(engine:Engine) -> bool {
+    match engine {
+        .Stock => overlap(CommandMode {})
+        .Direct => overlap(LibraryMode {})
+    }
+}
+priv trait CueRule<Scale,Sample,Empty,Animated> {}
+impl CueRule<AllowRow,AllowRow,AllowRow,BlockRow> for SfxStep {}
+impl CueRule<BlockRow,BlockRow,BlockRow,BlockRow> for SfxQuiet {}
+impl CueRule<BlockRow,BlockRow,BlockRow,BlockRow> for SfxIntro {}
+impl CueRule<BlockRow,BlockRow,BlockRow,BlockRow> for SfxFire {}
+impl CueRule<BlockRow,BlockRow,BlockRow,BlockRow> for SfxHit {}
+impl CueRule<BlockRow,BlockRow,BlockRow,BlockRow> for SfxLost {}
+impl CueRule<BlockRow,BlockRow,BlockRow,BlockRow> for SfxBonus {}
+impl CueRule<BlockRow,BlockRow,BlockRow,BlockRow> for SfxEnd {}
+impl CueRule<BlockRow,BlockRow,BlockRow,BlockRow> for SfxExplosion {}
+impl CueRule<BlockRow,BlockRow,BlockRow,BlockRow> for SfxLastDrop {}
+impl CueRule<BlockRow,BlockRow,BlockRow,BlockRow> for SfxHuman {}
+@derive(Copy) priv struct CuePolicy { scale:bool, sample:bool, empty:bool, animated:bool }
+priv fn cue_row<K:CueRule<S,I,E,A>,S:RowFlag,I:RowFlag,E:RowFlag,A:RowFlag>(_p:Panel<K>) -> CuePolicy {
+    CuePolicy { scale:RowFlag.enabled(Panel<S> {}),sample:RowFlag.enabled(Panel<I> {}),
+        empty:RowFlag.enabled(Panel<E> {}),animated:RowFlag.enabled(Panel<A> {}) }
+}
+priv fn cue_policy(cue:Cue) -> CuePolicy {
+    match cue {
+        .Quiet => cue_row(Panel<SfxQuiet> {})
+        .Intro => cue_row(Panel<SfxIntro> {})
+        .Step => cue_row(Panel<SfxStep> {})
+        .Fire => cue_row(Panel<SfxFire> {})
+        .Hit => cue_row(Panel<SfxHit> {})
+        .Lost => cue_row(Panel<SfxLost> {})
+        .Bonus => cue_row(Panel<SfxBonus> {})
+        .End => cue_row(Panel<SfxEnd> {})
+        .Explosion => cue_row(Panel<SfxExplosion> {})
+        .LastDrop => cue_row(Panel<SfxLastDrop> {})
+        .Human => cue_row(Panel<SfxHuman> {})
+    }
+}
+@derive(Copy) priv struct OldSample {}
+@derive(Copy) priv struct CurrentSample {}
+@derive(Copy) priv struct KeepSample {}
+@derive(Copy) priv struct DropSample {}
+@derive(Copy) priv struct SendSample {}
+priv trait SampleRule<Expired,Blocked,Ready> {}
+impl SampleRule<KeepSample,KeepSample,KeepSample> for OldSample {}
+impl SampleRule<DropSample,DropSample,SendSample> for CurrentSample {}
+@derive(Copy) priv enum SampleOp { Keep, Drop, Send }
+priv trait SampleAction { fn op(_p:Panel<Self>) -> SampleOp }
+impl SampleAction for KeepSample { fn op(_p:Panel<KeepSample>) -> SampleOp { .Keep } }
+impl SampleAction for DropSample { fn op(_p:Panel<DropSample>) -> SampleOp { .Drop } }
+impl SampleAction for SendSample { fn op(_p:Panel<SendSample>) -> SampleOp { .Send } }
+priv fn sample_row<K:SampleRule<E,B,R>,E:SampleAction,B:SampleAction,R:SampleAction>(_k:K,s:TypedApp,now:u64) -> SampleOp {
+    if now >= s.refresh { return SampleAction.op(Panel<E> {}) }
+    if !sample_ready(s) { return SampleAction.op(Panel<B> {}) }
+    SampleAction.op(Panel<R> {})
+}
+priv fn sample_op(s:TypedApp,token:u64,now:u64) -> SampleOp {
+    if s.sampling && token == s.refresh { return sample_row(CurrentSample {},s,now) }
+    sample_row(OldSample {},s,now)
+}
+// Leave a tenth of a frame for queued keys. Only a settled plain row
+// may arm one sample; use the normal arena tick to enforce its deadline.
+priv fn sample_ready(s:TypedApp) -> bool {
+    if !s.direct { return false }
+    let .Check(plan) = after_failure(dispatch(s.page,timer_message(SendSample {},s.refresh)),s.failed) else { return false }
+    observe_tick(plan,s,s.deadline) is .Send
+}
+@derive(Copy) priv struct WindowEnd {}
+@derive(Copy) priv struct RowDue {}
+priv trait TargetTime { fn pick(_p:Panel<Self>,due:u64,end:u64) -> u64 }
+impl TargetTime for WindowEnd { fn pick(_p:Panel<WindowEnd>,_due:u64,end:u64) -> u64 { end } }
+impl TargetTime for RowDue { fn pick(_p:Panel<RowDue>,due:u64,_end:u64) -> u64 { due } }
+// Row deadline relative to the input window, then target relative to refresh.
+priv trait DeadlineRule<Earlier,Later,Before,Equal,After> {}
+impl DeadlineRule<WindowEnd,RowDue,AllowRow,BlockRow,BlockRow> for InputWindow {}
+priv fn sample_delay<K:Cadence<T> + EventRule<DispatchOnly> + DeadlineRule<E,L,B,Q,A>,
+    T:SfxNumber,E:TargetTime,L:TargetTime,B:RowFlag,Q:RowFlag,A:RowFlag>(k:K,s:TypedApp,cue:Cue,now:u64) -> Option<u64> {
+    if !cue_policy(cue).sample || !sample_ready(s) { return .None }
+    if now >= s.refresh { return .None }
+    let window = duration(k)
+    let due = if s.deadline > now { s.deadline-now } else { 0u64 }
+    let delay = if due > window { TargetTime.pick(Panel<L> {},due,window) }
+        else { TargetTime.pick(Panel<E> {},due,window) }
+    let left = s.refresh-now
+    let allowed = if delay < left { RowFlag.enabled(Panel<B> {}) }
+        else if delay == left { RowFlag.enabled(Panel<Q> {}) }
+        else { RowFlag.enabled(Panel<A> {}) }
+    if allowed { .Some(delay) } else { .None }
+}
+impl Cadence<Dec<Dec<D1,D0>,D0>> for RefreshPeriod {}
+priv trait Offset<Span,Lead> {}
+impl Offset<Warmup,IdleRow> for Edge<Ready,Begin> {}
+impl Offset<IdleRow,RefreshPeriod> for Edge<Ready,Timeout> {}
+priv fn scheduled<K:Offset<S,L>,S:Cadence<A>,L:Cadence<B>,A:SfxNumber,B:SfxNumber>(_k:K,now:u64) -> u64 {
+    now+ntsc(SfxNumber.value(SfxType<A> {}))-ntsc(SfxNumber.value(SfxType<B> {}))
+}
+priv trait ClockRule<Grace,Advance> {}
+impl ClockRule<Dec<Dec<D6,D0>,D0>,D0> for ResultClock {}
+impl ClockRule<Dec<Dec<D1,D0>,D0>,Dec<Dec<D1,D0>,D0>> for DisplayClock {}
+@derive(Copy) priv struct FromDue {}
+@derive(Copy) priv struct FromNow {}
+priv trait ClockOrigin<Unset,Within,Late> {}
+impl ClockOrigin<FromDue,FromDue,FromNow> for ResultClock {}
+// Skip only whole expired slots. Keep one period of catch-up work so
+// a late callback cannot permanently shift the phase of the display.
+@derive(Copy) priv struct KeepSlots<Period,Frames> {}
+impl ClockOrigin<FromNow,FromDue,KeepSlots<RefreshPeriod,D1>> for DisplayClock {}
+priv trait OriginTime { fn base(_t:Panel<Self>,due:u64,now:u64) -> u64 }
+impl OriginTime for FromDue { fn base(_t:Panel<FromDue>,due:u64,_now:u64) -> u64 { due } }
+impl OriginTime for FromNow { fn base(_t:Panel<FromNow>,_due:u64,now:u64) -> u64 { now } }
+impl<F:SfxNumber> OriginTime for KeepSlots<RefreshPeriod,F> {
+    fn base(_t:Panel<KeepSlots<RefreshPeriod,F>>,due:u64,now:u64) -> u64 {
+        if due == 0 { return now }
+        let step = duration(RefreshPeriod {})
+        let elapsed = (now-due)/step
+        let keep = SfxNumber.value(SfxType<F> {})
+        if elapsed <= keep { return due }
+        due+(elapsed-keep)*step
+    }
+}
+priv fn corrected<K:ClockRule<G,A> + ClockOrigin<U,W,L>,G:SfxNumber,A:SfxNumber,
+    U:OriginTime,W:OriginTime,L:OriginTime>(_k:K,due:u64,now:u64) -> u64 {
+    let limit = ntsc(SfxNumber.value(SfxType<G> {}))
+    let step = ntsc(SfxNumber.value(SfxType<A> {}))
+    let late = now > due && now-due > limit
+    let base = if late { OriginTime.base(Panel<L> {},due,now) }
+        else if due == 0 { OriginTime.base(Panel<U> {},due,now) }
+        else { OriginTime.base(Panel<W> {},due,now) }
+    base+step
+}
+
+// A plain step consumes one row interval while the compiler runs.
+// After a late reply, let project_film add that interval once, landing
+// on now. Never carry accumulated lateness into subsequent inputs.
+@derive(Copy) priv struct DirectStepClock {}
+impl ClockRule<D0,D0> for DirectStepClock {}
+impl ClockOrigin<FromDue,FromDue,FromNow> for DirectStepClock {}
+// Required observations and the boundary for a fully elapsed row.
+priv trait CreditRule<Overlap,Rebased,Eligible,Short,Exact,Long> {}
+impl CreditRule<AllowRow,AllowRow,AllowRow,BlockRow,AllowRow,AllowRow> for DirectStepClock {}
+priv fn credit_due<K:CreditRule<O,R,E,S,Q,L>,O:RowFlag,R:RowFlag,E:RowFlag,S:RowFlag,Q:RowFlag,L:RowFlag>(
+    _k:K,overlap:bool,rebased:bool,eligible:bool,elapsed:u64,span:u64) -> bool {
+    if overlap != RowFlag.enabled(Panel<O> {}) || rebased != RowFlag.enabled(Panel<R> {}) ||
+        eligible != RowFlag.enabled(Panel<E> {}) { return false }
+    if elapsed < span { return RowFlag.enabled(Panel<S> {}) }
+    if elapsed == span { return RowFlag.enabled(Panel<Q> {}) }
+    RowFlag.enabled(Panel<L> {})
+}
+priv fn reply_time(s:TypedApp,next:Option<Snapshot>,now:u64) -> u64 {
+    let base = corrected(ResultClock {},s.deadline,now)
+    if now >= s.deadline && next is .Some(frame) {
+        let policy = cue_policy(frame.cue)
+        let credit = if frame.animation.is_empty() { policy.empty } else { policy.animated }
+        let span = play_span(s.speed,frame.cue,frame.delay_ns)
+        // A normal row now outlasts the general six-frame grace period.
+        // Checking already used part of it; wait only for the remainder.
+        if s.direct && credit && now-s.deadline < span { return s.deadline }
+        if credit_due(DirectStepClock {},s.direct,base != s.deadline,credit,now-s.deadline,span) {
+            return corrected(DirectStepClock {},s.deadline,now-span)
+        }
+    }
+    base
+}
+
+// Bound the catch-up rate independently of the nominal deadline. The
+// timer must still yield to the window after every presented exposure.
+priv trait PaceRule<MinimumTicks,MinimumTimerNs> {}
+impl PaceRule<Dec<D5,D0>,D1> for DisplayClock {}
+priv fn refresh_wait<K:PaceRule<T,N>,T:SfxNumber,N:SfxNumber>(_k:K,due:u64,start:u64,clock:u64) -> u64 {
+    let earliest = start+ntsc(SfxNumber.value(SfxType<T> {}))
+    let target = if due > earliest { due } else { earliest }
+    if target > clock { target-clock } else { SfxNumber.value(SfxType<N> {}) }
+}
+
+// The same observed deadline has different meanings at the title and
+// after defeat. A manual restart is unconditional on every page.
+@derive(Copy) priv struct ArmTitle {}
+priv trait Gate<Unset,Early,Due> {}
+impl Gate<ArmTitle,Ignore,Begin> for Countdown {}
+impl Gate<Begin,Ignore,Begin> for Replay {}
+impl Gate<Begin,Begin,Begin> for Begin {}
+impl Instruction for ArmTitle { fn command(_t:Panel<ArmTitle>) -> Command { .Arm } }
+priv fn gated<K:Gate<U,E,D>,U:Instruction,E:Instruction,D:Instruction>(_k:K,due:u64,now:u64) -> Command {
+    if due == 0 { return Instruction.command(Panel<U> {}) }
+    if now < due { return Instruction.command(Panel<E> {}) }
+    Instruction.command(Panel<D> {})
+}
+priv fn at_time(action:Command,due:u64,now:u64) -> Command {
+    match action {
+        .Timer => gated(Countdown {},due,now)
+        .Replay => gated(Replay {},due,now)
+        .Begin => gated(Begin {},due,now)
+        _ => action
+    }
+}
+
+@derive(Copy) priv struct SaveTime {}
+@derive(Copy) priv struct ShiftTime {}
+priv trait PauseRule<To,Edit> {}
+impl PauseRule<Frozen,SaveTime> for Edge<Arena,Toggle> {}
+impl PauseRule<Arena,ShiftTime> for Edge<Frozen,Toggle> {}
+priv trait TimeEdit { fn command(_edit:Panel<Self>,to:Page) -> Command }
+impl TimeEdit for SaveTime {
+    fn command(_edit:Panel<SaveTime>,to:Page) -> Command { .Freeze(to) }
+}
+impl TimeEdit for ShiftTime {
+    fn command(_edit:Panel<ShiftTime>,to:Page) -> Command { .Resume(to) }
+}
+priv fn pause_command<P:Navigate<O> + PauseRule<O,E>,O:Present,E:TimeEdit>(_edge:P) -> Command {
+    TimeEdit.command(Panel<E> {},Present.page(Panel<O> {}))
+}
+impl Instruction for Edge<Arena,Toggle> {
+    fn command(_t:Panel<Edge<Arena,Toggle>>) -> Command { pause_command(Edge<Arena,Toggle> {}) }
+}
+impl Instruction for Edge<Frozen,Toggle> {
+    fn command(_t:Panel<Edge<Frozen,Toggle>>) -> Command { pause_command(Edge<Frozen,Toggle> {}) }
+}
+
+// A reset while a query is in flight cannot enqueue a second query.
+// Repeated resets coalesce until the old reply is consumed.
+@derive(Copy,Eq) pub enum Flight { Idle, Waiting, Draining }
+@derive(Copy) priv struct SentJob {}
+@derive(Copy) priv struct FailedJob {}
+@derive(Copy) priv struct NoReply {}
+priv trait Submission<State> {}
+impl Submission<AwaitReply> for SentJob {}
+impl Submission<NoReply> for FailedJob {}
+priv trait SubmissionState { fn status(_t:Panel<Self>) -> (Flight,bool) }
+impl SubmissionState for AwaitReply { fn status(_t:Panel<AwaitReply>) -> (Flight,bool) { (.Waiting,false) } }
+impl SubmissionState for NoReply { fn status(_t:Panel<NoReply>) -> (Flight,bool) { (.Idle,true) } }
+priv fn submitted<T:Submission<S>,S:SubmissionState>(_t:T) -> (Flight,bool) {
+    SubmissionState.status(Panel<S> {})
+}
+@derive(Copy) priv struct IdleWorker {}
+@derive(Copy) priv struct AwaitReply {}
+@derive(Copy) priv struct DrainReply {}
+@derive(Copy) priv struct IssueNew {}
+@derive(Copy) priv struct DiscardNext {}
+@derive(Copy) priv enum WorkerOp { Issue, Drain }
+priv trait WorkerRule<Op> {}
+impl WorkerRule<IssueNew> for Edge<IdleWorker,Restart> {}
+impl WorkerRule<DiscardNext> for Edge<AwaitReply,Restart> {}
+impl WorkerRule<DiscardNext> for Edge<DrainReply,Restart> {}
+priv trait WorkerAction { fn op(_w:Panel<Self>) -> WorkerOp }
+impl WorkerAction for IssueNew { fn op(_w:Panel<IssueNew>) -> WorkerOp { .Issue } }
+impl WorkerAction for DiscardNext { fn op(_w:Panel<DiscardNext>) -> WorkerOp { .Drain } }
+priv fn worker_op<S:WorkerRule<O>,O:WorkerAction>(_edge:S) -> WorkerOp {
+    WorkerAction.op(Panel<O> {})
+}
+priv fn reset_op(f:Flight) -> WorkerOp {
+    match f {
+        .Idle => worker_op(Edge<IdleWorker,Restart> {})
+        .Waiting => worker_op(Edge<AwaitReply,Restart> {})
+        .Draining => worker_op(Edge<DrainReply,Restart> {})
+    }
+}

@@ -1,0 +1,214 @@
+namespace stellar;
+
+priv trait PanelWords { fn words(_w: Widget<Self>, s: TypedApp) -> str }
+priv fn panel_words<W: PanelWords>(s: TypedApp) -> str {
+    PanelWords.words(Widget<W> {},s)
+}
+@derive(Copy) priv struct JoinText<A,B> {}
+impl<A: PanelWords,B: PanelWords> PanelWords for JoinText<A,B> {
+    fn words(_w: Widget<JoinText<A,B>>, s: TypedApp) -> str {
+        let first = panel_words<A>(s)
+        let second = panel_words<B>(s)
+        "${first}${second}"
+    }
+}
+@derive(Copy) priv struct NoText {}
+impl PanelWords for NoText { fn words(_w: Widget<NoText>, _s: TypedApp) -> str { "" } }
+
+@derive(Copy) priv struct HudText<W> {}
+impl<W: PanelWords> PanelCaption for HudText<W> {
+    fn caption(_w: Widget<HudText<W>>, s: TypedApp) -> (str,str) { ("hud",panel_words<W>(s)) }
+}
+@derive(Copy) priv struct BoardCounters {}
+impl PanelWords for BoardCounters {
+    fn words(_w:Widget<BoardCounters>,s:TypedApp) -> str {
+        let .Some(b) = s.board else { return "" }
+        "SCORE ${b.score}    WAVE ${b.wave}    GUN ${b.gun}"
+    }
+}
+@derive(Copy) priv struct EmptyCounters {}
+impl PanelWords for EmptyCounters {
+    fn words(_w:Widget<EmptyCounters>,_s:TypedApp) -> str { "SCORE 0    WAVE -    GUN -" }
+}
+@derive(Copy) priv struct SpeedText {}
+impl PanelWords for SpeedText {
+    fn words(_w:Widget<SpeedText>,s:TypedApp) -> str {
+        match s.speed {
+            .A => "     [1] A · EASY · SLOW"
+            .B => "     [2] B · NORMAL · MEDIUM"
+            .C => "     [3] C · HARD · FAST"
+            .Altirra => "     ALTIRRA · FASTEST"
+        }
+    }
+}
+@derive(Copy) priv struct MutedText {}
+impl PanelWords for MutedText {
+    fn words(_w: Widget<MutedText>, _s: TypedApp) -> str { "   MUTED" }
+}
+
+@derive(Copy) priv struct Heading<W> {}
+impl<W: PanelWords> PanelCaption for Heading<W> {
+    fn caption(_w: Widget<Heading<W>>, s: TypedApp) -> (str,str) { ("name",panel_words<W>(s)) }
+}
+@derive(Copy) priv struct StellarHeading {}
+impl PanelWords for StellarHeading {
+    fn words(_w: Widget<StellarHeading>, _s: TypedApp) -> str { "STELLAR DEFENSE" }
+}
+@derive(Copy) priv struct DirectionsHeading {}
+impl PanelWords for DirectionsHeading {
+    fn words(_w: Widget<DirectionsHeading>, _s: TypedApp) -> str { "DIRECTIONS" }
+}
+@derive(Copy) priv struct GameOverHeading {}
+impl PanelWords for GameOverHeading {
+    fn words(_w: Widget<GameOverHeading>, _s: TypedApp) -> str { "GAME OVER" }
+}
+
+@derive(Copy) priv struct StatusText<W> {}
+impl<W: PanelWords> PanelCaption for StatusText<W> {
+    fn caption(_w: Widget<StatusText<W>>, s: TypedApp) -> (str,str) { ("status",panel_words<W>(s)) }
+}
+@derive(Copy) priv struct FailedText {}
+impl PanelWords for FailedText {
+    fn words(_w: Widget<FailedText>, _s: TypedApp) -> str {
+        "TYPE CHECK FAILED   /   Check the typed folder"
+    }
+}
+@derive(Copy) priv struct TitlePrompt {}
+impl PanelWords for TitlePrompt {
+    fn words(_w: Widget<TitlePrompt>, _s: TypedApp) -> str { "Enter  Start       Space  Directions" }
+}
+@derive(Copy) priv struct HelpPrompt {}
+impl PanelWords for HelpPrompt {
+    fn words(_w: Widget<HelpPrompt>, _s: TypedApp) -> str { "Enter / Space  Start       New [N]" }
+}
+@derive(Copy) priv struct ReadyPrompt {}
+impl PanelWords for ReadyPrompt {
+    fn words(_w: Widget<ReadyPrompt>, _s: TypedApp) -> str { "Preparing the first wave…" }
+}
+@derive(Copy) priv struct OverPrompt {}
+impl PanelWords for OverPrompt {
+    fn words(_w: Widget<OverPrompt>, _s: TypedApp) -> str { "Enter / Space  Play again" }
+}
+@derive(Copy) priv struct PausePrompt {}
+impl PanelWords for PausePrompt {
+    fn words(_w: Widget<PausePrompt>, _s: TypedApp) -> str { "PAUSED   /   P to resume" }
+}
+@derive(Copy) priv struct NoBoardPrompt {}
+impl PanelWords for NoBoardPrompt {
+    fn words(_w: Widget<NoBoardPrompt>, _s: TypedApp) -> str { "Press N to start" }
+}
+
+priv trait HudEvent<W> {}
+impl HudEvent<NoText> for WireWalk {}
+impl HudEvent<MissPrefix> for WireMiss {}
+impl HudEvent<HitPrefix> for WireHit {}
+impl HudEvent<LostPrefix> for WireLost {}
+impl HudEvent<ClearPrefix> for WireClear {}
+impl HudEvent<OverPrefix> for WireOver {}
+priv trait BannerText { fn text(_w:Widget<Self>) -> str }
+impl BannerText for NoText { fn text(_w:Widget<NoText>) -> str { "" } }
+@derive(Copy) priv struct MissPrefix {}
+impl BannerText for MissPrefix { fn text(_w:Widget<MissPrefix>) -> str { "MISS   " } }
+@derive(Copy) priv struct HitPrefix {}
+impl BannerText for HitPrefix { fn text(_w:Widget<HitPrefix>) -> str { "HIT   " } }
+@derive(Copy) priv struct LostPrefix {}
+impl BannerText for LostPrefix { fn text(_w:Widget<LostPrefix>) -> str { "BREACH   " } }
+@derive(Copy) priv struct ClearPrefix {}
+impl BannerText for ClearPrefix { fn text(_w:Widget<ClearPrefix>) -> str { "WAVE CLEAR   " } }
+@derive(Copy) priv struct OverPrefix {}
+impl BannerText for OverPrefix { fn text(_w:Widget<OverPrefix>) -> str { "GAME OVER   " } }
+@derive(Copy) priv struct BoardStats {}
+impl PanelWords for BoardStats {
+    fn words(_w: Widget<BoardStats>, s: TypedApp) -> str {
+        let .Some(b) = s.board else { return "" }
+        "${b.banner}HUMANS ${b.humans}       SHOTS ${b.shots}/${ammo_limit(AmmoText {})}       HITS ${b.hits}/${b.quota}"
+    }
+}
+
+@derive(Copy) priv struct FrameTypeText {}
+impl PanelCaption for FrameTypeText {
+    fn caption(_w: Widget<FrameTypeText>, s: TypedApp) -> (str,str) {
+        let .Some(b) = s.board else { return ("type","") }
+        ("type","Frame<Board<${b.gun},${b.x},${b.y},${b.shots},${b.hits},${b.quota},${b.humans},${b.wave},${b.score}>, ${b.event}>")
+    }
+}
+@derive(Copy) priv struct RowTypeText {}
+impl PanelCaption for RowTypeText {
+    fn caption(_w: Widget<RowTypeText>, s: TypedApp) -> (str,str) {
+        let .Some(b) = s.board else { return ("row-type","") }
+        ("row-type","Enemy row ${b.y}  =  ${b.row_type}")
+    }
+}
+@derive(Copy) priv struct FinalTally {}
+@derive(Copy) priv struct RecordedTally {}
+@derive(Copy) priv struct InitialTally {}
+impl HudBranch<HasBoard,RecordedTally,InitialTally> for FinalTally {}
+impl PanelWords for RecordedTally {
+    fn words(_w:Widget<RecordedTally>,s:TypedApp) -> str {
+        let .Some(b) = s.board else { return "" }
+        "Score  ${b.score}       Wave  ${b.wave}"
+    }
+}
+impl PanelWords for InitialTally {
+    fn words(_w:Widget<InitialTally>,_s:TypedApp) -> str { "Score  0       Wave  1" }
+}
+impl PanelCaption for FinalTally {
+    fn caption(w: Widget<FinalTally>, s: TypedApp) -> (str,str) {
+        ("score",branch_text(w,s))
+    }
+}
+
+@derive(Copy) priv struct CreditText {}
+impl PanelCaption for CreditText {
+    fn caption(_w: Widget<CreditText>, _s: TypedApp) -> (str,str) {
+        ("credit","Mike Colvin    /    ANTIC    /    1983")
+    }
+}
+@derive(Copy) priv struct ModeText {}
+impl PanelCaption for ModeText {
+    fn caption(_w: Widget<ModeText>, s: TypedApp) -> (str,str) {
+        ("mode","Blood Types    /    Auto-start in ${s.title_seconds}s")
+    }
+}
+@derive(Copy) priv struct MoveText {}
+impl PanelCaption for MoveText {
+    fn caption(_w: Widget<MoveText>, _s: TypedApp) -> (str,str) {
+        ("move","Move with Left / Right or A / D. Fire with Space.")
+    }
+}
+@derive(Copy) priv struct ClockText {}
+impl PanelCaption for ClockText {
+    fn caption(_w: Widget<ClockText>, _s: TypedApp) -> (str,str) {
+        ("clock","Invaders keep moving. Press P to pause.")
+    }
+}
+@derive(Copy) priv struct GoalText {}
+impl PanelCaption for GoalText {
+    fn caption(_w: Widget<GoalText>, _s: TypedApp) -> (str,str) {
+        ("goal","Stop each invader before it reaches the last row.")
+    }
+}
+@derive(Copy) priv struct AmmoText {}
+priv trait AmmoRule<Limit> {}
+priv fn ammo_limit<T:AmmoRule<L>,L:SfxNumber>(_t:T) -> u64 { SfxNumber.value(SfxType<L> {}) }
+impl PanelCaption for AmmoText {
+    fn caption(_w: Widget<AmmoText>, _s: TypedApp) -> (str,str) {
+        ("ammo","${ammo_limit(AmmoText {})} shots per wave. Early hits earn more points.")
+    }
+}
+@derive(Copy) priv struct LifeText {}
+impl PanelCaption for LifeText {
+    fn caption(_w: Widget<LifeText>, _s: TypedApp) -> (str,str) {
+        ("life","Each breach costs one human, even if you dodge.")
+    }
+}
+@derive(Copy) priv struct RewardText {}
+impl PanelCaption for RewardText {
+    fn caption(_w: Widget<RewardText>, _s: TypedApp) -> (str,str) {
+        ("reward","Clear the wave for a bonus and an extra human.")
+    }
+}
+@derive(Copy) priv struct ReadyText {}
+impl PanelCaption for ReadyText {
+    fn caption(_w: Widget<ReadyText>, _s: TypedApp) -> (str,str) { ("ready","GET READY") }
+}

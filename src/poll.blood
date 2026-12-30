@@ -1,0 +1,118 @@
+namespace stellar;
+
+@derive(Copy) priv struct WorkerLink {}
+@derive(Copy) priv struct WaitForReply {}
+@derive(Copy) priv struct LoseWorker {}
+priv trait LinkRule<Jobs,Replies,Empty,Closed> {}
+impl LinkRule<D1,D1,WaitForReply,LoseWorker> for WorkerLink {}
+priv fn link_depth<T:LinkRule<J,R,E,C>,J:SfxNumber,R:SfxNumber,E,C>(_t:T) -> (u64,u64) {
+    (SfxNumber.value(SfxType<J> {}),SfxNumber.value(SfxType<R> {}))
+}
+priv trait ReceiveAction { fn apply(_t:Panel<Self>,mut s:TypedApp) -> Cue }
+impl ReceiveAction for WaitForReply {
+    fn apply(_t:Panel<WaitForReply>,mut _s:TypedApp) -> Cue { .Quiet }
+}
+impl ReceiveAction for LoseWorker {
+    fn apply(_t:Panel<LoseWorker>,mut s:TypedApp) -> Cue {
+        s.flight = .Idle
+        s.failed = true
+        .Quiet
+    }
+}
+priv fn empty_reply<T:LinkRule<J,R,E,C>,J,R,E:ReceiveAction,C>(_t:T,mut s:TypedApp) -> Cue {
+    ReceiveAction.apply(Panel<E> {},mut s)
+}
+priv fn closed_reply<T:LinkRule<J,R,E,C>,J,R,E,C:ReceiveAction>(_t:T,mut s:TypedApp) -> Cue {
+    ReceiveAction.apply(Panel<C> {},mut s)
+}
+
+// Only these two panels can poll. The state tags are the mutually
+// exclusive observations available before reading the worker channel.
+@derive(Copy) priv struct BoardShown {}
+@derive(Copy) priv struct FilmShown {}
+@derive(Copy) priv struct Tick<P,State> {}
+@derive(Copy) priv struct EnterArena {}
+@derive(Copy) priv struct SendKeys {}
+@derive(Copy) priv struct AdvanceFilm {}
+@derive(Copy) priv struct InvalidTick {}
+@derive(Copy) priv struct InstallBoard {}
+@derive(Copy) priv struct StartFilm {}
+@derive(Copy) priv struct RejectReply {}
+@derive(Copy) priv struct ReadReply<Missing,Valid> {}
+
+priv trait TickRule<Early,Due> {}
+impl TickRule<Ignore,EnterArena> for Tick<Ready,BoardShown> {}
+impl TickRule<Ignore,SendKeys> for Tick<Arena,BoardShown> {}
+impl TickRule<InvalidTick,InvalidTick> for Tick<Ready,FilmShown> {}
+impl TickRule<Ignore,AdvanceFilm> for Tick<Arena,FilmShown> {}
+impl TickRule<InvalidTick,InvalidTick> for Tick<Arena,DrainReply> {}
+impl TickRule<ReadReply<RejectReply,InstallBoard>,ReadReply<RejectReply,InstallBoard>> for Tick<Ready,AwaitReply> {}
+impl TickRule<ReadReply<RejectReply,StartFilm>,ReadReply<RejectReply,StartFilm>> for Tick<Arena,AwaitReply> {}
+impl TickRule<ReadReply<IssueNew,IssueNew>,ReadReply<IssueNew,IssueNew>> for Tick<Ready,DrainReply> {}
+
+@derive(Copy) priv enum ReplyOp { Reject, Install, Launch, Restart }
+@derive(Copy) priv enum TickOp { Wait, Fail, Enter, Send, Project, Read(ReplyOp,ReplyOp) }
+@derive(Copy) priv struct TimedOp { early:TickOp,due:TickOp }
+@derive(Copy) priv struct TickPlan { board:TimedOp,film:TimedOp,waiting:TimedOp,draining:TimedOp,on_failure:bool }
+
+priv trait ReplyAction { fn reply(_t:Panel<Self>) -> ReplyOp }
+priv trait MissingAction {}
+impl MissingAction for RejectReply {}
+impl MissingAction for IssueNew {}
+priv trait ValidAction {}
+impl ValidAction for InstallBoard {}
+impl ValidAction for StartFilm {}
+impl ValidAction for IssueNew {}
+impl ReplyAction for RejectReply { fn reply(_t:Panel<RejectReply>) -> ReplyOp { .Reject } }
+impl ReplyAction for InstallBoard { fn reply(_t:Panel<InstallBoard>) -> ReplyOp { .Install } }
+impl ReplyAction for StartFilm { fn reply(_t:Panel<StartFilm>) -> ReplyOp { .Launch } }
+impl ReplyAction for IssueNew { fn reply(_t:Panel<IssueNew>) -> ReplyOp { .Restart } }
+priv trait TickAction { fn op(_t:Panel<Self>) -> TickOp }
+impl TickAction for Ignore { fn op(_t:Panel<Ignore>) -> TickOp { .Wait } }
+impl TickAction for InvalidTick { fn op(_t:Panel<InvalidTick>) -> TickOp { .Fail } }
+impl TickAction for EnterArena { fn op(_t:Panel<EnterArena>) -> TickOp { .Enter } }
+impl TickAction for SendKeys { fn op(_t:Panel<SendKeys>) -> TickOp { .Send } }
+impl TickAction for AdvanceFilm { fn op(_t:Panel<AdvanceFilm>) -> TickOp { .Project } }
+impl<M:ReplyAction + MissingAction,V:ReplyAction + ValidAction> TickAction for ReadReply<M,V> {
+    fn op(_t:Panel<ReadReply<M,V>>) -> TickOp {
+        .Read(ReplyAction.reply(Panel<M> {}),ReplyAction.reply(Panel<V> {}))
+    }
+}
+@derive(Copy) priv struct TimedRow<P,S> { pair:TimedOp }
+priv fn timed<T:TickRule<E,D> + TickSlot<P,S>,P,S,E:TickAction,D:TickAction>(_t:T) -> TimedRow<P,S> {
+    TimedRow<P,S> { pair:TimedOp { early:TickAction.op(Panel<E> {}),due:TickAction.op(Panel<D> {}) } }
+}
+priv trait TickSlot<P,S> {}
+impl<P,S> TickSlot<P,S> for Tick<P,S> {}
+priv fn tick_plan<P>(_poll:Panel<Poll<P>>,board:TimedRow<P,BoardShown>,film:TimedRow<P,FilmShown>,
+    waiting:TimedRow<P,AwaitReply>,draining:TimedRow<P,DrainReply>) -> Command {
+    .Check(TickPlan { board:board.pair,film:film.pair,waiting:waiting.pair,draining:draining.pair,
+        on_failure:recovery(Poll<P> {}) })
+}
+impl Instruction for Poll<Ready> {
+    fn command(_t:Panel<Poll<Ready>>) -> Command {
+        tick_plan(_t,timed(Tick<Ready,BoardShown> {}),timed(Tick<Ready,FilmShown> {}),
+            timed(Tick<Ready,AwaitReply> {}),timed(Tick<Ready,DrainReply> {}))
+    }
+}
+impl Instruction for Poll<Arena> {
+    fn command(_t:Panel<Poll<Arena>>) -> Command {
+        tick_plan(_t,timed(Tick<Arena,BoardShown> {}),timed(Tick<Arena,FilmShown> {}),
+            timed(Tick<Arena,AwaitReply> {}),timed(Tick<Arena,DrainReply> {}))
+    }
+}
+priv fn at_deadline(pair:TimedOp,due:u64,now:u64) -> TickOp {
+    if now < due { pair.early } else { pair.due }
+}
+priv fn observe_tick(plan:TickPlan,s:TypedApp,now:u64) -> TickOp {
+    if s.release is .Some(_) && !(s.flight is .Idle) { return .Fail }
+    let pair = match s.flight {
+        .Waiting => plan.waiting
+        .Draining => plan.draining
+        .Idle => {
+            if s.board is .None { return .Fail }
+            if s.release is .Some(_) { plan.film } else { plan.board }
+        }
+    }
+    at_deadline(pair,s.deadline,now)
+}

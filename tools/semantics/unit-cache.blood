@@ -1,0 +1,96 @@
+priv fn cache_expect_frame(result:Option<Snapshot>,left:bool) {
+    let .Some(frame) = result else { assert false; return }
+    let fields = [frame.gun,frame.x,frame.y,frame.shots,frame.hits,frame.quota,frame.humans,frame.wave,frame.score]
+    assert frame.event == "Walk"
+    if left { assert fields == [14,14,1,0,0,10,10,1,0] }
+    else { assert fields == [15,13,0,0,0,10,10,1,0] }
+}
+
+priv fn cache_expect_worker(mode:u64,compiler:str) -> Vec<Option<Snapshot>>
+    needs { std.sys.Env, std.sys.Fs, std.sys.Process, std.sys.Stdio } fails { std.sys.IoError } {
+    let td = std.r#test.TempDir.with_prefix("stellar-cache-worker-")?
+    defer std.r#test.TempDir.close_quiet(move td)
+    prepare_game(td)?
+    let dir = td.path()
+    let jobs = std.sync.Channel.new<TypedMsg>(3)
+    let replies = std.sync.Channel.new<Option<Snapshot>>(3)
+    defer std.sync.Channel.release(move jobs)
+    defer std.sync.Channel.release(move replies)
+    for key in [TypedMsg.New,.Left,.New] { assert jobs.try_send(key).is_ok() }
+    jobs.close()
+    let log:Vec<(str,u64)> = []
+    if mode == 0 { worker(.Stock,compiler,"",dir,jobs,replies) }
+    else { cache_trace_worker(mut log,mode == 2,.Stock,compiler,"",dir,jobs,replies) }
+    if mode == 1 { assert log == [(BOOT_STATE,1u64),(LEFT_STATE,2u64),(BOOT_STATE,2u64)] }
+    if mode == 2 { assert log == [("",0u64),("",0u64),(BOOT_STATE,1u64)] }
+    let result:Vec<Option<Snapshot>> = []
+    for _i in 0u64..3u64 {
+        let .Ok(reply) = replies.try_recv() else { assert false; return [] }
+        result.push(move reply)
+    }
+    assert replies.try_recv() is .Err(.Empty)
+    cache_expect_frame(result[0],false)
+    cache_expect_frame(result[2],false)
+    if mode == 2 { assert result[1] is .None }
+    else { cache_expect_frame(result[1],true) }
+    result
+}
+
+test "write evidence cache and stock worker" {
+    provide { std.sys.Host } {
+        let rules = load_rules(rule_dir()) ?? { assert false; return }
+        let boot_request = request_for(.New) ?? { assert false; return }
+        let source = BOOT_SOURCE
+        let line = BOOT_LINE
+        let expected = BOOT_STATE
+        let plain = CompilerTape { rules:rules.clone() }
+        plain.answers.insert("guard","keep")
+        let boot = accept_answer(mut plain,boot_request,line)
+        cache_expect_frame(boot,false)
+        assert plain.state == expected && plain.answers.len() == 2
+        assert plain.answers.get_cloned(source) == .Some(line.clone())
+        assert plain.answers.get_cloned("guard") == .Some("keep")
+        for fault in [false,true] {
+            let tape = CompilerTape { rules:rules.clone() }
+            tape.answers.insert("guard","keep")
+            let log:Vec<Option<str>> = []
+            assert cache_trace_accept_answer(mut log,fault,mut tape,boot_request,"not a receipt") is .None
+            assert log.is_empty() && tape.state == "" && tape.answers.len() == 1
+            assert cache_trace_accept_answer(mut log,fault,mut tape,boot_request,line) == boot
+            assert tape.state == expected && tape.answers.get_cloned("guard") == .Some("keep")
+            let inserted:Option<str> = if fault { .None } else { .Some(line.clone()) }
+            assert log == [inserted.clone()] && tape.answers.get_cloned(source) == inserted
+            assert tape.answers.len() == if fault { 1u64 } else { 2u64 }
+        }
+
+        let compiler = compiler_path()
+        for mode in [0u64,1,2] {
+            let td = std.r#test.TempDir.with_prefix("stellar-cache-stock-")?
+            defer std.r#test.TempDir.close_quiet(move td)
+            prepare_game(td)?
+            let dir = td.path()
+            let tape = CompilerTape { rules:rules.clone() }
+            tape.answers.insert("guard","keep")
+            let log:Vec<(str,u64)> = []
+            let out = if mode == 0 { stock_turn(compiler,dir,mut tape,.New) }
+                else { cache_trace_stock_turn(mut log,mode == 2,compiler,dir,mut tape,.New) }
+            assert out == boot
+            let state = if mode == 2 { "" } else { expected.clone() }
+            let count = if mode == 2 { 1u64 } else { 2u64 }
+            if mode != 0 { assert log == [(state.clone(),count)] }
+            assert tape.state == state && tape.answers.len() == count
+            let receipt:Option<str> = if mode == 2 { .None } else { .Some(line.clone()) }
+            assert tape.answers.get_cloned(source) == receipt
+            assert tape.answers.get_cloned("guard") == .Some("keep")
+            // A missing executable distinguishes a hit from a new check.
+            let cached = stock_turn(td.join("absent")?,dir,mut tape,.New)
+            if mode == 2 { assert cached is .None }
+            else { assert cached == boot }
+        }
+
+        let replies = cache_expect_worker(0,compiler)?
+        assert cache_expect_worker(1,compiler)? == replies
+        let altered = cache_expect_worker(2,compiler)?
+        assert altered[0] == replies[0] && altered[2] == replies[2] && altered[1] != replies[1]
+    }
+}

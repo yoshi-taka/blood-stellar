@@ -1,0 +1,107 @@
+@derive(Copy,Eq) priv struct RasterWrite { site:u64, cell:Cell }
+@derive(Eq) priv enum ScoredWrite { Score(Vec<Cell>), Ending(u64,u64,bool) }
+
+test "write evidence raster rows" {
+    let pair = "Row<Odd<Z>,TwoPx<Px<Z,InkEnemy>,Px<Odd<Z>,InkSpawn>>>"
+    let single = "Row<GunRow,Px<Even<Odd<Z>>,InkGun>>"
+    let input = "Tag<Raster<RowCons<$pair,RowCons<$single,NoRows>>>>"
+    let want:Vec<Cell> = [
+        Cell { col:0,row:1,ink:.Enemy },
+        Cell { col:1,row:1,ink:.Spawn },
+        Cell { col:2,row:22,ink:.Gun }
+    ]
+    let sites:Vec<u64> = [184,186,206]
+    assert decode_rows(ArenaGrid {},input) == .Some(want.clone())
+    for fault in [0u64,184,186,206] {
+        let log:Vec<RasterWrite> = []
+        let .Some(found) = evidence_decode_rows(mut log,fault,ArenaGrid {},input) else { assert false; return }
+        assert log.len() == 3 && found.len() == 3
+        for i in 0u64..3u64 {
+            let cell = want[i]
+            let expected = if fault == sites[i] { Cell { col:cell.col,row:cell.row,ink:.Score } } else { cell }
+            assert log[i] == RasterWrite { site:sites[i],cell:expected }
+            assert found[i] == expected && (found[i] != cell) == (fault == sites[i])
+        }
+    }
+    let bad_pair = input.replace("Px<Odd<Z>,InkSpawn>","Px<Z,InkSpawn>")
+    let bad_single = input.replace("InkGun","InkUnknown")
+    let log:Vec<RasterWrite> = []
+    assert decode_rows(ArenaGrid {},bad_pair) is .None
+    assert evidence_decode_rows(mut log,0,ArenaGrid {},bad_pair) is .None && log.is_empty()
+    assert decode_rows(ArenaGrid {},bad_single) is .None
+    assert evidence_decode_rows(mut log,0,ArenaGrid {},bad_single) is .None
+    assert log == [RasterWrite { site:184,cell:want[0] },RasterWrite { site:186,cell:want[1] }]
+}
+
+priv fn raster_frame_matches(frame:CheckedFrame,state:str,want:Snapshot) {
+    assert frame.state == state && frame.snap == want
+    assert frame.forecast_from == "" && frame.forecast_key == .New
+}
+
+test "write evidence raster output" {
+    let state = "Tag<Finished<Board<Even<Odd<Even<Odd<Z>>>>,Even<Odd<Z>>,Odd<Odd<Z>>,Z,Z,Z,Z,Z,Z>>>"
+    let image = "Tag<Raster<RowCons<Row<GunRow,Px<Odd<Z>,InkGun>>,NoRows>>>"
+    let input = "Output<$state,$image,Effects<Final,EndSound,Halt>>"
+    let initial = Snapshot { event:"Over",gun:10,x:2,y:3,shots:0,hits:0,quota:0,humans:0,wave:0,score:0,
+        row_type:"Odd<Odd<Z>>",pixels:[Cell { col:1,row:22,ink:.Gun }] }
+    let want = initial.clone()
+    want.page = .Over
+    want.cue = .End
+    want.banner = "GAME OVER   "
+    want.delay_ns = 191913915
+    let .Some(frame) = decode_output(input,"Base") else { assert false; return }
+    raster_frame_matches(frame,state,want)
+    let log:Vec<Snapshot> = []
+    let .Some(copy) = evidence_decode_output(mut log,0,input,"Base") else { assert false; return }
+    raster_frame_matches(copy,state,want)
+    assert log == [want]
+    let altered:Vec<Snapshot> = []
+    assert evidence_decode_output(mut altered,49,input,"Base") is .None
+    assert altered == [initial.clone()] && altered != log
+    let invalid:Vec<Snapshot> = []
+    let bad_signal = input.replace("Halt","Pulse")
+    assert decode_output(bad_signal,"Base") is .None
+    assert evidence_decode_output(mut invalid,0,bad_signal,"Base") is .None && invalid == [initial]
+    let bad_image = input.replace("InkGun","InkBeam")
+    let unvisited:Vec<Snapshot> = []
+    assert decode_output(bad_image,"Base") is .None
+    assert evidence_decode_output(mut unvisited,0,bad_image,"Base") is .None && unvisited.is_empty()
+}
+
+priv fn raster_reel_data(ending:str,image:str) -> ReelData {
+    ReelData { args:["Laser","fixed","moving","Stop","Flash<Award<Odd<Odd<Z>>,SetColor25,$ending>,$image>"],
+        fixed:[Cell { col:3,row:22,ink:.Gun }],moving:Cell { col:3,row:0,ink:.Beam },
+        score:[Cell { col:0,row:0,ink:.Spawn }],points:99,completed:20,bonus:30 }
+}
+
+test "write evidence raster scored payload" {
+    let ending = "Celebrate<Explosion13,Even<Odd<Z>>,Odd<Even<Odd<Z>>>>"
+    let image = "Raster<RowCons<Row<Odd<Z>,Px<Odd<Z>,InkScore>>,RowCons<Row<GunRow,Px<Odd<Z>,InkGun>>,NoRows>>>"
+    let score:Vec<Cell> = [Cell { col:1,row:1,ink:.Score },Cell { col:1,row:22,ink:.Gun }]
+    let token = Panel<ScoredPayload<ShowWave>> {}
+    let original = raster_reel_data(ending,image)
+    let production = raster_reel_data(ending,image)
+    assert ReadPayload.read(token,mut production)
+    assert production.points == 3 && production.score == score && production.completed == 2 && production.bonus == 5
+    for fault in [0u64,29,46] {
+        let log:Vec<ScoredWrite> = []
+        let data = raster_reel_data(ending,image)
+        let expected_score:Vec<Cell> = if fault == 29 { [Cell { col:0,row:22,ink:.Beam }] } else { score.clone() }
+        let completed = if fault == 46 { 20u64 } else { 2u64 }
+        let bonus = if fault == 46 { 30u64 } else { 5u64 }
+        assert evidence_read_scored(mut log,fault,token,mut data)
+        assert log == [ScoredWrite.Score(expected_score.clone()),ScoredWrite.Ending(completed,bonus,true)]
+        assert data.score == expected_score && (data.score != production.score) == (fault == 29)
+        assert data.completed == completed && data.bonus == bonus
+        assert (data.completed != production.completed && data.bonus != production.bonus) == (fault == 46)
+        assert data.points == 3 && data.args == original.args && data.fixed == original.fixed && data.moving == original.moving
+    }
+    let broken = raster_reel_data(ending,"Raster<NoRows>")
+    let log:Vec<ScoredWrite> = []
+    assert !ReadPayload.read(token,mut broken) && broken.score == original.score && broken.completed == 20
+    assert !evidence_read_scored(mut log,0,token,mut broken) && log.is_empty()
+    let bad_ending = raster_reel_data("Invalid",image)
+    assert !ReadPayload.read(token,mut bad_ending) && bad_ending.score == score && bad_ending.completed == 20
+    assert !evidence_read_scored(mut log,0,token,mut bad_ending)
+    assert log == [ScoredWrite.Score(score),ScoredWrite.Ending(20,30,false)]
+}

@@ -1,0 +1,816 @@
+location	owner	kind	interpolation	trait or host operation	sha256	expression
+src/audio.blood:26:5	library	if	-	host:OpenAL buffers and playback	d7becce4091a0fff27262d14df54dcc25cdf2f374f46761e1f7863e23f543435	if std.os.target_os() == 2u8 { // LOAD_LIBRARY_SEARCH_SYSTEM32: never search the working directory. return Aud
+src/audio.blood:26:8	library	binary	-	host:OpenAL buffers and playback	8d33497e13c39b55b2d3c091c07de19c0b4cb97f52545612ef12f62fecb85ac9	std.os.target_os() == 2u8
+src/audio.blood:30:5	library	if	-	host:OpenAL buffers and playback	c25320be8992eebb3aa7b0b615043f29b822bd347e1331e1f643c5a41350293c	if std.os.target_os() == 1u8 { return AudioHost.open(c"/System/Library/Frameworks/OpenAL.framework/OpenAL",2)
+src/audio.blood:30:8	library	binary	-	host:OpenAL buffers and playback	6d1033d57d951df8270e13fb5c9e237c995a7eb974fd143090010820d8561623	std.os.target_os() == 1u8
+src/audio.blood:36:5	lookup	if	-	host:OpenAL buffers and playback	aa3103d9b1e86d23918b60d844440ea3ef44ff2d72722e549f8193ff83c15459	if std.os.target_os() == 2u8 { return AudioHost.proc(lib,name) }
+src/audio.blood:36:8	lookup	binary	-	host:OpenAL buffers and playback	8d33497e13c39b55b2d3c091c07de19c0b4cb97f52545612ef12f62fecb85ac9	std.os.target_os() == 2u8
+src/audio.blood:43:25	Audio	table	-	host:OpenAL buffers and playback	4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945	[]
+src/audio.blood:46:5	Audio.close	if	-	host:OpenAL buffers and playback	7508ff18a5cd214749a976dc1d30d6de6aeca67249029d7400478e332f41c26d	if a.ctx != 0 { let _ = AudioHost.bind(a.current,0) AudioHost.destroy(a.destroy,a.ctx) }
+src/audio.blood:46:8	Audio.close	binary	-	host:OpenAL buffers and playback	99167e778ea66b04daa1fc432d95b53b89dbbda9f47ecf0bc48583b0460e2a44	a.ctx != 0
+src/audio.blood:50:5	Audio.close	if	-	host:OpenAL buffers and playback	36f9fb166d30f875061d8cd8accb90f0898acb6ad875f37d5221f93214405360	if a.dev != 0 { let _ = AudioHost.bind(a.close_device,a.dev) }
+src/audio.blood:50:8	Audio.close	binary	-	host:OpenAL buffers and playback	53498fd18720be882cc53270dfd4e1f1b83fd267994a9d68ab89e0679815aeaf	a.dev != 0
+src/audio.blood:51:5	Audio.close	if	-	host:OpenAL buffers and playback	6e5a67bf6a1697bdeaae8b673e172c2480186733fdd1e058307927c775a261aa	if a.lib != 0 { if std.os.target_os() == 2u8 { let _ = AudioHost.free(a.lib) } else { let _ = AudioHost.close(
+src/audio.blood:51:8	Audio.close	binary	-	host:OpenAL buffers and playback	a93d86d420e99853566fc4d99cdfd7b4e2ef84dd2e94d407128b3e5089f121e4	a.lib != 0
+src/audio.blood:52:9	Audio.close	if	-	host:OpenAL buffers and playback	f733d07854e9e7f676247e3f381490c208afd4f0efaad72c157c7b9e38af65ed	if std.os.target_os() == 2u8 { let _ = AudioHost.free(a.lib) } else { let _ = AudioHost.close(a.lib) }
+src/audio.blood:52:12	Audio.close	binary	-	host:OpenAL buffers and playback	8d33497e13c39b55b2d3c091c07de19c0b4cb97f52545612ef12f62fecb85ac9	std.os.target_os() == 2u8
+src/audio.blood:159:5	render_sfx	for	-	host:PCM oscillator	6b1226d53b792aca2d6ab8ca1f1554ac7e363a2bcf50e5b1b31c6f9eedb19c05	for i in 0..count { let t = i.to_f64() / count.to_f64() phase = advance_phase(SfxSquare {},phase,desc.pitch,t,
+src/audio.blood:160:17	render_sfx	binary	-	host:PCM oscillator	149ed10fe2a47bdc2ec7f85a260e60aa0f266442e8dd816693dc6fd2bdb99dd4	i.to_f64() / count.to_f64()
+src/audio.blood:205:5	init	if	-	host:OpenAL buffers and playback	7319d21d2dacd0289f6f03e4f11b4ad7c8a8f48e70d9c45eff994cfc0ef8465e	if lib == 0 { return false }
+src/audio.blood:205:8	init	binary	-	host:OpenAL buffers and playback	a4d584c5b1f48c619b5953898252d0c62956fc419b80bb3146df2cb50fb59c73	lib == 0
+src/audio.blood:206:5	init	assign	-	host:OpenAL buffers and playback	c5da5abaa528c372d3189cab010855ad405d0ab8a436c4e1add348d23c88910d	a.lib = lib
+src/audio.blood:209:5	init	assign	-	host:OpenAL buffers and playback	4c0f623116c68ea9013e662bda012c8122b3aa4467555eb68efff3bbdfeae717	a.close_device = lookup(lib,c"alcCloseDevice")
+src/audio.blood:210:5	init	assign	-	host:OpenAL buffers and playback	46aa14e40f2f0162af7c88719e10983ccf78d09e3aa27d34537fceea9dc92e98	a.current = lookup(lib,c"alcMakeContextCurrent")
+src/audio.blood:211:5	init	assign	-	host:OpenAL buffers and playback	4e96680912c9837912a61dfffe392f9774988bad90a6fcbe32b773b34f172bd9	a.destroy = lookup(lib,c"alcDestroyContext")
+src/audio.blood:217:5	init	assign	-	host:OpenAL buffers and playback	c2d4a06d97d8b95b22da420e053c2fe40e822e4851d60b7ce0ba7e12f7b5fdc0	a.play = lookup(lib,c"alSourcePlay")
+src/audio.blood:218:5	init	assign	-	host:OpenAL buffers and playback	ef28dfc2ea2e0a892a860ef0527391955df879127920a015c79863a67fa2f313	a.stop = lookup(lib,c"alSourceStop")
+src/audio.blood:219:5	init	for	-	host:OpenAL buffers and playback	f524d946f93e2a10c3c722d08f4958b4b8dab81a0f7a4023a845c4e8f4247d23	for fp in [open,create,a.close_device,a.current,a.destroy,gen_buffer,gen_source,upload,attach,error,a.play,a.s
+src/audio.blood:219:15	init	table	-	host:OpenAL buffers and playback	fd9412931eced79826c4b7954c7faebdf8f4e2613ab966bcaab9d3310c08c8ea	[open,create,a.close_device,a.current,a.destroy,gen_buffer,gen_source,upload,attach,error,a.play,a.stop]
+src/audio.blood:220:9	init	if	-	host:OpenAL buffers and playback	e0e6e286fc15346cd9ab0bd72fac190b30d46758d36b55748c58ce0fb3662773	if fp == 0 { return false }
+src/audio.blood:220:12	init	binary	-	host:OpenAL buffers and playback	526aa1f7658c95af4785efdf29f99ecdde39bb359ed476124f9ac8bf6f1108ed	fp == 0
+src/audio.blood:222:5	init	assign	-	host:OpenAL buffers and playback	ba159a3686ecd992a806ca7fb181209e1d093155a0424279525430f3fd80b09a	a.dev = AudioHost.device(open,0)
+src/audio.blood:223:5	init	if	-	host:OpenAL buffers and playback	e155e9a09437c4814dffee6b950bd6921293e35d839e60cda99325f6e87d9ba8	if a.dev == 0 { return false }
+src/audio.blood:223:8	init	binary	-	host:OpenAL buffers and playback	68c3d7bbd7db16a3e7a0914b7930f1b6f9b7eae49fe6d42100f4e9ac8c1d8244	a.dev == 0
+src/audio.blood:224:5	init	assign	-	host:OpenAL buffers and playback	9508a74f74714bce5f938b296d00d50682826eb0cb901e61f52e5a6449bf7336	a.ctx = AudioHost.context(create,a.dev,0)
+src/audio.blood:225:5	init	if	-	host:OpenAL buffers and playback	6e1e084e3ff5228eb40e8adb600a60d1f335b6dd6d96d63a63daf794aaeb9ef4	if a.ctx == 0 || AudioHost.bind(a.current,a.ctx) == 0 { return false }
+src/audio.blood:225:8	init	binary	-	host:OpenAL buffers and playback	da5cefca461c146eb7909d9729cae33a7463d6ef5288ddb9d26560889d11ca16	a.ctx == 0
+src/audio.blood:225:8	init	binary	-	host:OpenAL buffers and playback	70e51120d6ea927129a3e0be0dd24842425b62ec1787db1fcbd5d4cd81d51baa	a.ctx == 0 || AudioHost.bind(a.current,a.ctx) == 0
+src/audio.blood:225:22	init	binary	-	host:OpenAL buffers and playback	8acbc2cf0d7cbc007a3c3191ea6b95da3e09d7ecec5eb822be1527b54de6fb4e	AudioHost.bind(a.current,a.ctx) == 0
+src/audio.blood:226:5	init	for	-	host:OpenAL buffers and playback	55980c27426aaebae6bba140ac9a93727ae9ec892b68144363e2d4ccd9eef923	for cue in cues() { let pcm = samples(cue) let buffer = 0u32 let source = 0u32 AudioHost.gen(gen_buffer,1,mut
+src/audio.blood:232:61	init	binary	-	host:OpenAL buffers and playback	857722a5a1654faace9fcbb29d2f012f89e4036b2cd0decc812323ec9ec88698	pcm.len().to_i32()*2
+src/audio.blood:234:9	init	if	-	host:OpenAL buffers and playback	16df17ff2baf105d82d6b0bf770b684bb825104eca13094f9a64cb42079c0629	if AudioHost.error(error) != 0 { return false }
+src/audio.blood:234:12	init	binary	-	host:OpenAL buffers and playback	21695076ff9f382598301b97c23da589ce7c25fa7807aa562532b27a0da781ee	AudioHost.error(error) != 0
+src/audio.blood:241:5	Audio.open	if	-	host:OpenAL buffers and playback	995a9baf215fdbce8a908624ffdbc1c77a042609080f6452b3faf5d4d1ebf20b	if init(mut a) { return move a }
+src/audio.blood:245:44	Audio.available	binary	-	host:OpenAL buffers and playback	99167e778ea66b04daa1fc432d95b53b89dbbda9f47ecf0bc48583b0460e2a44	a.ctx != 0
+src/audio.blood:247:5	Audio.sound	if	-	host:OpenAL buffers and playback	57b9e475b46fb77703662252663b69e150896774496f7f50d19e568a77ee91fe	if !a.available() { return }
+src/audio.blood:247:8	Audio.sound	unary	-	host:OpenAL buffers and playback	c9a71591c5107fbbb151870b88bec032d303f6b6336cacf6700c495956a56461	!a.available()
+src/audio.blood:249:5	Audio.sound	for	-	host:OpenAL buffers and playback	a4d875ae0090161bf2c08070b1b6b273d71f3f258bff0e9256a8a02d7a04e7e0	for i in 0..a.sources.len() { match source_command(SourceBank {},cue,order[i]) { .Stop => AudioHost.control(a.
+src/audio.blood:250:48	Audio.sound	index	-	host:OpenAL buffers and playback	e444d9d18b67063ff6abd8143003e625ba3a0ae8f7284a51b91745974d9752f7	order[i]
+src/audio.blood:251:47	Audio.sound	index	-	host:OpenAL buffers and playback	762c60dd7ac6f1ad8464e991efae2de6b7724d76071ddb65e3937fff7542dfce	a.sources[i]
+src/audio.blood:252:49	Audio.sound	index	-	host:OpenAL buffers and playback	762c60dd7ac6f1ad8464e991efae2de6b7724d76071ddb65e3937fff7542dfce	a.sources[i]
+src/bridge.blood:7:25	Snapshot	table	-	host:compiler request and diagnostic transport	4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945	[]
+src/bridge.blood:14:32	Snapshot	table	-	host:compiler request and diagnostic transport	4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945	[]
+src/bridge.blood:20:46	Session	table	-	host:compiler request and diagnostic transport	4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945	[]
+src/bridge.blood:27:5	query_state	match	-	host:compiler request and diagnostic transport	81d739c1c8ee5137a8037bbe1052c8b667a4233b82999d27749b1ad44e62a653	match start { .Some(s) => src.push(" let t0 = ${s} {}\n") .None => src.push(" let t0 = infer(Tag<Start<Origin>
+src/bridge.blood:28:30	query_state	format	-	host:compiler request and diagnostic transport	ef00343fcac41a021ad3dd2914370c8a7a5f688b3443e914e7efdb1ab545211b	" let t0 = ${s} {}\n"
+src/bridge.blood:28:46	query_state	hole	yes	host:compiler request and diagnostic transport	043a718774c572bd8a25adbeb1bfcd5c0256ae11cecf9f9c3f925d0e52beaf89	s
+src/bridge.blood:34:30	query_state	binary	yes	host:compiler request and diagnostic transport	4a73096daa3399ced01c396aa4c9e0e0a9d9bb58da06707cb4c780563400d3f7	i+1
+src/bridge.blood:34:30	query_state	hole	yes	host:compiler request and diagnostic transport	4a73096daa3399ced01c396aa4c9e0e0a9d9bb58da06707cb4c780563400d3f7	i+1
+src/bridge.blood:34:46	query_state	hole	yes	host:compiler request and diagnostic transport	5b8ac5cf5a78ab3a780a5d64d14c9fdf328b0798125c3ccfa9e2f46739f0dd0e	$i
+src/bridge.blood:41:32	query_state	hole	yes	host:compiler request and diagnostic transport	5b8ac5cf5a78ab3a780a5d64d14c9fdf328b0798125c3ccfa9e2f46739f0dd0e	$i
+src/bridge.blood:46:50	query_state	hole	yes	host:compiler request and diagnostic transport	18e7e7a726476619c28542841d44ccdd26c93d909ac978f1c235245695372c74	$count
+src/bridge.blood:70:5	number	let-else	-	host:wire grammar and integer bounds	eb0346175c8f31234d3454edc563332d428b137ca635cedd7ba901d43e90c6a6	let .Some(p) = parse_nat(s,0) else { return .None } if p.next != s.len { return .None } .Some(p.value)
+src/bridge.blood:71:5	number	if	-	host:wire grammar and integer bounds	191502e45979fb73525e3fe544f48f74561b7313ef0cd551a39024ed4447da5b	if p.next != s.len { return .None }
+src/bridge.blood:71:8	number	binary	-	host:wire grammar and integer bounds	ab179f95997b708e9aa9852712f8f5dc26453e69b6e0ba4fb59027e647b7d82c	p.next != s.len
+src/bridge.blood:90:5	parse_nat	while	-	host:wire grammar and integer bounds	1861b4aa27ecb407497c2b09d9c4258ca634334b8d04103cc2dab7c59e8dd973	while true { if pos >= s.len { return .None } if s[pos..s.len].starts_with("Z") { pos += 1 break } if digits >
+src/bridge.blood:91:9	parse_nat	if	-	host:wire grammar and integer bounds	4e1ee701b1007562bcb63820e1d7ab449022d8371a76e53d2298927b55dea952	if pos >= s.len { return .None }
+src/bridge.blood:91:12	parse_nat	binary	-	host:wire grammar and integer bounds	2ca4a2143169bc4e03c24b61be4ba26ec24dc4d5d1e943dfad3f11f82d726b60	pos >= s.len
+src/bridge.blood:92:9	parse_nat	if	-	host:wire grammar and integer bounds	680e92ab53f69bc492440f5852603070d3a1dc75bff97f5714ce8d9e9a5e22e0	if s[pos..s.len].starts_with("Z") { pos += 1 break }
+src/bridge.blood:92:12	parse_nat	slice	-	host:wire grammar and integer bounds	eb7dd5e4510e580a5811f95c331859f3bfc55e26379722c5c00e110ebdf7df09	s[pos..s.len]
+src/bridge.blood:93:13	parse_nat	binary	-	host:wire grammar and integer bounds	c66097eede484b42402cd3dcb036297b4d3ad6b2eb1e62339349c70dd2b019f7	pos += 1
+src/bridge.blood:93:13	parse_nat	assign	-	host:wire grammar and integer bounds	c66097eede484b42402cd3dcb036297b4d3ad6b2eb1e62339349c70dd2b019f7	pos += 1
+src/bridge.blood:96:9	parse_nat	if	-	host:wire grammar and integer bounds	d5b5bbe4d1a950d9321316adbd3f0ba686d633c1bb10c864471806e692e7c7b7	if digits >= 64 { return .None }
+src/bridge.blood:96:12	parse_nat	binary	-	host:wire grammar and integer bounds	62718599127887fef7538767dd995ca43b5c87558fdbda882411cc5ed114782b	digits >= 64
+src/bridge.blood:97:9	parse_nat	if	-	host:wire grammar and integer bounds	8736df7ffe3acf536571f1590561d21d2206ea435ebed3e1515f12bdb819074c	if s[pos..s.len].starts_with("Odd<") { n = n | (1u64 << digits) pos += 4 } else if s[pos..s.len].starts_with("
+src/bridge.blood:97:12	parse_nat	slice	-	host:wire grammar and integer bounds	eb7dd5e4510e580a5811f95c331859f3bfc55e26379722c5c00e110ebdf7df09	s[pos..s.len]
+src/bridge.blood:98:13	parse_nat	assign	-	host:wire grammar and integer bounds	5fe7452ac512c8a2cc409a156024e7f6dac69fd5fecd742ccdc9065e5bc59e41	n = n | (1u64 << digits)
+src/bridge.blood:98:17	parse_nat	binary	-	host:wire grammar and integer bounds	1b9acc8c62e63b078c857fd62272d463d0984c28500cebe982717748af4a3f38	n | (1u64 << digits)
+src/bridge.blood:98:21	parse_nat	binary	-	host:wire grammar and integer bounds	3ec4848871b54683178f0b41523198a150b433d169da208815468a7bf435857a	(1u64 << digits)
+src/bridge.blood:99:13	parse_nat	binary	-	host:wire grammar and integer bounds	017e9087e11010be4a4b1f42596825f9ada01baa1bb9c3b0bb3c816b07bd7ce1	pos += 4
+src/bridge.blood:99:13	parse_nat	assign	-	host:wire grammar and integer bounds	017e9087e11010be4a4b1f42596825f9ada01baa1bb9c3b0bb3c816b07bd7ce1	pos += 4
+src/bridge.blood:100:16	parse_nat	if	-	host:wire grammar and integer bounds	e96756b3ed4d81230643fd7ebbf054a7dffb9dac9e7e8e4ab4661fdd4a1831fb	if s[pos..s.len].starts_with("Even<") { pos += 5 } else { return .None }
+src/bridge.blood:100:19	parse_nat	slice	-	host:wire grammar and integer bounds	eb7dd5e4510e580a5811f95c331859f3bfc55e26379722c5c00e110ebdf7df09	s[pos..s.len]
+src/bridge.blood:101:13	parse_nat	binary	-	host:wire grammar and integer bounds	4d37c63af1a0d182df4e818420e92205957def66a8a6527a4501bcf9cbaca3ce	pos += 5
+src/bridge.blood:101:13	parse_nat	assign	-	host:wire grammar and integer bounds	4d37c63af1a0d182df4e818420e92205957def66a8a6527a4501bcf9cbaca3ce	pos += 5
+src/bridge.blood:105:9	parse_nat	binary	-	host:wire grammar and integer bounds	c9d443d6d9fcd34c0b3c023fd810ff905f5bad711272852a76534c7ba43b367b	digits += 1
+src/bridge.blood:105:9	parse_nat	assign	-	host:wire grammar and integer bounds	c9d443d6d9fcd34c0b3c023fd810ff905f5bad711272852a76534c7ba43b367b	digits += 1
+src/bridge.blood:109:5	parse_nat	if	-	host:wire grammar and integer bounds	1dffc8f01642ba847cb0643470d1d040e065d6ffcce69e6c3c8657712efdb0d9	if digits > 0 && (n >> (digits-1)) == 0 { return .None }
+src/bridge.blood:109:8	parse_nat	binary	-	host:wire grammar and integer bounds	f4e6035f567d01b17b42a07b974923ecc5acfc989b901709fc7a65f700aada45	digits > 0
+src/bridge.blood:109:8	parse_nat	binary	-	host:wire grammar and integer bounds	eb47ccbf3623e018b386ef6568ff594330b4b0655fc92ad22b4e0c072f0d177f	digits > 0 && (n >> (digits-1)) == 0
+src/bridge.blood:109:22	parse_nat	binary	-	host:wire grammar and integer bounds	e9d30f1a9196da7f00dcec79f2ca412892e087c3b7fc0d2319e2a485eaf01ee0	(n >> (digits-1))
+src/bridge.blood:109:22	parse_nat	binary	-	host:wire grammar and integer bounds	3b5f09bdb300fe8cd794d73cc24b1f5f5162f23a9a2f506cd35ec35f51d48488	(n >> (digits-1)) == 0
+src/bridge.blood:109:28	parse_nat	binary	-	host:wire grammar and integer bounds	a91c7059cf6d2e927918996b50cdac1d950024a7bc004ece471b7776d08a61b4	(digits-1)
+src/bridge.blood:110:5	parse_nat	if	-	host:wire grammar and integer bounds	aa0b8ef99c84a4a1c982a3d84f27cc790ec63cb4853137ca6158ebdf99616d0f	if pos + digits > s.len { return .None }
+src/bridge.blood:110:8	parse_nat	binary	-	host:wire grammar and integer bounds	7735546b00b35ab35b3c9754c6723a30d5ac35688af0904e20ca7482e0b532b0	pos + digits
+src/bridge.blood:110:8	parse_nat	binary	-	host:wire grammar and integer bounds	055bffdf0bda57b350b6f146e7a453b126f694fc5dfdf29f656909f86265238d	pos + digits > s.len
+src/bridge.blood:111:5	parse_nat	for	-	host:wire grammar and integer bounds	c0c7b13d36298b4d83343e02d88e7aff47a2e94742c8141081ef4c3fa582785e	for j in 0..digits { if s.byte(pos + j) != 62u8 { return .None } }
+src/bridge.blood:112:9	parse_nat	if	-	host:wire grammar and integer bounds	1a77e83fd6b93bf3a381a2bd12becc3fc6f612a1ee06e16617610ca499c86301	if s.byte(pos + j) != 62u8 { return .None }
+src/bridge.blood:112:12	parse_nat	binary	-	host:wire grammar and integer bounds	dbfd679e846f2b4db7b6eb497668ca74d7bb8b14ad94c2be9c438c9c02553994	s.byte(pos + j) != 62u8
+src/bridge.blood:112:19	parse_nat	binary	-	host:wire grammar and integer bounds	45d89f8bba55c3540748b7e1bd8a8239aeb7e5a576dfa30a8b0efc5a7a89ac61	pos + j
+src/bridge.blood:114:21	parse_nat	binary	-	host:wire grammar and integer bounds	7735546b00b35ab35b3c9754c6723a30d5ac35688af0904e20ca7482e0b532b0	pos + digits
+src/bridge.blood:118:5	parse_bit	if	-	host:wire grammar and integer bounds	942b20fd17f56648b51c92e644767ed6ce89d0f61f3a861e040cc361fa2c733b	if start >= s.len { return .None }
+src/bridge.blood:118:8	parse_bit	binary	-	host:wire grammar and integer bounds	f0c5b17e26682f29c69df6362db0fe46b2f30453d6dca8ee31d99d0e411a0882	start >= s.len
+src/bridge.blood:119:5	parse_bit	if	-	host:wire grammar and integer bounds	38b51a5d111c7147a7521fe902834183d2ccf8dbafabd78fd5a2f1918a3149a9	if s[start..s.len].starts_with("RB0") { return .Some(P { next: start + 3, value: 0 }) }
+src/bridge.blood:119:8	parse_bit	slice	-	host:wire grammar and integer bounds	c1064b903b388a371d9ebcee0f974bd8c76d5c4e6e76b28af674bf1db9b12f4b	s[start..s.len]
+src/bridge.blood:120:32	parse_bit	binary	-	host:wire grammar and integer bounds	e6395d2ea4eae79d18a47930afeb7e0f77bce5e1b0637d73b6c4a27ec0977c7c	start + 3
+src/bridge.blood:122:5	parse_bit	if	-	host:wire grammar and integer bounds	d461556fb9db9e43f5914aedb65d549a0fc92584967bbce746aed373a5af5557	if s[start..s.len].starts_with("RB1") { return .Some(P { next: start + 3, value: 1 }) }
+src/bridge.blood:122:8	parse_bit	slice	-	host:wire grammar and integer bounds	c1064b903b388a371d9ebcee0f974bd8c76d5c4e6e76b28af674bf1db9b12f4b	s[start..s.len]
+src/bridge.blood:123:32	parse_bit	binary	-	host:wire grammar and integer bounds	e6395d2ea4eae79d18a47930afeb7e0f77bce5e1b0637d73b6c4a27ec0977c7c	start + 3
+src/bridge.blood:136:5	parse_seed	if	-	host:wire grammar and integer bounds	335ef412a7f9770e45eb84990634e5e4bb97c2ee985c67e7e42255eed031449b	if start >= s.len || !s[start..s.len].starts_with("Seed<") { return .None }
+src/bridge.blood:136:8	parse_seed	binary	-	host:wire grammar and integer bounds	f0c5b17e26682f29c69df6362db0fe46b2f30453d6dca8ee31d99d0e411a0882	start >= s.len
+src/bridge.blood:136:8	parse_seed	binary	-	host:wire grammar and integer bounds	02aa6136648f1f1671bd125f6461e4becf2708ecfc8e04699333a31de494cd77	start >= s.len || !s[start..s.len].starts_with("Seed<")
+src/bridge.blood:136:26	parse_seed	unary	-	host:wire grammar and integer bounds	ac50907e28793a86f19639ad7bdd70d5b63fe55279b524cd9d8eb3cd1612d738	!s[start..s.len].starts_with("Seed<")
+src/bridge.blood:136:27	parse_seed	slice	-	host:wire grammar and integer bounds	c1064b903b388a371d9ebcee0f974bd8c76d5c4e6e76b28af674bf1db9b12f4b	s[start..s.len]
+src/bridge.blood:137:15	parse_seed	binary	-	host:wire grammar and integer bounds	04b698d35456489ad21f43385356a2e0f836b55e03e854727c55af1fd16bc1f2	start + 5
+src/bridge.blood:139:5	parse_seed	while	-	host:wire grammar and integer bounds	d2b08f3a7f5338889e14abd518802eaa580e4533538e9a032d753d35b747293b	while true { if pos >= s.len { return .None } if s[pos..s.len].starts_with("REnd") { pos += 4 break } if !s[po
+src/bridge.blood:140:9	parse_seed	if	-	host:wire grammar and integer bounds	4e1ee701b1007562bcb63820e1d7ab449022d8371a76e53d2298927b55dea952	if pos >= s.len { return .None }
+src/bridge.blood:140:12	parse_seed	binary	-	host:wire grammar and integer bounds	2ca4a2143169bc4e03c24b61be4ba26ec24dc4d5d1e943dfad3f11f82d726b60	pos >= s.len
+src/bridge.blood:141:9	parse_seed	if	-	host:wire grammar and integer bounds	a142733d2157bd2f7c478a48ef4080957f5e52ec001ad75828e07d12c34b6510	if s[pos..s.len].starts_with("REnd") { pos += 4 break }
+src/bridge.blood:141:12	parse_seed	slice	-	host:wire grammar and integer bounds	eb7dd5e4510e580a5811f95c331859f3bfc55e26379722c5c00e110ebdf7df09	s[pos..s.len]
+src/bridge.blood:142:13	parse_seed	binary	-	host:wire grammar and integer bounds	017e9087e11010be4a4b1f42596825f9ada01baa1bb9c3b0bb3c816b07bd7ce1	pos += 4
+src/bridge.blood:142:13	parse_seed	assign	-	host:wire grammar and integer bounds	017e9087e11010be4a4b1f42596825f9ada01baa1bb9c3b0bb3c816b07bd7ce1	pos += 4
+src/bridge.blood:145:9	parse_seed	if	-	host:wire grammar and integer bounds	a27ebf88d30bef018b47b3bc302d42808129a2262352e4b274eac81d7d3e760e	if !s[pos..s.len].starts_with("RBit<") { return .None }
+src/bridge.blood:145:12	parse_seed	unary	-	host:wire grammar and integer bounds	2fb4ad2a57e90b46e6ff131bb5bed46205eb53513fbccb0165789e5576975a47	!s[pos..s.len].starts_with("RBit<")
+src/bridge.blood:145:13	parse_seed	slice	-	host:wire grammar and integer bounds	eb7dd5e4510e580a5811f95c331859f3bfc55e26379722c5c00e110ebdf7df09	s[pos..s.len]
+src/bridge.blood:146:9	parse_seed	let-else	-	host:wire grammar and integer bounds	7a6a7b33c496cbf32756db629ddeb092a8fb784516f3b426046b031c48887ce9	let .Some(b) = parse_bit(s,pos + 5) else { return .None } pos = b.next if pos >= s.len || s.byte(pos) != 44u8
+src/bridge.blood:146:36	parse_seed	binary	-	host:wire grammar and integer bounds	0ae73ac7719cdbd17505a89c98b47bede34bfa00e74be9437caf0c979aae3b81	pos + 5
+src/bridge.blood:147:9	parse_seed	assign	-	host:wire grammar and integer bounds	3426a2e655629eaed685d402fa67a25799968f1a0aea726a1f253b1127446863	pos = b.next
+src/bridge.blood:148:9	parse_seed	if	-	host:wire grammar and integer bounds	6ecf2e69a7345e9d1ab2b465950161bb3149c54a109178e6320ca93af2309b3f	if pos >= s.len || s.byte(pos) != 44u8 { return .None }
+src/bridge.blood:148:12	parse_seed	binary	-	host:wire grammar and integer bounds	2ca4a2143169bc4e03c24b61be4ba26ec24dc4d5d1e943dfad3f11f82d726b60	pos >= s.len
+src/bridge.blood:148:12	parse_seed	binary	-	host:wire grammar and integer bounds	169521613c3523b45f967af914afd56456abda3ba36727dd38b89aa656fcb6d4	pos >= s.len || s.byte(pos) != 44u8
+src/bridge.blood:148:28	parse_seed	binary	-	host:wire grammar and integer bounds	15aa3435aae1c8f3a52f6d3cf06ec7bacec35b3ac2d46c9777e8e5d7c060279e	s.byte(pos) != 44u8
+src/bridge.blood:149:9	parse_seed	binary	-	host:wire grammar and integer bounds	c66097eede484b42402cd3dcb036297b4d3ad6b2eb1e62339349c70dd2b019f7	pos += 1
+src/bridge.blood:149:9	parse_seed	assign	-	host:wire grammar and integer bounds	c66097eede484b42402cd3dcb036297b4d3ad6b2eb1e62339349c70dd2b019f7	pos += 1
+src/bridge.blood:150:9	parse_seed	binary	-	host:wire grammar and integer bounds	aaa66dfeb147711129a2b50df16c01f21efd74e95021e52743713dbf84cdfdb5	bits += 1
+src/bridge.blood:150:9	parse_seed	assign	-	host:wire grammar and integer bounds	aaa66dfeb147711129a2b50df16c01f21efd74e95021e52743713dbf84cdfdb5	bits += 1
+src/bridge.blood:153:25	parse_seed	binary	-	host:wire grammar and integer bounds	1dc557f337ee7ae64b03dec08038b7defeea31be5b78b2849e950d8e3853526e	pos + bits
+src/bridge.blood:153:25	parse_seed	binary	-	host:wire grammar and integer bounds	6cb984d499c9d2f0ea0be0c425c6e89e347b6e970f8124ae003f22ce1c0b0021	pos + bits + 1
+src/bridge.blood:153:25	parse_seed	binary	-	host:wire grammar and integer bounds	d927638e43ae88b93fd106eb00e65a4e4a44d890dc87d270861ed4e7cc691a08	pos + bits + 1 > s.len
+src/bridge.blood:154:5	parse_seed	for	-	host:wire grammar and integer bounds	009b6ca41be3cfc3acce5daffb33cec073d91834a5091316b0b4741b2ce8caa9	for j in 0..bits+1 { if s.byte(pos + j) != 62u8 { return .None } }
+src/bridge.blood:154:17	parse_seed	binary	-	host:wire grammar and integer bounds	c09adc75a7a4fce4f1a6e1d1ac817dd791d874717557d0e32226143c654f59c2	bits+1
+src/bridge.blood:155:9	parse_seed	if	-	host:wire grammar and integer bounds	1a77e83fd6b93bf3a381a2bd12becc3fc6f612a1ee06e16617610ca499c86301	if s.byte(pos + j) != 62u8 { return .None }
+src/bridge.blood:155:12	parse_seed	binary	-	host:wire grammar and integer bounds	dbfd679e846f2b4db7b6eb497668ca74d7bb8b14ad94c2be9c438c9c02553994	s.byte(pos + j) != 62u8
+src/bridge.blood:155:19	parse_seed	binary	-	host:wire grammar and integer bounds	45d89f8bba55c3540748b7e1bd8a8239aeb7e5a576dfa30a8b0efc5a7a89ac61	pos + j
+src/bridge.blood:157:21	parse_seed	binary	-	host:wire grammar and integer bounds	1dc557f337ee7ae64b03dec08038b7defeea31be5b78b2849e950d8e3853526e	pos + bits
+src/bridge.blood:157:21	parse_seed	binary	-	host:wire grammar and integer bounds	6cb984d499c9d2f0ea0be0c425c6e89e347b6e970f8124ae003f22ce1c0b0021	pos + bits + 1
+src/bridge.blood:161:5	parse_board	if	-	host:wire grammar and integer bounds	88ac4e64b493dbae2852bd9dc53e58b64b3d7a5ec2174d9dfce5ba406060ec5e	if start >= s.len || !s[start..s.len].starts_with("Board<") { return .None }
+src/bridge.blood:161:8	parse_board	binary	-	host:wire grammar and integer bounds	f0c5b17e26682f29c69df6362db0fe46b2f30453d6dca8ee31d99d0e411a0882	start >= s.len
+src/bridge.blood:161:8	parse_board	binary	-	host:wire grammar and integer bounds	57194cfea1946274e2093ac85105710dff64251fd3c704cc2cff62c6e973e7c7	start >= s.len || !s[start..s.len].starts_with("Board<")
+src/bridge.blood:161:26	parse_board	unary	-	host:wire grammar and integer bounds	59e0b756cc41207c84810f8b44acd575d405aabe7b7265b28f5bc1428a009d98	!s[start..s.len].starts_with("Board<")
+src/bridge.blood:161:27	parse_board	slice	-	host:wire grammar and integer bounds	c1064b903b388a371d9ebcee0f974bd8c76d5c4e6e76b28af674bf1db9b12f4b	s[start..s.len]
+src/bridge.blood:162:15	parse_board	binary	-	host:wire grammar and integer bounds	fde95b359637a96f850adff0c3da51c5d3c590b417b63196a0e367befc40826e	start + 6
+src/bridge.blood:163:23	parse_board	table	-	host:wire grammar and integer bounds	4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945	[]
+src/bridge.blood:165:5	parse_board	for	-	host:wire grammar and integer bounds	1ebeb9452cc05e275541e9b8b4d721a55c829af59fcd4057de03d92645241028	for i in 0..9u64 { let .Some(p) = parse_nat(s,pos) else { return .None } if i == 2 { row_type = s[pos..p.next]
+src/bridge.blood:166:9	parse_board	let-else	-	host:wire grammar and integer bounds	e7e82f756800a341fef17451a9d54d54f71269d39ace219fae2f81d42befa28d	let .Some(p) = parse_nat(s,pos) else { return .None } if i == 2 { row_type = s[pos..p.next].clone() } a.push(p
+src/bridge.blood:167:9	parse_board	if	-	host:wire grammar and integer bounds	57c9745db90270b7993dce8be12af17b47d133a93c7b81345e077fedc3114194	if i == 2 { row_type = s[pos..p.next].clone() }
+src/bridge.blood:167:12	parse_board	binary	-	host:wire grammar and integer bounds	59804672f70ac60b529c5c98b14e8fb4aee58199d0a3d35f06b9142bfd747161	i == 2
+src/bridge.blood:167:21	parse_board	assign	-	host:wire grammar and integer bounds	89380f58a9dc5d633555c665f7751f419b58a942278028e1b7710eebe9b5f035	row_type = s[pos..p.next].clone()
+src/bridge.blood:167:32	parse_board	slice	-	host:wire grammar and integer bounds	c25bb2a6518fabdcbc68077df35530228096b6ae163e130f1040119845c1c869	s[pos..p.next]
+src/bridge.blood:169:9	parse_board	assign	-	host:wire grammar and integer bounds	6c94365accb5c0cee45feabc5735bafe1c9cb54d120d8d86bd9385b6030bcfb7	pos = p.next
+src/bridge.blood:170:9	parse_board	if	-	host:wire grammar and integer bounds	185ae033bd1408139558dea20249ba59cb325ecdc08a05dfd58fe5cdf03e983a	if i < 8 { if pos >= s.len || s.byte(pos) != 44u8 { return .None } pos += 1 }
+src/bridge.blood:170:12	parse_board	binary	-	host:wire grammar and integer bounds	448069e2c70bdbf3b812fdcc93449b717b7de9cf172c0656ce9e73df3d242b0c	i < 8
+src/bridge.blood:171:13	parse_board	if	-	host:wire grammar and integer bounds	6ecf2e69a7345e9d1ab2b465950161bb3149c54a109178e6320ca93af2309b3f	if pos >= s.len || s.byte(pos) != 44u8 { return .None }
+src/bridge.blood:171:16	parse_board	binary	-	host:wire grammar and integer bounds	2ca4a2143169bc4e03c24b61be4ba26ec24dc4d5d1e943dfad3f11f82d726b60	pos >= s.len
+src/bridge.blood:171:16	parse_board	binary	-	host:wire grammar and integer bounds	169521613c3523b45f967af914afd56456abda3ba36727dd38b89aa656fcb6d4	pos >= s.len || s.byte(pos) != 44u8
+src/bridge.blood:171:32	parse_board	binary	-	host:wire grammar and integer bounds	15aa3435aae1c8f3a52f6d3cf06ec7bacec35b3ac2d46c9777e8e5d7c060279e	s.byte(pos) != 44u8
+src/bridge.blood:172:13	parse_board	binary	-	host:wire grammar and integer bounds	c66097eede484b42402cd3dcb036297b4d3ad6b2eb1e62339349c70dd2b019f7	pos += 1
+src/bridge.blood:172:13	parse_board	assign	-	host:wire grammar and integer bounds	c66097eede484b42402cd3dcb036297b4d3ad6b2eb1e62339349c70dd2b019f7	pos += 1
+src/bridge.blood:175:5	parse_board	if	-	host:wire grammar and integer bounds	140d0c5a773108d28532eb002ce5c348119c5c0f0c8a25591b376ae80a036536	if pos >= s.len || s.byte(pos) != 62u8 { return .None }
+src/bridge.blood:175:8	parse_board	binary	-	host:wire grammar and integer bounds	2ca4a2143169bc4e03c24b61be4ba26ec24dc4d5d1e943dfad3f11f82d726b60	pos >= s.len
+src/bridge.blood:175:8	parse_board	binary	-	host:wire grammar and integer bounds	3223f74be68b8bf0fddd410c473101d38e81778d5d66c56ebc4f81ddf23111e3	pos >= s.len || s.byte(pos) != 62u8
+src/bridge.blood:175:24	parse_board	binary	-	host:wire grammar and integer bounds	b7b2f95a30c8668f449d96558ada4a7181f5a603bfc8c8bdbf249ebfb90e54cb	s.byte(pos) != 62u8
+src/bridge.blood:176:26	parse_board	binary	-	host:wire grammar and integer bounds	fe3856ee32d48054254e4d60677bb2b005721176d934bf79b5508184a2b4d05f	pos + 1
+src/bridge.blood:180:5	parse_state_type	if	-	host:wire grammar and integer bounds	84c0079d0b31c8e0bac2f12d6c2513e5f84133d198ce778c42ac192840a7bc6e	if s.len == 0 || s.len > 4096 { return .None }
+src/bridge.blood:180:8	parse_state_type	binary	-	host:wire grammar and integer bounds	0531412e88eca6126efd51a60000b569eba64a671b2f51669a483dccaf2f9b76	s.len == 0
+src/bridge.blood:180:8	parse_state_type	binary	-	host:wire grammar and integer bounds	48df0cee709dc1fa38d95df0b86bdd149294eb84f753d2b51d11519c52f666af	s.len == 0 || s.len > 4096
+src/bridge.blood:180:22	parse_state_type	binary	-	host:wire grammar and integer bounds	e91014df8f04906f28fd95937581d7f022a1dd9259ae37c0642d7fad295c7c71	s.len > 4096
+src/bridge.blood:181:5	parse_state_type	if	-	host:wire grammar and integer bounds	663eacf1c27e219ee25f55bf7206fc3295559ed4e9562f37ab9987d9809587c2	if !s.starts_with("Tag<") || !s.ends_with(">") { return .None }
+src/bridge.blood:181:8	parse_state_type	unary	-	host:wire grammar and integer bounds	d9b9c5d5dadbb12e1e4e5ebaa0f778c307b059dcd73508e5edd2fe458b4d527a	!s.starts_with("Tag<")
+src/bridge.blood:181:8	parse_state_type	binary	-	host:wire grammar and integer bounds	94b6381a70ac3bce248992b0027c103c77d11be305fe3520321f5b3c1c372513	!s.starts_with("Tag<") || !s.ends_with(">")
+src/bridge.blood:181:34	parse_state_type	unary	-	host:wire grammar and integer bounds	4f745c16936ee922c572ad042f95944a620663425b8103da19abd964a5056e46	!s.ends_with(">")
+src/bridge.blood:184:27	parse_state_type	table	-	host:wire grammar and integer bounds	4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945	[]
+src/bridge.blood:186:8	parse_state_type	slice	-	host:wire grammar and integer bounds	eb7dd5e4510e580a5811f95c331859f3bfc55e26379722c5c00e110ebdf7df09	s[pos..s.len]
+src/bridge.blood:187:9	parse_state_type	binary	-	host:wire grammar and integer bounds	14b9f3d7ff397b533edcfb3bd03623ad821b06226d3a2688d44db9d6471d7680	pos += 8
+src/bridge.blood:187:9	parse_state_type	assign	-	host:wire grammar and integer bounds	14b9f3d7ff397b533edcfb3bd03623ad821b06226d3a2688d44db9d6471d7680	pos += 8
+src/bridge.blood:188:9	parse_state_type	if	-	host:wire grammar and integer bounds	c27128383f6f35b3887d427f4dfa8f4f528083b50d0d6900cc22c90fcd38d1bd	if pos >= s.len || !s[pos..s.len].starts_with("Frame<") { return .None }
+src/bridge.blood:188:12	parse_state_type	binary	-	host:wire grammar and integer bounds	2ca4a2143169bc4e03c24b61be4ba26ec24dc4d5d1e943dfad3f11f82d726b60	pos >= s.len
+src/bridge.blood:188:12	parse_state_type	binary	-	host:wire grammar and integer bounds	29731ece7bbe73c577695a73ca92443fe2a210860d7b413ffa4c6b7f49f19da1	pos >= s.len || !s[pos..s.len].starts_with("Frame<")
+src/bridge.blood:188:28	parse_state_type	unary	-	host:wire grammar and integer bounds	20c0ed656e1327a4f01a5516448b30abd342f3d3af2d342c30c1bf81be065d9c	!s[pos..s.len].starts_with("Frame<")
+src/bridge.blood:188:29	parse_state_type	slice	-	host:wire grammar and integer bounds	eb7dd5e4510e580a5811f95c331859f3bfc55e26379722c5c00e110ebdf7df09	s[pos..s.len]
+src/bridge.blood:189:9	parse_state_type	binary	-	host:wire grammar and integer bounds	52d4aba95736a1e353fe834d1526bcd21a1f7f1c01fc6c18375e1c7a9c66f768	pos += 6
+src/bridge.blood:189:9	parse_state_type	assign	-	host:wire grammar and integer bounds	52d4aba95736a1e353fe834d1526bcd21a1f7f1c01fc6c18375e1c7a9c66f768	pos += 6
+src/bridge.blood:191:9	parse_state_type	assign	-	host:wire grammar and integer bounds	2da8d7dd6f95dbd6c95a15e54c1d361c590b3697c57dacc026c359d3ea15c781	pos = bp.next
+src/bridge.blood:192:9	parse_state_type	assign	-	host:wire grammar and integer bounds	b2d19337fb194756463f5cd87a0a7ee1fe6b6599a1cfdef6f54da07481326d8e	board = bp.a
+src/bridge.blood:193:9	parse_state_type	assign	-	host:wire grammar and integer bounds	b8f6477b4db463cca20f342ad58b765ea45681c72b49a052f97e8dbed30f6f3c	row_type = bp.row_type
+src/bridge.blood:194:9	parse_state_type	if	-	host:wire grammar and integer bounds	6ecf2e69a7345e9d1ab2b465950161bb3149c54a109178e6320ca93af2309b3f	if pos >= s.len || s.byte(pos) != 44u8 { return .None }
+src/bridge.blood:194:12	parse_state_type	binary	-	host:wire grammar and integer bounds	2ca4a2143169bc4e03c24b61be4ba26ec24dc4d5d1e943dfad3f11f82d726b60	pos >= s.len
+src/bridge.blood:194:12	parse_state_type	binary	-	host:wire grammar and integer bounds	169521613c3523b45f967af914afd56456abda3ba36727dd38b89aa656fcb6d4	pos >= s.len || s.byte(pos) != 44u8
+src/bridge.blood:194:28	parse_state_type	binary	-	host:wire grammar and integer bounds	15aa3435aae1c8f3a52f6d3cf06ec7bacec35b3ac2d46c9777e8e5d7c060279e	s.byte(pos) != 44u8
+src/bridge.blood:195:9	parse_state_type	binary	-	host:wire grammar and integer bounds	c66097eede484b42402cd3dcb036297b4d3ad6b2eb1e62339349c70dd2b019f7	pos += 1
+src/bridge.blood:195:9	parse_state_type	assign	-	host:wire grammar and integer bounds	c66097eede484b42402cd3dcb036297b4d3ad6b2eb1e62339349c70dd2b019f7	pos += 1
+src/bridge.blood:197:9	parse_state_type	while	-	host:wire grammar and integer bounds	c187dfce8e361bf39d00baa913e18a9c63ec748c489ea4dc6e1398f151496f74	while pos < s.len && s.byte(pos) != 62u8 { pos += 1 }
+src/bridge.blood:197:15	parse_state_type	binary	-	host:wire grammar and integer bounds	c451cea49a1eb244fe184dcd208d6d38d9a4adc3fb2d82c504dbf22968f6fc62	pos < s.len
+src/bridge.blood:197:15	parse_state_type	binary	-	host:wire grammar and integer bounds	b1fcfa237f8638951bbd10986b92ef7ba519e10667e3b68f6adf1d4cc2674c52	pos < s.len && s.byte(pos) != 62u8
+src/bridge.blood:197:30	parse_state_type	binary	-	host:wire grammar and integer bounds	b7b2f95a30c8668f449d96558ada4a7181f5a603bfc8c8bdbf249ebfb90e54cb	s.byte(pos) != 62u8
+src/bridge.blood:197:52	parse_state_type	binary	-	host:wire grammar and integer bounds	c66097eede484b42402cd3dcb036297b4d3ad6b2eb1e62339349c70dd2b019f7	pos += 1
+src/bridge.blood:197:52	parse_state_type	assign	-	host:wire grammar and integer bounds	c66097eede484b42402cd3dcb036297b4d3ad6b2eb1e62339349c70dd2b019f7	pos += 1
+src/bridge.blood:198:9	parse_state_type	if	-	host:wire grammar and integer bounds	4e1ee701b1007562bcb63820e1d7ab449022d8371a76e53d2298927b55dea952	if pos >= s.len { return .None }
+src/bridge.blood:198:12	parse_state_type	binary	-	host:wire grammar and integer bounds	2ca4a2143169bc4e03c24b61be4ba26ec24dc4d5d1e943dfad3f11f82d726b60	pos >= s.len
+src/bridge.blood:199:31	parse_state_type	slice	-	host:wire grammar and integer bounds	a6e05c8f2b9df1be78f3b074e2c4d3cad11be82f221d66f58f0988228c25905c	s[start..pos]
+src/bridge.blood:200:9	parse_state_type	binary	-	host:wire grammar and integer bounds	c66097eede484b42402cd3dcb036297b4d3ad6b2eb1e62339349c70dd2b019f7	pos += 1
+src/bridge.blood:200:9	parse_state_type	assign	-	host:wire grammar and integer bounds	c66097eede484b42402cd3dcb036297b4d3ad6b2eb1e62339349c70dd2b019f7	pos += 1
+src/bridge.blood:201:9	parse_state_type	if	-	host:wire grammar and integer bounds	6ecf2e69a7345e9d1ab2b465950161bb3149c54a109178e6320ca93af2309b3f	if pos >= s.len || s.byte(pos) != 44u8 { return .None }
+src/bridge.blood:201:12	parse_state_type	binary	-	host:wire grammar and integer bounds	2ca4a2143169bc4e03c24b61be4ba26ec24dc4d5d1e943dfad3f11f82d726b60	pos >= s.len
+src/bridge.blood:201:12	parse_state_type	binary	-	host:wire grammar and integer bounds	169521613c3523b45f967af914afd56456abda3ba36727dd38b89aa656fcb6d4	pos >= s.len || s.byte(pos) != 44u8
+src/bridge.blood:201:28	parse_state_type	binary	-	host:wire grammar and integer bounds	15aa3435aae1c8f3a52f6d3cf06ec7bacec35b3ac2d46c9777e8e5d7c060279e	s.byte(pos) != 44u8
+src/bridge.blood:202:9	parse_state_type	binary	-	host:wire grammar and integer bounds	c66097eede484b42402cd3dcb036297b4d3ad6b2eb1e62339349c70dd2b019f7	pos += 1
+src/bridge.blood:202:9	parse_state_type	assign	-	host:wire grammar and integer bounds	c66097eede484b42402cd3dcb036297b4d3ad6b2eb1e62339349c70dd2b019f7	pos += 1
+src/bridge.blood:203:9	parse_state_type	let-else	-	host:wire grammar and integer bounds	2dc7aa343c8cb06aa0c86d80484e23ba1e9aded443f6834962d53f1931806f14	let .Some(sp) = parse_seed(s,pos) else { return .None } pos = sp.next if pos >= s.len || s.byte(pos) != 62u8 {
+src/bridge.blood:204:9	parse_state_type	assign	-	host:wire grammar and integer bounds	18cc1abb1c1821ba4417aeed67eca964ccbb24a1fbd07ff86700a3ddc748dd4a	pos = sp.next
+src/bridge.blood:205:9	parse_state_type	if	-	host:wire grammar and integer bounds	140d0c5a773108d28532eb002ce5c348119c5c0f0c8a25591b376ae80a036536	if pos >= s.len || s.byte(pos) != 62u8 { return .None }
+src/bridge.blood:205:12	parse_state_type	binary	-	host:wire grammar and integer bounds	2ca4a2143169bc4e03c24b61be4ba26ec24dc4d5d1e943dfad3f11f82d726b60	pos >= s.len
+src/bridge.blood:205:12	parse_state_type	binary	-	host:wire grammar and integer bounds	3223f74be68b8bf0fddd410c473101d38e81778d5d66c56ebc4f81ddf23111e3	pos >= s.len || s.byte(pos) != 62u8
+src/bridge.blood:205:28	parse_state_type	binary	-	host:wire grammar and integer bounds	b7b2f95a30c8668f449d96558ada4a7181f5a603bfc8c8bdbf249ebfb90e54cb	s.byte(pos) != 62u8
+src/bridge.blood:206:9	parse_state_type	binary	-	host:wire grammar and integer bounds	c66097eede484b42402cd3dcb036297b4d3ad6b2eb1e62339349c70dd2b019f7	pos += 1
+src/bridge.blood:206:9	parse_state_type	assign	-	host:wire grammar and integer bounds	c66097eede484b42402cd3dcb036297b4d3ad6b2eb1e62339349c70dd2b019f7	pos += 1
+src/bridge.blood:207:15	parse_state_type	slice	-	host:wire grammar and integer bounds	eb7dd5e4510e580a5811f95c331859f3bfc55e26379722c5c00e110ebdf7df09	s[pos..s.len]
+src/bridge.blood:208:9	parse_state_type	binary	-	host:wire grammar and integer bounds	360d772855e35da85780297397552c9f072ac0fb0e199ffa4f873deb560c607c	pos += 9
+src/bridge.blood:208:9	parse_state_type	assign	-	host:wire grammar and integer bounds	360d772855e35da85780297397552c9f072ac0fb0e199ffa4f873deb560c607c	pos += 9
+src/bridge.blood:210:9	parse_state_type	assign	-	host:wire grammar and integer bounds	2da8d7dd6f95dbd6c95a15e54c1d361c590b3697c57dacc026c359d3ea15c781	pos = bp.next
+src/bridge.blood:211:9	parse_state_type	assign	-	host:wire grammar and integer bounds	b2d19337fb194756463f5cd87a0a7ee1fe6b6599a1cfdef6f54da07481326d8e	board = bp.a
+src/bridge.blood:212:9	parse_state_type	assign	-	host:wire grammar and integer bounds	b8f6477b4db463cca20f342ad58b765ea45681c72b49a052f97e8dbed30f6f3c	row_type = bp.row_type
+src/bridge.blood:214:9	parse_state_type	if	-	host:wire grammar and integer bounds	140d0c5a773108d28532eb002ce5c348119c5c0f0c8a25591b376ae80a036536	if pos >= s.len || s.byte(pos) != 62u8 { return .None }
+src/bridge.blood:214:12	parse_state_type	binary	-	host:wire grammar and integer bounds	2ca4a2143169bc4e03c24b61be4ba26ec24dc4d5d1e943dfad3f11f82d726b60	pos >= s.len
+src/bridge.blood:214:12	parse_state_type	binary	-	host:wire grammar and integer bounds	3223f74be68b8bf0fddd410c473101d38e81778d5d66c56ebc4f81ddf23111e3	pos >= s.len || s.byte(pos) != 62u8
+src/bridge.blood:214:28	parse_state_type	binary	-	host:wire grammar and integer bounds	b7b2f95a30c8668f449d96558ada4a7181f5a603bfc8c8bdbf249ebfb90e54cb	s.byte(pos) != 62u8
+src/bridge.blood:215:9	parse_state_type	binary	-	host:wire grammar and integer bounds	c66097eede484b42402cd3dcb036297b4d3ad6b2eb1e62339349c70dd2b019f7	pos += 1
+src/bridge.blood:215:9	parse_state_type	assign	-	host:wire grammar and integer bounds	c66097eede484b42402cd3dcb036297b4d3ad6b2eb1e62339349c70dd2b019f7	pos += 1
+src/bridge.blood:217:5	parse_state_type	if	-	host:wire grammar and integer bounds	140d0c5a773108d28532eb002ce5c348119c5c0f0c8a25591b376ae80a036536	if pos >= s.len || s.byte(pos) != 62u8 { return .None }
+src/bridge.blood:217:8	parse_state_type	binary	-	host:wire grammar and integer bounds	2ca4a2143169bc4e03c24b61be4ba26ec24dc4d5d1e943dfad3f11f82d726b60	pos >= s.len
+src/bridge.blood:217:8	parse_state_type	binary	-	host:wire grammar and integer bounds	3223f74be68b8bf0fddd410c473101d38e81778d5d66c56ebc4f81ddf23111e3	pos >= s.len || s.byte(pos) != 62u8
+src/bridge.blood:217:24	parse_state_type	binary	-	host:wire grammar and integer bounds	b7b2f95a30c8668f449d96558ada4a7181f5a603bfc8c8bdbf249ebfb90e54cb	s.byte(pos) != 62u8
+src/bridge.blood:218:5	parse_state_type	binary	-	host:wire grammar and integer bounds	c66097eede484b42402cd3dcb036297b4d3ad6b2eb1e62339349c70dd2b019f7	pos += 1
+src/bridge.blood:218:5	parse_state_type	assign	-	host:wire grammar and integer bounds	c66097eede484b42402cd3dcb036297b4d3ad6b2eb1e62339349c70dd2b019f7	pos += 1
+src/bridge.blood:219:5	parse_state_type	if	-	host:wire grammar and integer bounds	c236c4d53c499fd2b67ec0c571c252c85e562c07c5338dd29893fbc0f773fc42	if pos != s.len || board.len() != 9 { return .None }
+src/bridge.blood:219:8	parse_state_type	binary	-	host:wire grammar and integer bounds	391fea45495110d97b55f55a27b8c4226f57512d9b6d6fd4b826faa2a297adee	pos != s.len
+src/bridge.blood:219:8	parse_state_type	binary	-	host:wire grammar and integer bounds	7af164f9c5997ffa9433ac0811a459d89774f84e5a2d016e5c21d51a04183cfe	pos != s.len || board.len() != 9
+src/bridge.blood:219:24	parse_state_type	binary	-	host:wire grammar and integer bounds	01ce919c7600cdaf1eac09757a47f9a101d0f7e626d50ac521017906b9655853	board.len() != 9
+src/bridge.blood:224:18	parse_state_type	index	-	host:wire grammar and integer bounds	141c74c1b1ea217671c527ed58693a70bb276aa59c8f40a541f80f3679a3d4e1	board[0]
+src/bridge.blood:224:31	parse_state_type	index	-	host:wire grammar and integer bounds	96b3c597d3d31685024940d14b30ed90fac4ed88e7ad091b85497b1a8a5879f4	board[1]
+src/bridge.blood:224:44	parse_state_type	index	-	host:wire grammar and integer bounds	af3fd6af0243ac2848da96612b4c20a9f41efff6b84e422021df880ef505d6a4	board[2]
+src/bridge.blood:225:20	parse_state_type	index	-	host:wire grammar and integer bounds	ad12cf58f0795ac6d5d1cee782c77690677331192775906e956643ca669e5de6	board[3]
+src/bridge.blood:225:36	parse_state_type	index	-	host:wire grammar and integer bounds	8786be4afb1cdf469cefdabc58ecafeb58899ccdc71b489bcef0cc5a4eb14203	board[4]
+src/bridge.blood:225:53	parse_state_type	index	-	host:wire grammar and integer bounds	71934ee46bc0b41a7dcd332798a0cbc449656cbca8c98af0666ac62d83fb2012	board[5]
+src/bridge.blood:226:21	parse_state_type	index	-	host:wire grammar and integer bounds	b465dadce01f97b04da5e7b35f7d0d379a109974ad215b9884cfd45a86499a64	board[6]
+src/bridge.blood:226:37	parse_state_type	index	-	host:wire grammar and integer bounds	b29e4a8172577cec882e0c0597f769d0dd5da6dfcf98652fc71f16871bf895e9	board[7]
+src/bridge.blood:226:54	parse_state_type	index	-	host:wire grammar and integer bounds	83ca63b31af5182288facb8075846bd70ce91ef277e2eee4bced74b80303630d	board[8]
+src/bridge.blood:235:18	reported_type	try	-	host:compiler request and diagnostic transport	7f65a511b4a3731f843ce445fed81b418a3bc970680b90cdffb73d2b74a75c4d	try { std.json.decode<CheckReport>(json)? } catch { std.json.Bad { .. } => return .None }
+src/bridge.blood:235:24	reported_type	propagate	-	host:compiler request and diagnostic transport	749e1f2425eb886773415b47da993d0666a545cafa1a261227bee0bfb111a897	std.json.decode<CheckReport>(json)?
+src/bridge.blood:238:5	reported_type	if	-	host:compiler request and diagnostic transport	1a0c624b00333063904a8a9351e73779bfd81f0ed989e4d1f0a2fb5dfe593abc	if report.diagnostics.len() != 1 { return .None }
+src/bridge.blood:238:8	reported_type	binary	-	host:compiler request and diagnostic transport	86935f422e579ed870f3f5835c47c9c3824514cde676f54d5417a9c5de02a53e	report.diagnostics.len() != 1
+src/bridge.blood:239:13	reported_type	index	-	host:compiler request and diagnostic transport	e53b74e35d2d45c8bcabaf827aa49a076fd0e3e2a15331478cf4c37e636dc9ae	report.diagnostics[0]
+src/bridge.blood:240:5	reported_type	if	-	host:compiler request and diagnostic transport	b0c6dfa28dc9af0674400510d06e984b008e42c5499393f9ee50cc46f5d92417	if d.starts_with("[check] rejected type_mismatch: expected `arcade.StateReveal`, found `arcade.") { let parts
+src/bridge.blood:242:9	reported_type	if	-	host:compiler request and diagnostic transport	19d72a395c6f6ca26c3643a1c452c6ba747d77269f5d582e8913c6c52394c73b	if parts.len() < 5 { return .None }
+src/bridge.blood:242:12	reported_type	binary	-	host:compiler request and diagnostic transport	8f09edf5b43affa2a77ca168998d876acbf47b237687c7ed7bb7d9b8e9e54540	parts.len() < 5
+src/bridge.blood:243:20	reported_type	index	-	host:compiler request and diagnostic transport	7f3bd5c012922716a76aa45db2171760964bdc1adf40a2e3764fec3a7c32dc73	parts[3]
+src/bridge.blood:251:5	compiler_check	propagate	-	host:compiler request and diagnostic transport	a06134fb553a0c4f935212b4ba844e949168597ec22ee1ecfc8a9f008ca4bdb5	std.sys.write_text(std.path.join(dir,"main.blood"),src)?
+src/bridge.blood:253:5	compiler_check	for	-	host:compiler request and diagnostic transport	8835d76de31682d9d96b0cbd2ede44ba9784eea79224174a161b6183c9d39a19	for arg in ["check","main.blood","--json","--all-errors"] { std.sys.arg(mut cmd,arg) }
+src/bridge.blood:253:16	compiler_check	table	-	host:compiler request and diagnostic transport	7ff45c8b09684e059354e839299d506d4a3d8b5ec430d119dd9109a586b0da6a	["check","main.blood","--json","--all-errors"]
+src/bridge.blood:256:15	compiler_check	propagate	-	host:compiler request and diagnostic transport	25b417a79bcc1bd079500f9d4b3d22d2c49ed2b4e27e7c1556817138dcfe03d1	std.sys.Process.run_status(cmd)?
+src/bridge.blood:257:5	compiler_check	if	-	host:compiler request and diagnostic transport	24cccfab5277e335ef96c5414e9f4d92091937ce3368c63872db88742616c1ae	if out.status is .Code { code } && code == expected { return .Some(out.stdout) }
+src/bridge.blood:257:8	compiler_check	is	-	host:compiler request and diagnostic transport	242e79e8bfdff6c58326ca4faaf7b7fa6af7a7ad6b80a02d345a4bbab1c8d104	out.status is .Code { code }
+src/bridge.blood:257:8	compiler_check	binary	-	host:compiler request and diagnostic transport	54d216804c85b177a3e5d0eb64fb833c9a7ae23e38b69494ea76c023f4de8da5	out.status is .Code { code } && code == expected
+src/bridge.blood:257:40	compiler_check	binary	-	host:compiler request and diagnostic transport	c2958bfc17568f8583c6dbb4711dc5952d35760b23f0a9bd2fbd22b6c1362e6f	code == expected
+src/bridge.blood:262:5	run_check	propagate	-	host:compiler request and diagnostic transport	7956719cbc6b711da200a75fa7a664044378613159290993fc97a5acffe1f751	compiler_check(compiler,dir,src,1)?
+src/bridge.blood:267:5	confirmation_source	if	-	host:compiler request and diagnostic transport	e0d93559474d5dffe3b31545b34804f8c46679ede6e65100ec0d2f3ba55edb87	if text.is_empty() || text.len > 65536 || !source.contains("let _state = result") { return .None }
+src/bridge.blood:267:8	confirmation_source	binary	-	host:compiler request and diagnostic transport	1fe916f3cf7b47d7340ad1f3f22ae065beae717291a733cf3925ecea3b126eb9	text.is_empty() || text.len > 65536
+src/bridge.blood:267:8	confirmation_source	binary	-	host:compiler request and diagnostic transport	f392f6eb9be98ef56600628a439157160e0cd77616d8978f03ab15321d172ce8	text.is_empty() || text.len > 65536 || !source.contains("let _state = result")
+src/bridge.blood:267:27	confirmation_source	binary	-	host:compiler request and diagnostic transport	1ca1181c8790465f2c38e39527663aa2aa5a6a98727413993339f5de903feb02	text.len > 65536
+src/bridge.blood:267:47	confirmation_source	unary	-	host:compiler request and diagnostic transport	44def6d7ce3023a1d751d0c6e7750c2e4af9d5ecea992b3f95ddf436077e12ac	!source.contains("let _state = result")
+src/bridge.blood:268:5	confirmation_source	for	-	host:compiler request and diagnostic transport	b3c645f2ef530bbc128aa001671759dddc9bf815b1d3d57c31d594d3ae488a4a	for i in 0..text.len { let ch = text.byte(i) if !clause_ident_part(ch) && ch != 60 && ch != 62 && ch != 44 { r
+src/bridge.blood:270:9	confirmation_source	if	-	host:compiler request and diagnostic transport	0366b5499cdd22d5dca7b7bdf7b6ced9a45378a55103037694998e641785f659	if !clause_ident_part(ch) && ch != 60 && ch != 62 && ch != 44 { return .None }
+src/bridge.blood:270:12	confirmation_source	unary	-	host:compiler request and diagnostic transport	43b287e2927f36124311258196a2e2aca64821be9051d09d34af16a75425d90f	!clause_ident_part(ch)
+src/bridge.blood:270:12	confirmation_source	binary	-	host:compiler request and diagnostic transport	ba19fa5f3edfd727304b71e1d10b22235a0d75d782579066a03257dd20dc9557	!clause_ident_part(ch) && ch != 60
+src/bridge.blood:270:12	confirmation_source	binary	-	host:compiler request and diagnostic transport	39b1d4e992755baeee6ca0352b45d4a2b52d7456079a2620b21e480aec7ee5ba	!clause_ident_part(ch) && ch != 60 && ch != 62
+src/bridge.blood:270:12	confirmation_source	binary	-	host:compiler request and diagnostic transport	46b5b11a0e81722003f41ed09ed23aa7a1263b96f528f27d4b068259463ace2a	!clause_ident_part(ch) && ch != 60 && ch != 62 && ch != 44
+src/bridge.blood:270:38	confirmation_source	binary	-	host:compiler request and diagnostic transport	dd102f33b052616fa92dbe5af09867d4b0654fa49cd3e33440594080ab52c56f	ch != 60
+src/bridge.blood:270:50	confirmation_source	binary	-	host:compiler request and diagnostic transport	cf39d357dd622605163a07a312d24aab2f381ea067ea9692e45179d377facb80	ch != 62
+src/bridge.blood:270:62	confirmation_source	binary	-	host:compiler request and diagnostic transport	b746ffabf2fda02fc978e1b8d652fa7386eff70c4b335a9c053974887cdf035f	ch != 44
+src/bridge.blood:272:48	confirmation_source	format	-	host:compiler request and diagnostic transport	87498d2b916f9c5972847e630f4cb9ce5cbdb98130bf89cf7515c8b2f306b4bb	"let _state: $text = result"
+src/bridge.blood:272:61	confirmation_source	hole	yes	host:compiler request and diagnostic transport	5541fac60a184747061a733c8dc553ded14b07a6ebd7bb0620f0110c53786da0	$text
+src/bridge.blood:278:5	check_frame	if	-	host:compiler request and diagnostic transport	4721b63ceb433b2164f6348b971ecaaad44f016a12558d87c8ef8c3fd4cae772	if source.is_empty() { return .None }
+src/bridge.blood:279:23	check_frame	propagate	-	host:compiler request and diagnostic transport	23790fb7d1f2cbf1a37a566c85a3af85c3c9aec77ec73e905ac3a3dad767df3e	run_check(compiler,dir,reveal(source))?
+src/bridge.blood:280:16	check_frame	default	-	host:compiler request and diagnostic transport	27d7236e51b41f506c4267f98433b74440207a14cf703c462fae6e66610255f0	reported_type(json) ?? return .None
+src/bridge.blood:282:28	check_frame	index	-	host:compiler request and diagnostic transport	90fe444ed2ab5827aa17774222f7aadbc0279e9745f16ef4d9e6986e88f87704	inputs[inputs.len()-1]
+src/bridge.blood:282:35	check_frame	binary	-	host:compiler request and diagnostic transport	7c9b2c47459462f68046f6c02a6ccc14a675aab2f2fea3e48cd43f180c59a12b	inputs.len()-1
+src/bridge.blood:284:17	check_frame	default	-	host:compiler request and diagnostic transport	3e08bc5e91055897d5066e95bb14edb9ded5fbed91a1972bc062c2da5fea3bb5	confirmation_source(source,text) ?? return .None
+src/bridge.blood:285:5	check_frame	if	-	host:compiler request and diagnostic transport	6ebca22334d9576fb900b981f0c3c8f4b9bc96e10808b28d4a4075a4b8a80240	if compiler_check(compiler,dir,check,0)? is .None { return .None }
+src/bridge.blood:285:8	check_frame	propagate	-	host:compiler request and diagnostic transport	a2ce757ad1529b25664223b97eab37b01c874b966e4c9cb86eeaccab9eebc816	compiler_check(compiler,dir,check,0)?
+src/bridge.blood:285:8	check_frame	is	-	host:compiler request and diagnostic transport	5820642630986710308d0b2822c3e814a1ac687728a6d1b5980fb74e7222b143	compiler_check(compiler,dir,check,0)? is .None
+src/bridge.blood:292:26	arguments	table	-	host:wire grammar and integer bounds	4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945	[]
+src/bridge.blood:293:5	arguments	if	-	host:wire grammar and integer bounds	5e641e4de9f27892c9ca705c090ddc19a5785e8ecbde9b411dae6a0e103f1499	if !s.starts_with(prefix) || !s.ends_with(">") || s.len <= prefix.len { return [] }
+src/bridge.blood:293:8	arguments	unary	-	host:wire grammar and integer bounds	53998e57cba2401958ca41b1ca582f4cd9cbe9a4d2b8e44adc9532fd7cd1a84d	!s.starts_with(prefix)
+src/bridge.blood:293:8	arguments	binary	-	host:wire grammar and integer bounds	8655cb5e7f8304652e072640a2f6fc117adf53625943eb18d4536fa856edde53	!s.starts_with(prefix) || !s.ends_with(">")
+src/bridge.blood:293:8	arguments	binary	-	host:wire grammar and integer bounds	009f1a5d926b5493ca3feddca6fa8f39ac61a6d1f75b16d0363e9aaeac9cf8f6	!s.starts_with(prefix) || !s.ends_with(">") || s.len <= prefix.len
+src/bridge.blood:293:34	arguments	unary	-	host:wire grammar and integer bounds	4f745c16936ee922c572ad042f95944a620663425b8103da19abd964a5056e46	!s.ends_with(">")
+src/bridge.blood:293:55	arguments	binary	-	host:wire grammar and integer bounds	d6c00f963c41168a955da6c6c63e20d9aaf773835a018dc4a890ce284a41f781	s.len <= prefix.len
+src/bridge.blood:293:84	arguments	table	-	host:wire grammar and integer bounds	4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945	[]
+src/bridge.blood:296:5	arguments	for	-	host:wire grammar and integer bounds	d26ab7faf31a4d219015bd6bbb00b306e948149190924f2ec74e72e87fa75de3	for i in prefix.len..s.len-1 { let ch = s.byte(i) if ch == 60u8 { depth += 1 } else if ch == 62u8 { if depth =
+src/bridge.blood:296:26	arguments	binary	-	host:wire grammar and integer bounds	f645c697589b7bffb40c2150620ce0864bdecf32ed3899b5ec79e632b04a5837	s.len-1
+src/bridge.blood:298:9	arguments	if	-	host:wire grammar and integer bounds	719e1a42df27bf09b467ff9c08e1b9c160b225262e5f4e79bd390fd560aa1844	if ch == 60u8 { depth += 1 } else if ch == 62u8 { if depth == 0 { return [] } depth -= 1 } else if ch == 44u8
+src/bridge.blood:298:12	arguments	binary	-	host:wire grammar and integer bounds	35cf8a7f04ca7fc1de3a135263371d2185008e7b919a90defae9f99d6b9d29bf	ch == 60u8
+src/bridge.blood:298:25	arguments	binary	-	host:wire grammar and integer bounds	899840a00fca855055d8ff52e31dc6d255e330bf3a0aa72ce4f1024f9f4ed1f0	depth += 1
+src/bridge.blood:298:25	arguments	assign	-	host:wire grammar and integer bounds	899840a00fca855055d8ff52e31dc6d255e330bf3a0aa72ce4f1024f9f4ed1f0	depth += 1
+src/bridge.blood:299:14	arguments	if	-	host:wire grammar and integer bounds	92c08b757130d56aea016b2c1ab5b74ebaa32cbc56a2a967ff86c3dd9a070e62	if ch == 62u8 { if depth == 0 { return [] } depth -= 1 } else if ch == 44u8 && depth == 0 { args.push(s[begin.
+src/bridge.blood:299:17	arguments	binary	-	host:wire grammar and integer bounds	5a16c14994087d5d187385279052edd2ea4c3224c6703fcbf1067e14d727e6ab	ch == 62u8
+src/bridge.blood:300:13	arguments	if	-	host:wire grammar and integer bounds	7a2349d249348e4fda762740b3112a8abf131f40fe68c16f05240bf69e230127	if depth == 0 { return [] }
+src/bridge.blood:300:16	arguments	binary	-	host:wire grammar and integer bounds	56d16240210becf1478ee1b2f77e28967b7717b6728fa672c846901a59407c0f	depth == 0
+src/bridge.blood:300:36	arguments	table	-	host:wire grammar and integer bounds	4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945	[]
+src/bridge.blood:301:13	arguments	binary	-	host:wire grammar and integer bounds	1dc7081c696c50b1757abcbbaccd4492b34e0572fecf308082d296421225713e	depth -= 1
+src/bridge.blood:301:13	arguments	assign	-	host:wire grammar and integer bounds	1dc7081c696c50b1757abcbbaccd4492b34e0572fecf308082d296421225713e	depth -= 1
+src/bridge.blood:302:16	arguments	if	-	host:wire grammar and integer bounds	38616a7b039dfa872669e0c211003d257b8818763be9636b8818132bf10baa26	if ch == 44u8 && depth == 0 { args.push(s[begin..i].clone()) begin = i+1 }
+src/bridge.blood:302:19	arguments	binary	-	host:wire grammar and integer bounds	6a4deba0d5efc577e5dd3898a9cbc124f9ebfe19de9028f897cef23f78871e3f	ch == 44u8
+src/bridge.blood:302:19	arguments	binary	-	host:wire grammar and integer bounds	2ebe521b4f6dd1d0bbfa1ec074b0e6bb07e23a3c79a3ae26e72cb90f0eead9e6	ch == 44u8 && depth == 0
+src/bridge.blood:302:33	arguments	binary	-	host:wire grammar and integer bounds	56d16240210becf1478ee1b2f77e28967b7717b6728fa672c846901a59407c0f	depth == 0
+src/bridge.blood:303:23	arguments	slice	-	host:wire grammar and integer bounds	9b71a2fe96a9c3cf8ea5de470eea7f3b01df9535f64eabce09c2811a0b624d21	s[begin..i]
+src/bridge.blood:304:13	arguments	assign	-	host:wire grammar and integer bounds	7b8bb7193dc5a8b9c1de6ac0e8f371c7f8bc9a640e66cf51cd7a76cc43d65dd8	begin = i+1
+src/bridge.blood:304:21	arguments	binary	-	host:wire grammar and integer bounds	4a73096daa3399ced01c396aa4c9e0e0a9d9bb58da06707cb4c780563400d3f7	i+1
+src/bridge.blood:307:5	arguments	if	-	host:wire grammar and integer bounds	051f9de3bb2e603b06f7124b25a2a1bd5504d630cb3bb3808e63831a49b5da85	if depth != 0 || args.len()+1 != count { return [] }
+src/bridge.blood:307:8	arguments	binary	-	host:wire grammar and integer bounds	f910af13d6612a87c5dce7c287589a51a9ecb8bc8503491ca4e8fb8268008900	depth != 0
+src/bridge.blood:307:8	arguments	binary	-	host:wire grammar and integer bounds	78269e8bd1c9fbf8005e5169faaaa43f29cd08756140a02055f6614d53f08d6d	depth != 0 || args.len()+1 != count
+src/bridge.blood:307:22	arguments	binary	-	host:wire grammar and integer bounds	61b8d375b2a7afb7113f6c50c4b710b270620eead22c66f79925f3d478d3d31f	args.len()+1
+src/bridge.blood:307:22	arguments	binary	-	host:wire grammar and integer bounds	42c02ba0e0c8e4f9f0c6ecfa85ea47b34a4400261bfeeb64336f095e2f82ef45	args.len()+1 != count
+src/bridge.blood:307:53	arguments	table	-	host:wire grammar and integer bounds	4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945	[]
+src/bridge.blood:308:15	arguments	slice	-	host:wire grammar and integer bounds	ad5cf019d424664c11b018d3e9f632c92aeeaf5a18c2a43b34b98dbd1fb2cf6c	s[begin..s.len-1]
+src/bridge.blood:308:24	arguments	binary	-	host:wire grammar and integer bounds	f645c697589b7bffb40c2150620ce0864bdecf32ed3899b5ec79e632b04a5837	s.len-1
+src/bridge.blood:314:5	predictions	if	-	host:compiler request and diagnostic transport	f2d32f372e3f10836e28491b7cc3eea9f975c4829edd6afbbbf1fbb91dc4ee83	if parse_state_type(state) is .None { return [] }
+src/bridge.blood:314:8	predictions	is	-	host:compiler request and diagnostic transport	cf84308e98caff452102b047fb48ba451c7d7f621a4b17e148fbe1c2d6f69ef9	parse_state_type(state) is .None
+src/bridge.blood:314:50	predictions	table	-	host:compiler request and diagnostic transport	4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945	[]
+src/bridge.blood:315:48	predictions	table	-	host:compiler request and diagnostic transport	4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945	[]
+src/bridge.blood:316:5	predictions	let-else	-	host:compiler request and diagnostic transport	ce4792aad8c967a4c95f0d18bd32320991944c9a72c2522c81746efd02721c1e	let .Some(json) = run_check(compiler,dir,reveal(src)) ?? Option.None else { return [] } let text = reported_ty
+src/bridge.blood:316:23	predictions	default	-	host:compiler request and diagnostic transport	005cdb62c22ce04b87fe882f8a47676a9ec7aa32d24ffb8fc95100b83ba76cea	run_check(compiler,dir,reveal(src)) ?? Option.None
+src/bridge.blood:316:88	predictions	table	-	host:compiler request and diagnostic transport	4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945	[]
+src/bridge.blood:317:16	predictions	default	-	host:compiler request and diagnostic transport	aec0606b913dd1bae02b0a67a75ca3d001517b22f9bc757039e3f61cb73c7059	reported_type(json) ?? return []
+src/bridge.blood:317:46	predictions	table	-	host:compiler request and diagnostic transport	4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945	[]
+src/bridge.blood:319:5	predictions	if	-	host:compiler request and diagnostic transport	e1183b22c8e9011a5063f34c5d2b5d25c0c99cd04dec6fcb4386c7a3f4f18583	if frames.len() != 6 { return [] }
+src/bridge.blood:319:8	predictions	binary	-	host:compiler request and diagnostic transport	ef972ce950dd10d942888375ab5032b7bb463527821893e98abf2f22f63d1686	frames.len() != 6
+src/bridge.blood:319:35	predictions	table	-	host:compiler request and diagnostic transport	4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945	[]
+src/bridge.blood:320:17	predictions	default	-	host:compiler request and diagnostic transport	6f772666e961ab5db908ba35269e3ad9edb236a7f891823d2a8fabf6b78d0d7b	confirmation_source(src,text) ?? return []
+src/bridge.blood:320:57	predictions	table	-	host:compiler request and diagnostic transport	4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945	[]
+src/bridge.blood:321:14	predictions	default	-	host:compiler request and diagnostic transport	930f1dcccf5e2673b35c7740196da02fd7094ac41b2d56ef7e7c05b4eee483f3	compiler_check(compiler,dir,check,0) ?? Option.None
+src/bridge.blood:322:5	predictions	if	-	host:compiler request and diagnostic transport	7772b503dd120e8100c927169c569b6225d33201668fb0c05e0c19b4ada26394	if ok is .None { return [] }
+src/bridge.blood:322:8	predictions	is	-	host:compiler request and diagnostic transport	c1a8011c958039468adb85d092e20d0ad9379ce0b5c0ed82fe6859998926bea7	ok is .None
+src/bridge.blood:322:29	predictions	table	-	host:compiler request and diagnostic transport	4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945	[]
+src/bridge.blood:352:31	compile_frame	table	-	host:compiler request and diagnostic transport	4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945	[]
+src/bridge.blood:355:9	compile_frame	if	-	host:compiler request and diagnostic transport	7fabc09727e27e8bfef9eb5bb52bf054e1d45bbd6ad5960f2b21b89053cbecbb	if session.checkpoint.len > 0 { if parse_state_type(session.checkpoint) is .None { return .None } start = .Som
+src/bridge.blood:355:12	compile_frame	binary	-	host:compiler request and diagnostic transport	f94c511f067e8299d64b22a7b3bbfcbb5682fdbddc341df8526d04ec23bc4308	session.checkpoint.len > 0
+src/bridge.blood:356:13	compile_frame	if	-	host:compiler request and diagnostic transport	1cc78dc95a44ca7fcf3561c4e00fb46155538841d7215f29b85e49b95e7c9879	if parse_state_type(session.checkpoint) is .None { return .None }
+src/bridge.blood:356:16	compile_frame	is	-	host:compiler request and diagnostic transport	ec6cec3c4844102dcc32821fa496a4f8cfbe4f8c5b8989dfdb63732af9c3399a	parse_state_type(session.checkpoint) is .None
+src/bridge.blood:357:13	compile_frame	assign	-	host:compiler request and diagnostic transport	2028cc6d89bae2d5bf4c849563d8c6b9d545017bf2c0e537e39c09da60e7ca77	start = .Some(session.checkpoint.clone())
+src/bridge.blood:364:13	compile_frame	if	-	host:compiler request and diagnostic transport	e943386725ce9a0e1b950ca1880f2fd24258367379d27c606ed331e3ef1df880	if frame.state.len == 0 { return .None }
+src/bridge.blood:364:16	compile_frame	binary	-	host:compiler request and diagnostic transport	9c3207c0c119e38368522397c6f2e307a08e1dc8ab1f82b48931be7750e7b76c	frame.state.len == 0
+src/bridge.blood:365:55	compile_frame	table	-	host:compiler request and diagnostic transport	4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945	[]
+src/bridge.blood:367:13	compile_frame	assign	-	host:compiler request and diagnostic transport	cf8efd544d5b68cbe0e6d53571194094d2cc8bfacfc6c666cdcf9c2e2058a7f7	session.checkpoint = frame.state
+src/clauses.blood:5:22	Pattern	table	-	host:parse marker impls	4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945	[]
+src/clauses.blood:21:27	Grammar	table	-	host:parse marker impls	4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945	[]
+src/clauses.blood:22:28	Grammar	table	-	host:parse marker impls	4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945	[]
+src/clauses.blood:26:5	clause_ident_start	binary	-	host:parse marker impls	6e53f2e506906628234be441b8f27e89db10b644cbd54b8b69fa32a59d2571da	(b >= 65 && b <= 90)
+src/clauses.blood:26:5	clause_ident_start	binary	-	host:parse marker impls	f6636ff53d5d4c0257bd3010c98a8e7d5d683de77e580c51ab6206b61a7f9656	(b >= 65 && b <= 90) || (b >= 97 && b <= 122)
+src/clauses.blood:26:5	clause_ident_start	binary	-	host:parse marker impls	7c119b87f622d73c7d3f383e8beefa4fd7fddb55cb7b94fe8f44d42989081fab	(b >= 65 && b <= 90) || (b >= 97 && b <= 122) || b == 95
+src/clauses.blood:26:6	clause_ident_start	binary	-	host:parse marker impls	191549cad34ddbfc8a04f4cf4cea5ebdc5da7018acac5642ec45205112dab3a2	b >= 65
+src/clauses.blood:26:17	clause_ident_start	binary	-	host:parse marker impls	0745b363fc7c755b3e0d1d4a9dc0b04ada444803aae2a76c81be71d88015db8d	b <= 90
+src/clauses.blood:26:29	clause_ident_start	binary	-	host:parse marker impls	c7bb9e2c5aea0ea120ccf4d0fdbdfed7d60a9ad89e8aa0197c9fd5ab647d808e	(b >= 97 && b <= 122)
+src/clauses.blood:26:30	clause_ident_start	binary	-	host:parse marker impls	02f62c233926fff853e299b08bd387dd58c84250c8079bdfb64bd8e772485a4e	b >= 97
+src/clauses.blood:26:41	clause_ident_start	binary	-	host:parse marker impls	3df2b464fb3ab424b8101021c47666674d708cfa318fd880726d381772b77065	b <= 122
+src/clauses.blood:26:54	clause_ident_start	binary	-	host:parse marker impls	7f25a845c4783a2a1db38a6da08f26f6cadbdf39bb1e0267f210f2d9f5c1a631	b == 95
+src/clauses.blood:30:5	clause_ident_part	binary	-	host:parse marker impls	2e93d4478c5c3c18e41753010d8ebb340de9fdbf077dd863e7434f2cc49c0a2c	clause_ident_start(b) || (b >= 48 && b <= 57)
+src/clauses.blood:30:30	clause_ident_part	binary	-	host:parse marker impls	bea43ee06b394f847fc44afec82b9b5dad8caab4ca9162d877451ee96d0b635d	(b >= 48 && b <= 57)
+src/clauses.blood:30:31	clause_ident_part	binary	-	host:parse marker impls	d1570abf25cb654c2ee9df04ddf27fcdb5c43fccee9fb9eebe843fddf6201aa5	b >= 48
+src/clauses.blood:30:42	clause_ident_part	binary	-	host:parse marker impls	7dd16acf9d4a92529bd1ffe857a417210e17e1ef990c2e15317f2da17b57ffaa	b <= 57
+src/clauses.blood:34:5	clause_comment	binary	-	host:parse marker impls	fe3856ee32d48054254e4d60677bb2b005721176d934bf79b5508184a2b4d05f	pos + 1
+src/clauses.blood:34:5	clause_comment	binary	-	host:parse marker impls	c6b529d8c7b2942aaf6c86ad91de3a3be1264b7e25d6b96dfa7ea550345ec64c	pos + 1 < source.len
+src/clauses.blood:34:5	clause_comment	binary	-	host:parse marker impls	7b7880b1109432d37808492feec16e4c4419c6fea18b55deea261ce863a10adc	pos + 1 < source.len && source.byte(pos) == 47
+src/clauses.blood:34:5	clause_comment	binary	-	host:parse marker impls	5906a7017cb713950d367894b62e5ef178d5dd7e2bd56c3da94e0d51666907c8	pos + 1 < source.len && source.byte(pos) == 47 && source.byte(pos + 1) == 47
+src/clauses.blood:34:29	clause_comment	binary	-	host:parse marker impls	8920cfe7cebf40a9f0ad472d577d3c90dba09d8cb0612623764a96cd8a8679d3	source.byte(pos) == 47
+src/clauses.blood:34:55	clause_comment	binary	-	host:parse marker impls	2138a80d225301b8a5a18a8cbebc6e7aa45c4a15d57ebd6bebe86a0b562e1928	source.byte(pos + 1) == 47
+src/clauses.blood:34:67	clause_comment	binary	-	host:parse marker impls	fe3856ee32d48054254e4d60677bb2b005721176d934bf79b5508184a2b4d05f	pos + 1
+src/clauses.blood:38:5	clause_line_end	while	-	host:parse marker impls	1161a8a22046dad32a321e57e78da28b4e94ac833dd7f581e26b14bed72d3c83	while pos < source.len && source.byte(pos) != 10 && source.byte(pos) != 13 { pos += 1 }
+src/clauses.blood:38:11	clause_line_end	binary	-	host:parse marker impls	01ab9831f6d724085e0529b656ccfdc29adbccdd99930f3a1f0fae21700de017	pos < source.len
+src/clauses.blood:38:11	clause_line_end	binary	-	host:parse marker impls	5e952c2e84ca3589fc499f2cd8100315a5cd9f01419a1e687d138fe78d492655	pos < source.len && source.byte(pos) != 10
+src/clauses.blood:38:11	clause_line_end	binary	-	host:parse marker impls	e3d8fc1aab28cf0a389fad58821328fdb20d1cc55b81c94cd7d0ed9c7aed9ff7	pos < source.len && source.byte(pos) != 10 && source.byte(pos) != 13
+src/clauses.blood:38:31	clause_line_end	binary	-	host:parse marker impls	4561d4da9084aebdd6f16620e427c9024cd565ba830c951b32a939fbc8d1feaf	source.byte(pos) != 10
+src/clauses.blood:38:57	clause_line_end	binary	-	host:parse marker impls	905951e0910e8f71e8e1ed034ca01de58c4cfe45954564487cf5ae3a5ff66b4e	source.byte(pos) != 13
+src/clauses.blood:39:9	clause_line_end	binary	-	host:parse marker impls	c66097eede484b42402cd3dcb036297b4d3ad6b2eb1e62339349c70dd2b019f7	pos += 1
+src/clauses.blood:39:9	clause_line_end	assign	-	host:parse marker impls	c66097eede484b42402cd3dcb036297b4d3ad6b2eb1e62339349c70dd2b019f7	pos += 1
+src/clauses.blood:44:5	clause_skip	while	-	host:parse marker impls	afbd48c9676a0a33784c8cf4895e576dac1ebea6c973be225797cd0d3b3e162e	while pos < source.len { let b = source.byte(pos) if b == 32 || (b >= 9 && b <= 13) { pos += 1 } else if claus
+src/clauses.blood:44:11	clause_skip	binary	-	host:parse marker impls	01ab9831f6d724085e0529b656ccfdc29adbccdd99930f3a1f0fae21700de017	pos < source.len
+src/clauses.blood:46:9	clause_skip	if	-	host:parse marker impls	fdfc522e1b58d8913b2823054761bbafb9ab5f1d93557cbfc65d588a8b447b55	if b == 32 || (b >= 9 && b <= 13) { pos += 1 } else if clause_comment(source, pos) { clause_line_end(source, m
+src/clauses.blood:46:12	clause_skip	binary	-	host:parse marker impls	9971fa0148cb791a3688989d34738f2c3f9b21a345e22b31e7512ffa3c4e5c42	b == 32
+src/clauses.blood:46:12	clause_skip	binary	-	host:parse marker impls	41c613e03b3173ae8e91a031f6be5e049080d5f6914ac864c42b3f4b06ff8ac4	b == 32 || (b >= 9 && b <= 13)
+src/clauses.blood:46:23	clause_skip	binary	-	host:parse marker impls	d6b6dea753943d377740fb8c394174972a58f1000f73fa0a7b240a3256decf88	(b >= 9 && b <= 13)
+src/clauses.blood:46:24	clause_skip	binary	-	host:parse marker impls	a83128c4692ba005204c61970acaf8f85dc39dab3903abf8e6ac063f24a09582	b >= 9
+src/clauses.blood:46:34	clause_skip	binary	-	host:parse marker impls	da4a941571219a486d15a5760d8a45cbfb4cdb99594eb36eefca4fa43f7f761f	b <= 13
+src/clauses.blood:47:13	clause_skip	binary	-	host:parse marker impls	c66097eede484b42402cd3dcb036297b4d3ad6b2eb1e62339349c70dd2b019f7	pos += 1
+src/clauses.blood:47:13	clause_skip	assign	-	host:parse marker impls	c66097eede484b42402cd3dcb036297b4d3ad6b2eb1e62339349c70dd2b019f7	pos += 1
+src/clauses.blood:48:16	clause_skip	if	-	host:parse marker impls	8e43e68ded9b23bfa7775d4431ba1df59b1ba9169f690f1708ed8b58ac668470	if clause_comment(source, pos) { clause_line_end(source, mut pos) } else { break }
+src/clauses.blood:58:5	clause_take	if	-	host:parse marker impls	1f9273eeb5c23220c388ea86b2321cd832bae894c72fcc4f67610c5015c8487c	if pos >= source.len || source.byte(pos) != b { return false }
+src/clauses.blood:58:8	clause_take	binary	-	host:parse marker impls	7513498ee03a217f3b627caaf8e30c5824b8a5abfe08c5dad2f91152d7b93305	pos >= source.len
+src/clauses.blood:58:8	clause_take	binary	-	host:parse marker impls	b6bf35b0d49a195b6e3d9c6df318fbd62a514f6efa150ed751aa997e68ae750d	pos >= source.len || source.byte(pos) != b
+src/clauses.blood:58:29	clause_take	binary	-	host:parse marker impls	95fde1d77790571288ba53f3e53702a582ebfbad406969aec448c78b971b0ee5	source.byte(pos) != b
+src/clauses.blood:59:5	clause_take	binary	-	host:parse marker impls	c66097eede484b42402cd3dcb036297b4d3ad6b2eb1e62339349c70dd2b019f7	pos += 1
+src/clauses.blood:59:5	clause_take	assign	-	host:parse marker impls	c66097eede484b42402cd3dcb036297b4d3ad6b2eb1e62339349c70dd2b019f7	pos += 1
+src/clauses.blood:65:15	clause_keyword	binary	-	host:parse marker impls	ea7f2b6dfc59a17891f9904a4e7ad1c3248ffd390022bebd34b7fc854398d707	pos + word.len
+src/clauses.blood:66:5	clause_keyword	if	-	host:parse marker impls	16e4e008d9421bea999e7e3ca7ca890b490b81dcb01aa3360037203945368d80	if !source[pos..source.len].starts_with(word) { return false }
+src/clauses.blood:66:8	clause_keyword	unary	-	host:parse marker impls	80ebdfaf9eee5983014638eb2d17a7b574c5118b7e40caad4a16b0385f8357db	!source[pos..source.len].starts_with(word)
+src/clauses.blood:66:9	clause_keyword	slice	-	host:parse marker impls	a384698a448cba1efc1c3644c856757fe86767b36a725a15dec8b01cfe0e2ce7	source[pos..source.len]
+src/clauses.blood:67:5	clause_keyword	if	-	host:parse marker impls	12f037e71dfae55e6acd3387ea3b622c6c0a123b183c81883a9081772bab4ca5	if end < source.len && clause_ident_part(source.byte(end)) { return false }
+src/clauses.blood:67:8	clause_keyword	binary	-	host:parse marker impls	9c3a29a458f9edb74a29506c4022a4c5519842ee950964aa4d21ee8dd3766385	end < source.len
+src/clauses.blood:67:8	clause_keyword	binary	-	host:parse marker impls	c5dc5fcce534f8928b7d2a70d87aea0dbe22000b12e85cd64f3f7ecbea58ae34	end < source.len && clause_ident_part(source.byte(end))
+src/clauses.blood:68:5	clause_keyword	assign	-	host:parse marker impls	ddbd6f345ee9226cf8de969a09e42275d5492b03b07fa7fff19fd96cfedc235b	pos = end
+src/clauses.blood:74:5	clause_name	if	-	host:parse marker impls	cc554fa5a68485ce5ab5b8a9ccd52e1622a6d6c6dcb694e191642f40bbe663d8	if pos >= source.len || !clause_ident_start(source.byte(pos)) { return .None }
+src/clauses.blood:74:8	clause_name	binary	-	host:parse marker impls	7513498ee03a217f3b627caaf8e30c5824b8a5abfe08c5dad2f91152d7b93305	pos >= source.len
+src/clauses.blood:74:8	clause_name	binary	-	host:parse marker impls	01c2ff9d968cbce395ca5dc185c0fc6bb57fa3ca15f66f3af4ece6cf92613b49	pos >= source.len || !clause_ident_start(source.byte(pos))
+src/clauses.blood:74:29	clause_name	unary	-	host:parse marker impls	39bc7e8b5e9d5160b5f49be95a17528cae245a9859c11bafc7995698cd563640	!clause_ident_start(source.byte(pos))
+src/clauses.blood:76:5	clause_name	binary	-	host:parse marker impls	c66097eede484b42402cd3dcb036297b4d3ad6b2eb1e62339349c70dd2b019f7	pos += 1
+src/clauses.blood:76:5	clause_name	assign	-	host:parse marker impls	c66097eede484b42402cd3dcb036297b4d3ad6b2eb1e62339349c70dd2b019f7	pos += 1
+src/clauses.blood:77:5	clause_name	while	-	host:parse marker impls	ed835892bc02caf7c3df6854235630ab1eccc279925ffcc079b247735064395f	while pos < source.len && clause_ident_part(source.byte(pos)) { pos += 1 }
+src/clauses.blood:77:11	clause_name	binary	-	host:parse marker impls	01ab9831f6d724085e0529b656ccfdc29adbccdd99930f3a1f0fae21700de017	pos < source.len
+src/clauses.blood:77:11	clause_name	binary	-	host:parse marker impls	784cb804642c1233cf98195fdd9a07c2e13c2919e58c132e7014ca87e1c6ce7f	pos < source.len && clause_ident_part(source.byte(pos))
+src/clauses.blood:77:69	clause_name	binary	-	host:parse marker impls	c66097eede484b42402cd3dcb036297b4d3ad6b2eb1e62339349c70dd2b019f7	pos += 1
+src/clauses.blood:77:69	clause_name	assign	-	host:parse marker impls	c66097eede484b42402cd3dcb036297b4d3ad6b2eb1e62339349c70dd2b019f7	pos += 1
+src/clauses.blood:78:16	clause_name	slice	-	host:parse marker impls	885cddf9eec1a6f8b691e0e5cd0abb1b9eac6bec1e5ec6b05f51e3a419859efc	source[start..pos]
+src/clauses.blood:79:5	clause_name	if	-	host:parse marker impls	1fa09011487c8e008b5645a41c3eba1739881d63a0a707e216df8b057d322af8	if name == "for" || name == "impl" || name == "trait" { return .None }
+src/clauses.blood:79:8	clause_name	binary	-	host:parse marker impls	5c613305fc2c9a61aec42a47b1b709106cd1e807ed35268fc814ad9843229d08	name == "for"
+src/clauses.blood:79:8	clause_name	binary	-	host:parse marker impls	854a8355a18b88c61e79f816d278f5633b599371b2461f5433481ca1d6620586	name == "for" || name == "impl"
+src/clauses.blood:79:8	clause_name	binary	-	host:parse marker impls	52430cfb38088000419628f34ccc9a671ea5c7f1bbc60a56794ce3d87c3f35b2	name == "for" || name == "impl" || name == "trait"
+src/clauses.blood:79:25	clause_name	binary	-	host:parse marker impls	c2d10539fc00b03a62c7dd3d7cb8646da2dc03a5cd36924026ef4b7893f68ec4	name == "impl"
+src/clauses.blood:79:43	clause_name	binary	-	host:parse marker impls	0429384e3918fb2bf314b8e28df6d0f1cffb1852550a5ca72261908dec12e5cd	name == "trait"
+src/clauses.blood:84:17	clause_pattern	binary	-	host:parse marker impls	44424630526a5784917559251764b156e89e3680662e84b6b2a108769ab86dbd	allow_tuple && clause_take(source, mut pos, 40)
+src/clauses.blood:85:16	clause_pattern	if	-	host:parse marker impls	ef249ed6bbc8d1f716401cf0b89512b3623bf68f033f9ebc7bfb793ad51e4756	if tuple { "Tuple" } else { clause_name(source, mut pos)? }
+src/clauses.blood:85:44	clause_pattern	propagate	-	host:parse marker impls	e160b673d9294070db9a403f6f73722c18cb8bf8d303fd82abf56fc6567f6708	clause_name(source, mut pos)?
+src/clauses.blood:86:21	clause_pattern	if	-	host:parse marker impls	69cfe3ce5f7d6a550208b3beebef57132f181d0d0be91a522fcb3320e8a3c409	if tuple { 41 // ) } else if clause_take(source, mut pos, 60) { // < 62 // > } else { 0 }
+src/clauses.blood:88:12	clause_pattern	if	-	host:parse marker impls	2c74d929fee3ee5fe153eec465c3c5d7f33b040eab69a44d3fe3a95737c054ed	if clause_take(source, mut pos, 60) { // < 62 // > } else { 0 }
+src/clauses.blood:94:26	clause_pattern	table	-	host:parse marker impls	4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945	[]
+src/clauses.blood:95:5	clause_pattern	if	-	host:parse marker impls	bd66ffb6826c4300e6de69086dec1c16a7a939419cdd96c78d2196d217a467c5	if close != 0 && !(tuple && clause_take(source, mut pos, close)) { while true { let arg = clause_pattern(mut g
+src/clauses.blood:95:8	clause_pattern	binary	-	host:parse marker impls	1faac2d34318cb539567196361776dd1df1f9fe12fe0933adc8d614274d28113	close != 0
+src/clauses.blood:95:8	clause_pattern	binary	-	host:parse marker impls	7cf2d087fd8a4ec340bfed2844082f373c235156938d127b56da950b15148601	close != 0 && !(tuple && clause_take(source, mut pos, close))
+src/clauses.blood:95:22	clause_pattern	unary	-	host:parse marker impls	ba856a9913f656e8299966f507d64ae36936dba9c049d26dda6e7479c3aaffef	!(tuple && clause_take(source, mut pos, close))
+src/clauses.blood:95:23	clause_pattern	binary	-	host:parse marker impls	bc95dc9206af3f93c4a16171ff5eb829a7d105b706f6f98c0ff135224517b4d6	(tuple && clause_take(source, mut pos, close))
+src/clauses.blood:96:9	clause_pattern	while	-	host:parse marker impls	4f4eeaf33b9d8bc1d057393dae2a9cdba4543f4dbe02ad7bda5cc4ec06de9bfc	while true { let arg = clause_pattern(mut g, source, mut pos, true)? args.push(arg) if clause_take(source, mut
+src/clauses.blood:97:23	clause_pattern	propagate	-	host:parse marker impls	4562d0724a4e649ab2daa122e044403a790b6353160b68c06e659d9e9565fbec	clause_pattern(mut g, source, mut pos, true)?
+src/clauses.blood:99:13	clause_pattern	if	-	host:parse marker impls	aa9f437334b2a9bf20fa0891d337c8235e3fe9c893241c40e26d34b387026eb7	if clause_take(source, mut pos, close) { break }
+src/clauses.blood:100:13	clause_pattern	if	-	host:parse marker impls	46a436f85ed957555cb8c33ca6d69137974968f4d942a4ddb6cff2dfb8120958	if !clause_take(source, mut pos, 44) { return .None }
+src/clauses.blood:100:16	clause_pattern	unary	-	host:parse marker impls	f3f6137bcb234aebe180baee28fba56264bf8a65ca4257a79cf98f079eb42c2a	!clause_take(source, mut pos, 44)
+src/clauses.blood:101:13	clause_pattern	if	-	host:parse marker impls	aa9f437334b2a9bf20fa0891d337c8235e3fe9c893241c40e26d34b387026eb7	if clause_take(source, mut pos, close) { break }
+src/clauses.blood:111:26	clause_impl	table	-	host:parse marker impls	4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945	[]
+src/clauses.blood:112:30	clause_impl	table	-	host:parse marker impls	4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945	[]
+src/clauses.blood:113:5	clause_impl	if	-	host:parse marker impls	0591f217e1680d99eccd2cc6fe251bdd9945bf8e2cfba7251c331257e8250b6a	if clause_take(source, mut pos, 60) { // < while true { let subject = clause_name(source, mut pos)? for previo
+src/clauses.blood:114:9	clause_impl	while	-	host:parse marker impls	250214496f81fc095e4c07268c592757fd0fd7a5e4cd112ea8e13d3f8ecf054c	while true { let subject = clause_name(source, mut pos)? for previous in vars { if previous == subject { retur
+src/clauses.blood:115:27	clause_impl	propagate	-	host:parse marker impls	e160b673d9294070db9a403f6f73722c18cb8bf8d303fd82abf56fc6567f6708	clause_name(source, mut pos)?
+src/clauses.blood:116:13	clause_impl	for	-	host:parse marker impls	42aaa7cd0c7d4a49a5141156a93aec044f0aadcc1dcae1f40fdf3c8e7acd8453	for previous in vars { if previous == subject { return .None } }
+src/clauses.blood:117:17	clause_impl	if	-	host:parse marker impls	9c8aa3b82b1732b3b9d0917d2504d74eff43796bb20a9abe8aebb9f0985a37f9	if previous == subject { return .None }
+src/clauses.blood:117:20	clause_impl	binary	-	host:parse marker impls	0a6a663c4f28564877517aa57911d1b6011e65c55b6a66ecc062b54f2d9a6f63	previous == subject
+src/clauses.blood:120:13	clause_impl	if	-	host:parse marker impls	13962ebed38e4f8682cbca3c868e0ca06e11d37b6995eca115bed2fafc7c98fb	if clause_take(source, mut pos, 58) { // : while true { let goal = clause_pattern(mut g, source, mut pos, fals
+src/clauses.blood:121:17	clause_impl	while	-	host:parse marker impls	f18dd60c3d0791418a5e83398943b4b6653c650ac705dba2afde83c0e17a273b	while true { let goal = clause_pattern(mut g, source, mut pos, false)? bounds.push(Bound { subject: subject.cl
+src/clauses.blood:122:32	clause_impl	propagate	-	host:parse marker impls	1e145dacac11da4935a84334046c070b43d746f812930019c1d071fd439ff819	clause_pattern(mut g, source, mut pos, false)?
+src/clauses.blood:124:21	clause_impl	if	-	host:parse marker impls	e17dbae178566f44f369221d0fcf12c1877a2835ad968e8cbf7b7c75566c21b1	if !clause_take(source, mut pos, 43) { break }
+src/clauses.blood:124:24	clause_impl	unary	-	host:parse marker impls	576b0573ae56dab780ef0ed3658d8a459a7b2832b593052dd99cc0e43108954f	!clause_take(source, mut pos, 43)
+src/clauses.blood:127:13	clause_impl	if	-	host:parse marker impls	75a00fcc5b1469a31824c79fb87bfdd5bca38fb65d7481c1de4b94f71f157977	if clause_take(source, mut pos, 62) { break }
+src/clauses.blood:128:13	clause_impl	if	-	host:parse marker impls	46a436f85ed957555cb8c33ca6d69137974968f4d942a4ddb6cff2dfb8120958	if !clause_take(source, mut pos, 44) { return .None }
+src/clauses.blood:128:16	clause_impl	unary	-	host:parse marker impls	f3f6137bcb234aebe180baee28fba56264bf8a65ca4257a79cf98f079eb42c2a	!clause_take(source, mut pos, 44)
+src/clauses.blood:129:13	clause_impl	if	-	host:parse marker impls	75a00fcc5b1469a31824c79fb87bfdd5bca38fb65d7481c1de4b94f71f157977	if clause_take(source, mut pos, 62) { break }
+src/clauses.blood:133:16	clause_impl	propagate	-	host:parse marker impls	1e145dacac11da4935a84334046c070b43d746f812930019c1d071fd439ff819	clause_pattern(mut g, source, mut pos, false)?
+src/clauses.blood:134:5	clause_impl	if	-	host:parse marker impls	45ccc8fa0a9b4016ee7c2b3f6315a8f4a678820e0dc7d4b9779f0026ff5a8403	if !clause_keyword(source, mut pos, "for") { return .None }
+src/clauses.blood:134:8	clause_impl	unary	-	host:parse marker impls	e4a3c9cead50db67698c225e5e6d0f71b671a7a640bf92df2e3c0b250f6e990d	!clause_keyword(source, mut pos, "for")
+src/clauses.blood:135:20	clause_impl	propagate	-	host:parse marker impls	4562d0724a4e649ab2daa122e044403a790b6353160b68c06e659d9e9565fbec	clause_pattern(mut g, source, mut pos, true)?
+src/clauses.blood:137:5	clause_impl	if	-	host:parse marker impls	17347c78c1ff53845ecb2dd9720547b3855cb28efe6bd5a1391d0f3fb1bf7778	if !clause_take(source, mut pos, 123) || !clause_take(source, mut pos, 125) { return .None }
+src/clauses.blood:137:8	clause_impl	unary	-	host:parse marker impls	5e6c04a626d5b59f18f35a05463c4d311a771b82921f1b75f2f21ebe9e70705b	!clause_take(source, mut pos, 123)
+src/clauses.blood:137:8	clause_impl	binary	-	host:parse marker impls	bb4354598364a8d0f21335a01e864eb7d15c7729cba28e688011ae9844b7af4e	!clause_take(source, mut pos, 123) || !clause_take(source, mut pos, 125)
+src/clauses.blood:137:46	clause_impl	unary	-	host:parse marker impls	e2da3ea7f02b22a9f2a45c56c287a29da60bee91ac91d9965d08d403358cf464	!clause_take(source, mut pos, 125)
+src/clauses.blood:138:5	clause_impl	while	-	host:parse marker impls	1f1a280064b7845e43e5fbcbb84b0404ccf60c5583a295f5db5855d9119f1383	while pos < source.len { let b = source.byte(pos) if b == 10 || b == 13 || clause_comment(source, pos) { break
+src/clauses.blood:138:11	clause_impl	binary	-	host:parse marker impls	01ab9831f6d724085e0529b656ccfdc29adbccdd99930f3a1f0fae21700de017	pos < source.len
+src/clauses.blood:140:9	clause_impl	if	-	host:parse marker impls	c1dc5302a498b5d3e8805a9a979759d81acab1e1895c104ddfcb602074a02ec5	if b == 10 || b == 13 || clause_comment(source, pos) { break }
+src/clauses.blood:140:12	clause_impl	binary	-	host:parse marker impls	28966ee46e5dbff3dd54c666d2e838b40beee4e1f5402e72cc80d4472ba13b42	b == 10
+src/clauses.blood:140:12	clause_impl	binary	-	host:parse marker impls	1927b1cc1905f2a97d7b5f514dd376ec02dcf2ee2c1b67cc47ec9582303bdb6c	b == 10 || b == 13
+src/clauses.blood:140:12	clause_impl	binary	-	host:parse marker impls	6169ab383a50bacba0f68e79709e5b90763ae31663d2f68d59e631c6586b5d14	b == 10 || b == 13 || clause_comment(source, pos)
+src/clauses.blood:140:23	clause_impl	binary	-	host:parse marker impls	38fef0497ed659baa0256a1164bc29bab3090ccbe658c98f82a44729e3bd041f	b == 13
+src/clauses.blood:141:9	clause_impl	if	-	host:parse marker impls	503a8b149967bdcb401818ed4b0d4be14b1615af3f1cc09185ec43373840978a	if b != 32 && b != 9 { return .None }
+src/clauses.blood:141:12	clause_impl	binary	-	host:parse marker impls	13387771716313b1e54dace5f2e49c326911ed1c26c4a6d829784fabd4d826b5	b != 32
+src/clauses.blood:141:12	clause_impl	binary	-	host:parse marker impls	9077621e0f3193aa0ffe41a9391c86765e6b7c02119740783efa943b44ccd260	b != 32 && b != 9
+src/clauses.blood:141:23	clause_impl	binary	-	host:parse marker impls	8c639ddfd483e973ad08b38b433d920a7ae40a2609e4d639b6dc9add3fa2f1c0	b != 9
+src/clauses.blood:142:9	clause_impl	binary	-	host:parse marker impls	c66097eede484b42402cd3dcb036297b4d3ad6b2eb1e62339349c70dd2b019f7	pos += 1
+src/clauses.blood:142:9	clause_impl	assign	-	host:parse marker impls	c66097eede484b42402cd3dcb036297b4d3ad6b2eb1e62339349c70dd2b019f7	pos += 1
+src/clauses.blood:152:5	parse_clauses	while	-	host:parse marker impls	1c4647deb78248845f8012e9ff54ab42c276e56d0b9d928289b707810be1ac62	while pos < source.len { if clause_keyword(source, mut pos, "impl") { if clause_impl(mut g, source, mut pos) i
+src/clauses.blood:152:11	parse_clauses	binary	-	host:parse marker impls	01ab9831f6d724085e0529b656ccfdc29adbccdd99930f3a1f0fae21700de017	pos < source.len
+src/clauses.blood:153:9	parse_clauses	if	-	host:parse marker impls	5116ef4de6447bf21d2305d0134d866ec4d0f0cd3366dc31417f565f461895e8	if clause_keyword(source, mut pos, "impl") { if clause_impl(mut g, source, mut pos) is .Some(parsed) { g.claus
+src/clauses.blood:154:13	parse_clauses	if	-	host:parse marker impls	5e52df3f6155befbef22a13a07d8d3a4220fe388e7d259e07e22b85b27fca957	if clause_impl(mut g, source, mut pos) is .Some(parsed) { g.clauses.push(parsed) } else { g.nodes.truncate(nod
+src/clauses.blood:154:16	parse_clauses	is	-	host:parse marker impls	e05701bd94b8d9b823065e57d9c203105bb923a8eb539314b0f82fcdec85e07c	clause_impl(mut g, source, mut pos) is .Some(parsed)
+src/direct.blood:7:5	request_type	propagate	-	host:compiler process and channel	9d73849cf4e8a98c48b0f0462851a895006643d45ab5c352736e7c9f42caf769	std.sys.write_text(std.path.join(dir,"main.blood"),source)?
+src/direct.blood:8:5	request_type	propagate	-	host:compiler process and channel	5c0b4fd9d5c398c1169098563c59b0f769bcffee6d0328fa1ce8fa34d719c326	child.write_all("check\n")?
+src/direct.blood:10:5	request_type	while	-	host:compiler process and channel	073ab9bc2db5730c231e98931a7516de37fa1af72299e5d2ea447762b63f7fd4	while bytes.len() < 65536 { if child.read_stdout_within(mut bytes,5_000_000_000)? == 0 { return .None } let li
+src/direct.blood:10:11	request_type	binary	-	host:compiler process and channel	ff5ffddc3251fa6a9fd74c55aeb4f71c917d698bdc388e97f6221214435d2924	bytes.len() < 65536
+src/direct.blood:11:9	request_type	if	-	host:compiler process and channel	a95d91ed4d90a98402b99729d7c73843393321eeaefa4ded66726f02a17a1bd1	if child.read_stdout_within(mut bytes,5_000_000_000)? == 0 { return .None }
+src/direct.blood:11:12	request_type	propagate	-	host:compiler process and channel	17863aeb70934974cbedc62325cede6b7be786caf3a866aa4ca7f07aeaf1c9b5	child.read_stdout_within(mut bytes,5_000_000_000)?
+src/direct.blood:11:12	request_type	binary	-	host:compiler process and channel	a1730b5faf77bd170945605bac60a89176b16ef3d25662d0781ba8454637ceab	child.read_stdout_within(mut bytes,5_000_000_000)? == 0
+src/direct.blood:12:20	request_type	default	-	host:compiler process and channel	e8be3b5b9bbd9ffdfe14e79972d5bd3db8e1c7d2ba9b57385e1c57062f1b5e84	bytes.to_str() ?? return .None
+src/direct.blood:13:9	request_type	if	-	host:compiler process and channel	d0339c4c6e456c4dfa98dd60d280a539ed7dd58fb36aa991660c31ca051ba659	if line.ends_with("\n") { return .Some(line.trim().replace("arcade.","").replace(" ","")) }
+src/direct.blood:22:5	launch_driver	propagate	-	host:compiler process and channel	9397e498d25126b0d948a69a8d8067c83d1c8d863707914d09f727c6e1f50fd4	std.sys.write_text(std.path.join(dir,"main.blood"),query_state(.None,[],false))?
+src/direct.blood:22:74	launch_driver	table	-	host:compiler process and channel	4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945	[]
+src/direct.blood:25:5	launch_driver	propagate	-	host:compiler process and channel	334682d3bc365d566eb449d86f97374ebae30a00472d6d37babd796a9678ef89	std.sys.spawn_io(cmd,std.sys.SpawnOptions.piped())?
+src/direct.blood:33:17	direct_worker	propagate	-	host:compiler process and channel	b364a5ac1fe6e7866fb1daa152ead8206406d476aa398b672ef332e4912e6695	launch_driver(driver,dir)?
+src/direct.blood:35:37	direct_worker	table	-	host:compiler process and channel	4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945	[]
+src/direct.blood:36:17	direct_worker	propagate	-	host:compiler process and channel	79ef837413cde1d574bde9abf1df7c677618090a893f720fd51cea8b3dc49068	request_type(mut child,dir,opening)?
+src/direct.blood:36:17	direct_worker	default	-	host:compiler process and channel	4055ef08dc0e511ca2ffefe7d44dbdce856bca2d45a132939191499fc9f79fc8	request_type(mut child,dir,opening)? ?? return false
+src/direct.blood:38:17	direct_worker	default	-	host:compiler process and channel	161c85013edeb847b591999c4a662430bdb7c721326528e00f60f47fef615daa	confirmation_source(opening,first) ?? return false
+src/direct.blood:39:5	direct_worker	if	-	host:compiler process and channel	c642e353c42ca19d9e8fc66af5d399f4a1c0dc6d7ef774d9d1b90d9313afa81a	if (request_type(mut child,dir,check)? ?? return false) != first { return false }
+src/direct.blood:39:8	direct_worker	default	-	host:compiler process and channel	567c4e95dc2ca37263c80901ae94be29cf23350034c194fe23af9b1df76cdb9e	(request_type(mut child,dir,check)? ?? return false)
+src/direct.blood:39:8	direct_worker	binary	-	host:compiler process and channel	97a99956e719e083c404335b9a884b25219547d6c4e066104fb24900c78d9057	(request_type(mut child,dir,check)? ?? return false) != first
+src/direct.blood:39:9	direct_worker	propagate	-	host:compiler process and channel	6abc47884be4bd6ae3e2549c533a85967e48ea277fcdb2fff3d9da3cc2486aed	request_type(mut child,dir,check)?
+src/direct.blood:40:37	direct_worker	table	-	host:compiler process and channel	4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945	[]
+src/direct.blood:42:19	direct_worker	try	-	host:compiler process and channel	d75adb287479e7843f9f176115c873159d963f46f8225a4575e24ba5575632e7	try { jobs.recv()? } catch { std.sync.ChannelClosed {} => return true }
+src/direct.blood:42:25	direct_worker	propagate	-	host:compiler process and channel	91189477f4e1391dc0dd4f537072c6603347bb79aad226572b4e152926703452	jobs.recv()?
+src/direct.blood:45:13	direct_worker	assign	-	host:compiler process and channel	dceb628f1357fd3a952739b62a46a66a0721ec73bb3d132cd7b02b21c1c8e8ba	session.inputs = []
+src/direct.blood:45:30	direct_worker	table	-	host:compiler process and channel	4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945	[]
+src/direct.blood:46:13	direct_worker	assign	-	host:compiler process and channel	72639947d175238eb23bf4044d624bc735df647b1c1b5bb1fc8f3007b23759e5	session.checkpoint = initial.state.clone()
+src/direct.blood:47:13	direct_worker	assign	-	host:compiler process and channel	5ba718bad15693bd27bc35cdc641f6bc0f7cc9709191c40ae488af5bba78b715	next = .Some(initial.snap.clone())
+src/direct.blood:49:23	direct_worker	is	-	host:compiler process and channel	5453b6639782f1998c19305a57f5069e39dbe57f7a8502b6a05cd0879b6bbdfa	next is .Some(b)
+src/direct.blood:49:23	direct_worker	binary	-	host:compiler process and channel	5dd16008233887d441d30e8567f85fa15d35a85fa5a1fc2356c2235e3fedf380	next is .Some(b) && b.predict
+src/direct.blood:50:9	direct_worker	if	-	host:compiler process and channel	dbd860f3bcb6eecdacde2e349e1325be1cb437386979edb35af10dca665d20f4	if !results.try_send(move next).is_ok() { return true }
+src/direct.blood:50:12	direct_worker	unary	-	host:compiler process and channel	435154b5577d85a3a4ff2e52c339f7e69d91f764294c7742aa9661222a8b3257	!results.try_send(move next).is_ok()
+src/direct.blood:51:9	direct_worker	assign	-	host:compiler process and channel	0276c3469abc166d70a394794b9763d803682cc7124310396e71e31cc3222a8a	frames = []
+src/direct.blood:51:18	direct_worker	table	-	host:compiler process and channel	4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945	[]
+src/direct.blood:53:73	direct_worker	table	-	host:compiler process and channel	4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945	[]
+src/direct.blood:54:24	direct_worker	propagate	-	host:compiler process and channel	cb7b249abad22c62db6df16524e85673337c1af6dc3f9d730cc1989dc53798d4	request_type(mut child,dir,request)?
+src/direct.blood:54:24	direct_worker	default	-	host:compiler process and channel	2bc864fcb5a0095882828b772af9ff8bf00e4cd4ef9414e4a20e3db9a7914e51	request_type(mut child,dir,request)? ?? return false
+src/direct.blood:56:13	direct_worker	if	-	host:compiler process and channel	95e32eb52690336e7634f34d782bc2f3abebd4dd5c988bfb33d9a02975b6c168	if frames.len() != 6 { return false }
+src/direct.blood:56:16	direct_worker	binary	-	host:compiler process and channel	ef972ce950dd10d942888375ab5032b7bb463527821893e98abf2f22f63d1686	frames.len() != 6
+src/direct.blood:57:27	direct_worker	default	-	host:compiler process and channel	c30bb0ba8d29b6855322d0d9fba337280282ba2fe15dcee47056a7466fa49421	confirmation_source(request,line) ?? return false
+src/direct.blood:58:13	direct_worker	if	-	host:compiler process and channel	a86524276ac3e97f8d9a535d3f472415273da3f3db2e9068b7f96ee82126bf41	if (request_type(mut child,dir,confirm)? ?? return false) != line { return false }
+src/direct.blood:58:16	direct_worker	default	-	host:compiler process and channel	64e7b57ba1d0fa303d233a771492c1e4837b6a72e28327ab62ad636a644eebd5	(request_type(mut child,dir,confirm)? ?? return false)
+src/direct.blood:58:16	direct_worker	binary	-	host:compiler process and channel	d51b5c1c3e18773a6185aed2343ac9f37cd77b77f034d8dee47efddac8095f84	(request_type(mut child,dir,confirm)? ?? return false) != line
+src/direct.blood:58:17	direct_worker	propagate	-	host:compiler process and channel	fe90b42dc05a3f74d524455c31636a05f86253519f89c785e9853d208d79ec0d	request_type(mut child,dir,confirm)?
+src/film.blood:15:23	ReelData	table	-	host:wire encoding	4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945	[]
+src/film.blood:18:5	wire_nat	if	-	host:wire encoding	1383bc21e68ea066e4809def66d854c4acdebd998a703703b2e077e7d1d93faa	if n == 0 { return "Z" }
+src/film.blood:18:8	wire_nat	binary	-	host:wire encoding	a9c155a4ac31b873d959eb65a556b4a827bf5bd8f91f3c518c7e0cb4e29f2ab4	n == 0
+src/film.blood:19:15	wire_nat	if	-	host:wire encoding	b051400efa7ec13a34bc1e65d02de62819f5f782720e85d83dac9feda200e6f0	if n%2 == 0 { "Even" } else { "Odd" }
+src/film.blood:19:18	wire_nat	binary	-	host:wire encoding	de62be30a33deda21f38978ebed833b402f4d69034d37f1b2a780d369de8e664	n%2
+src/film.blood:19:18	wire_nat	binary	-	host:wire encoding	be781b88282530bdd73ac97f796c46c7752208af4af97c591d75831ebdc18c5f	n%2 == 0
+src/film.blood:20:5	wire_nat	format	-	host:wire encoding	6cb1569cd5fb5fcea3bb83f7df2f766dfebd9f65373f4f6a785f7dfc2751bfa3	"$tag<${wire_nat(n/2)}>"
+src/film.blood:20:6	wire_nat	hole	yes	host:wire encoding	5256b7274f2dc20d1bf035fde4ca99e46dc44fa805c4d287aa112765bd0e994c	$tag
+src/film.blood:20:13	wire_nat	call	yes	host:wire encoding	eb0f9b0133d4694db0a8c383df283e3d9878316ffafeafabca17bb5f717c456a	wire_nat(n/2)
+src/film.blood:20:13	wire_nat	hole	yes	host:wire encoding	eb0f9b0133d4694db0a8c383df283e3d9878316ffafeafabca17bb5f717c456a	wire_nat(n/2)
+src/film.blood:20:22	wire_nat	binary	yes	host:wire encoding	7bf009eaa3f23ec6f0a08892c53f06b21290bcc60185691d61dd580c376a8cd7	n/2
+src/inference.blood:8:27	Plan	table	-	host:unification and work queue	4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945	[]
+src/inference.blood:9:31	Plan	table	-	host:unification and work queue	4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945	[]
+src/inference.blood:14:24	Rules	table	-	host:unification and work queue	4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945	[]
+src/inference.blood:19:5	slot_for	for	-	host:unification and work queue	22334a203f1adb1cb1a8ae4158371e0dd5cabc7044f97eb5309d02d430688336	for i in 0..names.len() { if names[i] == name { return .Some(i) } }
+src/inference.blood:19:31	slot_for	if	-	host:unification and work queue	6be13bfd29479dd0aeaa724b8359ca9151f9cd23aa4835bac5986e394b94400e	if names[i] == name { return .Some(i) }
+src/inference.blood:19:34	slot_for	index	-	host:unification and work queue	4156fe3e6033612addf3a41f3d48f5fe27d6d5714f7e1a4ad730320bce71b230	names[i]
+src/inference.blood:19:34	slot_for	binary	-	host:unification and work queue	be9a0f04c5f98f353fd1675c3bd574890805c84111671d3a889afa6b7e12aa53	names[i] == name
+src/inference.blood:23:16	lower_pattern	index	-	host:unification and work queue	5e46abeea7ed7b101e9b957d0c8c678b5296fe176e1a89280e7ac4a87df93b32	g.nodes[id]
+src/inference.blood:24:5	lower_pattern	if	-	host:unification and work queue	3d837b0f5f17f199141a2b69c2a4cb62a21fa61b71d6c69ffe8cf3c87c9b79df	if term.args.len() == 0 && slot_for(names,term.name) is .Some(i) { return i }
+src/inference.blood:24:8	lower_pattern	binary	-	host:unification and work queue	6f7c13836975b79f0d14b5d22ddbac9b1aef82ef2775f3b23f04b934d2faa52d	term.args.len() == 0
+src/inference.blood:24:8	lower_pattern	binary	-	host:unification and work queue	eb340025ee299ae4bad6b3aa6ec29370ae4707d65465105bcb783636f3f7af2e	term.args.len() == 0 && slot_for(names,term.name) is .Some(i)
+src/inference.blood:24:32	lower_pattern	is	-	host:unification and work queue	fc0d5f03f5bb0447ea4c3c52b7d3f2ef36164ee9b0bbbca7e67b9f7e37fe01c5	slot_for(names,term.name) is .Some(i)
+src/inference.blood:25:26	lower_pattern	table	-	host:unification and work queue	4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945	[]
+src/inference.blood:26:5	lower_pattern	for	-	host:unification and work queue	34f7921e9bd85b2becc1138b8435383f51f9efeac450d5da4e28c1072fb6e65b	for a in term.args { args.push(lower_pattern(g,names,a,mut p)) }
+src/inference.blood:33:5	compile_rules	for	-	host:unification and work queue	12601ce883cf549b931d42c7ac86180148de9a7a2eab0be676c05d896af15ff8	for c in g.clauses { let p = Plan {} for _name in c.vars { p.nodes.push(Pattern { name:"" }) } let receiver =
+src/inference.blood:35:9	compile_rules	for	-	host:unification and work queue	2f2e0e7062a0e2ebe4403d1878ba04448da0661e163a0761852dc79c61ba38f0	for _name in c.vars { p.nodes.push(Pattern { name:"" }) }
+src/inference.blood:38:9	compile_rules	assign	-	host:unification and work queue	e0161172228b641799514a4cb8c29c80ae199e33204045446249a3d043cf4742	p.receiver = receiver
+src/inference.blood:39:9	compile_rules	assign	-	host:unification and work queue	81bb730881663690c3963361b17dcceb00b18dcf0271ad7714391c2dda22e7c2	p.head = head
+src/inference.blood:40:9	compile_rules	if	-	host:unification and work queue	2905af5f8cda33af210ca71ccde7a903af3925e4b27383ad2f3977c97d73382f	if p.nodes[receiver].name.is_empty() { return .None }
+src/inference.blood:40:12	compile_rules	index	-	host:unification and work queue	1bae75c678600d35bd96b95bff3da2d287d2ffcc0b3b3fc9f17533702ae715b8	p.nodes[receiver]
+src/inference.blood:41:9	compile_rules	for	-	host:unification and work queue	1a696a2ab1e23935255f58f5715fed052a5b4ae2b4cd6837e8be3ad733cbfecf	for b in c.bounds { let subject = slot_for(c.vars,b.subject) ?? return .None let goal = lower_pattern(g,c.vars
+src/inference.blood:42:27	compile_rules	default	-	host:unification and work queue	e7683c1abf9c56ee2bfdff147a0cf5435286372247a69597a26cec4932866b48	slot_for(c.vars,b.subject) ?? return .None
+src/inference.blood:46:19	compile_rules	format	-	host:unification and work queue	0a8934242234059b5d9550f26a7da99124c173f5900003ddead4e5a89bd7bafb	"${p.nodes[head].name}:${p.nodes[receiver].name}"
+src/inference.blood:46:22	compile_rules	index	yes	host:unification and work queue	277e934a7d7130af94d3fb745428734b11d11525dcf2efddfe578ac6d30e1f07	p.nodes[head]
+src/inference.blood:46:22	compile_rules	hole	yes	host:unification and work queue	2987593e74423f27df5e0cea78bf723b4a408808226c6c25d42a8ce711b1864f	p.nodes[head].name
+src/inference.blood:46:44	compile_rules	index	yes	host:unification and work queue	1bae75c678600d35bd96b95bff3da2d287d2ffcc0b3b3fc9f17533702ae715b8	p.nodes[receiver]
+src/inference.blood:46:44	compile_rules	hole	yes	host:unification and work queue	7c314c43c648558ae9e239ef35b35afdf91fa1a822fc21c2f283d959b7b7c1a6	p.nodes[receiver].name
+src/inference.blood:47:29	compile_rules	call	-	host:unification and work queue	73f605c85f50117b174885014782c261fb23f1120430cd9a11cf74ca43ea7c8a	rules.index.get_cloned(key)
+src/inference.blood:47:29	compile_rules	default	-	host:unification and work queue	7a2783952e9d9b66541a659bf3f70c7c4ece874f6d01be17b950c1a6f90c466f	rules.index.get_cloned(key) ?? []
+src/inference.blood:47:60	compile_rules	table	-	host:unification and work queue	4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945	[]
+src/inference.blood:58:27	ArenaTypes	table	-	host:unification and work queue	4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945	[]
+src/inference.blood:59:23	ArenaTypes	table	-	host:unification and work queue	4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945	[]
+src/inference.blood:60:23	ArenaTypes	table	-	host:unification and work queue	4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945	[]
+src/inference.blood:61:29	ArenaTypes	table	-	host:unification and work queue	4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945	[]
+src/inference.blood:65:5	install_nodes	for	-	host:unification and work queue	8de345ccd8f12da82c272069dc09005fbc7c4a6be6af5bb704f84224cd2bdf3d	for node in nodes { a.links.push(a.nodes.len()) a.bases.push(base) a.nodes.push(node.clone()) }
+src/inference.blood:74:5	root_slot	while	-	host:unification and work queue	f0d57596ecc85d1ebd7842b5fe745ccbd6449d3e94f57068ff31cbda5bbc0f67	while a.links[id] != id { id = a.links[id] }
+src/inference.blood:74:11	root_slot	index	-	host:unification and work queue	7b9a5f68260ad65ddca058913cf82ebb5d381e7bdeb3b4f2b03584dac4ae13a0	a.links[id]
+src/inference.blood:74:11	root_slot	binary	-	host:unification and work queue	c99dec31846e3aa768e0798d8b167355678e917b3055bd3a79d5e5febb9265d8	a.links[id] != id
+src/inference.blood:74:31	root_slot	assign	-	host:unification and work queue	5df081ba497bf5547cc975d00d2110423142f2e34cbfb53c7e8fd0e5e7a29057	id = a.links[id]
+src/inference.blood:74:36	root_slot	index	-	host:unification and work queue	7b9a5f68260ad65ddca058913cf82ebb5d381e7bdeb3b4f2b03584dac4ae13a0	a.links[id]
+src/inference.blood:79:5	contains_slot	if	-	host:unification and work queue	9e5b2e6a4779c64bb5d13aab7924e885aabda89c349cd7a324e26e658cea98ae	if x == target || depth > 128 { return true }
+src/inference.blood:79:8	contains_slot	binary	-	host:unification and work queue	1e0c72ce712ed3dfa5bb04328778051bdfd75738befee7aca81393317d560cb9	x == target
+src/inference.blood:79:8	contains_slot	binary	-	host:unification and work queue	394a7f0ac6856bf514015b6e5fe51321ad41f43b72a1cabd6f51bb5cf4db6dd6	x == target || depth > 128
+src/inference.blood:79:23	contains_slot	binary	-	host:unification and work queue	c55b2e658a4170cdb5067a874483418a4550e0a51bdefc4ec1874760e2777fde	depth > 128
+src/inference.blood:80:5	contains_slot	for	-	host:unification and work queue	935abdf758143e46f0ea7f673e5d1335b5d3d66e082046f92afb3892662a6ca9	for child in a.nodes[x].args { if contains_slot(a,a.bases[x]+child,target,depth+1) { return true } }
+src/inference.blood:80:18	contains_slot	index	-	host:unification and work queue	9e690224ba1337f7f4770c58bd4cdad880fec97e7f79edf52da1a1cdd67db2db	a.nodes[x]
+src/inference.blood:81:9	contains_slot	if	-	host:unification and work queue	9cd1e175ee642e5671ea672039d14822edcc2bcc7b70297bf5d7d7498462ad71	if contains_slot(a,a.bases[x]+child,target,depth+1) { return true }
+src/inference.blood:81:28	contains_slot	index	-	host:unification and work queue	881336a103c4a278aeb3eb667f83b6b9ce869699e8fca94645c2559b16634431	a.bases[x]
+src/inference.blood:81:28	contains_slot	binary	-	host:unification and work queue	22d06141cb3d71a0d80d77086ea2587cda56dd1be9a6664ac3fb68a0a3465d70	a.bases[x]+child
+src/inference.blood:81:52	contains_slot	binary	-	host:unification and work queue	9a7e52eff51130a05e3fb5e66e392302a5b791aaa3cae74ca67ab165ae05420e	depth+1
+src/inference.blood:86:5	unify	if	-	host:unification and work queue	2b7abcf344d87b234dba83420e8df830e10f04ea180f116184aef863139b6434	if depth > 128 { return false }
+src/inference.blood:86:8	unify	binary	-	host:unification and work queue	c55b2e658a4170cdb5067a874483418a4550e0a51bdefc4ec1874760e2777fde	depth > 128
+src/inference.blood:89:5	unify	if	-	host:unification and work queue	12757d0f58aec1ae87a6d1c73d10d204a4584c792baeab9d80b9f4641cd4c4d3	if x == y { return true }
+src/inference.blood:89:8	unify	binary	-	host:unification and work queue	73b8dfdcb2a3f4a8bd4b51b2515655f312edd40c5cabd8ef4a30bad93d84f640	x == y
+src/inference.blood:90:5	unify	if	-	host:unification and work queue	d3f6fdfad15ff2c0950d2ae576a64b810fcd521791fb3f74159c5025e34f8018	if a.nodes[x].name.is_empty() { if contains_slot(a,y,x,0) { return false } a.links[x] = y return true }
+src/inference.blood:90:8	unify	index	-	host:unification and work queue	9e690224ba1337f7f4770c58bd4cdad880fec97e7f79edf52da1a1cdd67db2db	a.nodes[x]
+src/inference.blood:91:9	unify	if	-	host:unification and work queue	7781b776dd7c04bb93d8bf9e89f1eb6cb220be2a198550c84a6f06d8ca4e2c12	if contains_slot(a,y,x,0) { return false }
+src/inference.blood:92:9	unify	index	-	host:unification and work queue	97bbade644b73b84c78483ee58e8ecca5e2e6456bc6e7a44ffa42cff87465d5e	a.links[x]
+src/inference.blood:92:9	unify	assign	-	host:unification and work queue	bf4444a3a1db57a5908081e05688361880a050c0633eeb0718e2fd4e1bdbdec6	a.links[x] = y
+src/inference.blood:95:5	unify	if	-	host:unification and work queue	1cf07305521e8799d34635d3af7f6ceaffb02679d8cd1f6b834e639dcb2a45a3	if a.nodes[y].name.is_empty() { if contains_slot(a,x,y,0) { return false } a.links[y] = x return true }
+src/inference.blood:95:8	unify	index	-	host:unification and work queue	d550edc6e216c9708a1a736930fc4cd0966e1a18a03b273021d1aa125aa37764	a.nodes[y]
+src/inference.blood:96:9	unify	if	-	host:unification and work queue	4196630a2807b50fa94d90c2a8e0229c2ad76daf30c587d7be173c78dd339fa3	if contains_slot(a,x,y,0) { return false }
+src/inference.blood:97:9	unify	index	-	host:unification and work queue	a47df1397c5c4fe0fbbf3afe7cbd9b9326d9731b3b2ef2f029c1b1e8cf8639bc	a.links[y]
+src/inference.blood:97:9	unify	assign	-	host:unification and work queue	533214ee9b4676d152b677629bc8b1fb1cbfdc982e1672063203cb7864706b98	a.links[y] = x
+src/inference.blood:100:13	unify	index	-	host:unification and work queue	9e690224ba1337f7f4770c58bd4cdad880fec97e7f79edf52da1a1cdd67db2db	a.nodes[x]
+src/inference.blood:101:5	unify	if	-	host:unification and work queue	f5266f58388e27fabe94e5426707e99f2afcc0375cc80fc78051c650d250785c	if a.nodes[x].name != a.nodes[y].name || n != a.nodes[y].args.len() { return false }
+src/inference.blood:101:8	unify	index	-	host:unification and work queue	9e690224ba1337f7f4770c58bd4cdad880fec97e7f79edf52da1a1cdd67db2db	a.nodes[x]
+src/inference.blood:101:8	unify	binary	-	host:unification and work queue	3e7083a590ceb7cf4d15a2abdcbf561b873e955dce97e072b9df65e77c8a6a4d	a.nodes[x].name != a.nodes[y].name
+src/inference.blood:101:8	unify	binary	-	host:unification and work queue	d96ea740ca2c793807d7b3aa10a52192a1b28b12fcb272861e13b485b8b6d7ef	a.nodes[x].name != a.nodes[y].name || n != a.nodes[y].args.len()
+src/inference.blood:101:27	unify	index	-	host:unification and work queue	d550edc6e216c9708a1a736930fc4cd0966e1a18a03b273021d1aa125aa37764	a.nodes[y]
+src/inference.blood:101:46	unify	binary	-	host:unification and work queue	eae51a3256b5abb0456319f02f569cc1e706527a65143d79324be15de74a876c	n != a.nodes[y].args.len()
+src/inference.blood:101:51	unify	index	-	host:unification and work queue	d550edc6e216c9708a1a736930fc4cd0966e1a18a03b273021d1aa125aa37764	a.nodes[y]
+src/inference.blood:102:5	unify	for	-	host:unification and work queue	6484d3bc983210e0f83ee1818dd0ee4aaf6319a4ce74ccd76b32ee3446ec4086	for i in 0..n { let l = a.bases[x]+a.nodes[x].args[i] let r = a.bases[y]+a.nodes[y].args[i] if !unify(mut a,l,
+src/inference.blood:103:17	unify	index	-	host:unification and work queue	881336a103c4a278aeb3eb667f83b6b9ce869699e8fca94645c2559b16634431	a.bases[x]
+src/inference.blood:103:17	unify	binary	-	host:unification and work queue	4af05571861b2f7e1ee781743cd10560f2d11c2b53c840ab07c80661ef66913b	a.bases[x]+a.nodes[x].args[i]
+src/inference.blood:103:28	unify	index	-	host:unification and work queue	9e690224ba1337f7f4770c58bd4cdad880fec97e7f79edf52da1a1cdd67db2db	a.nodes[x]
+src/inference.blood:103:28	unify	index	-	host:unification and work queue	9a53871f2b0e3a3fa3de28c9e90ff72ca7bec8b2787c7ab974efea04f71a55f5	a.nodes[x].args[i]
+src/inference.blood:104:17	unify	index	-	host:unification and work queue	2404c7aba320c6d5333c19b9f7f2b92267f8640d22be0a23acfead340162d15a	a.bases[y]
+src/inference.blood:104:17	unify	binary	-	host:unification and work queue	28629f6a7e933ff96dd61f3d4df3eb4577760152eeb8a8e3279b6395b30810f8	a.bases[y]+a.nodes[y].args[i]
+src/inference.blood:104:28	unify	index	-	host:unification and work queue	d550edc6e216c9708a1a736930fc4cd0966e1a18a03b273021d1aa125aa37764	a.nodes[y]
+src/inference.blood:104:28	unify	index	-	host:unification and work queue	b496f3845d663efd24b3588b0ea5789749f5fb9e1fe43741019bcc1c265d99fa	a.nodes[y].args[i]
+src/inference.blood:105:9	unify	if	-	host:unification and work queue	dc7bf486410a8acea8a39ce330da88987fbae44f3d19d282860c90e46d319b23	if !unify(mut a,l,r,depth+1) { return false }
+src/inference.blood:105:12	unify	unary	-	host:unification and work queue	fe9cb944bd996fc66fd35fb743a3fec74426243c4c2c617b632e9b799fe81f92	!unify(mut a,l,r,depth+1)
+src/inference.blood:105:29	unify	binary	-	host:unification and work queue	9a7e52eff51130a05e3fb5e66e392302a5b791aaa3cae74ca67ab165ae05420e	depth+1
+src/inference.blood:114:15	fits	index	-	host:unification and work queue	50d0a980733dfb1defe9e42fa9a14991c3a8ca1db4c0c69437b0969eca5086ac	p.nodes[slot]
+src/inference.blood:115:5	fits	if	-	host:unification and work queue	07abb09f4c4ba3f576e5dc47b1dc6d2e4faab3ea6b1db5c0c97f3dc759283c19	if pat.name.is_empty() || a.nodes[x].name.is_empty() { return true }
+src/inference.blood:115:8	fits	binary	-	host:unification and work queue	982c6960e67cb77e0c4a3ce718a28e6cd1e386d4b296b312071e262538b2d1c9	pat.name.is_empty() || a.nodes[x].name.is_empty()
+src/inference.blood:115:31	fits	index	-	host:unification and work queue	9e690224ba1337f7f4770c58bd4cdad880fec97e7f79edf52da1a1cdd67db2db	a.nodes[x]
+src/inference.blood:116:5	fits	if	-	host:unification and work queue	970e19cb59cc0a52fe5d844c35a25032b381cddda962714919e6994b39358395	if pat.name != a.nodes[x].name || pat.args.len() != a.nodes[x].args.len() { return false }
+src/inference.blood:116:8	fits	binary	-	host:unification and work queue	94be30645e3f8706cea04fb7839fec43a004e8c4e5d84167b0f85fd065d3e2d5	pat.name != a.nodes[x].name
+src/inference.blood:116:8	fits	binary	-	host:unification and work queue	79b9d58d5d36b524039af36f66a676cb9bb5748f83e1f9c2ba76e084f6535df2	pat.name != a.nodes[x].name || pat.args.len() != a.nodes[x].args.len()
+src/inference.blood:116:20	fits	index	-	host:unification and work queue	9e690224ba1337f7f4770c58bd4cdad880fec97e7f79edf52da1a1cdd67db2db	a.nodes[x]
+src/inference.blood:116:39	fits	binary	-	host:unification and work queue	65e6ff7a90bf58059775df89ee813128a1ab6ea4b15601ecbc4a9afa2df6d407	pat.args.len() != a.nodes[x].args.len()
+src/inference.blood:116:57	fits	index	-	host:unification and work queue	9e690224ba1337f7f4770c58bd4cdad880fec97e7f79edf52da1a1cdd67db2db	a.nodes[x]
+src/inference.blood:117:5	fits	for	-	host:unification and work queue	359f15236e35061cd190adb2c22e085456bd98991535279920ed8d5d341a641f	for i in 0..pat.args.len() { if !fits(a,a.bases[x]+a.nodes[x].args[i],p,pat.args[i]) { return false } }
+src/inference.blood:118:9	fits	if	-	host:unification and work queue	d136e88dabd58ab80cbc3ebad1faed10374cd208251399dd7fb59b440a2f0fcd	if !fits(a,a.bases[x]+a.nodes[x].args[i],p,pat.args[i]) { return false }
+src/inference.blood:118:12	fits	unary	-	host:unification and work queue	738a312df6c13a571be7fccc1fe5915f2b7d4530777dc4e1df00495170c65547	!fits(a,a.bases[x]+a.nodes[x].args[i],p,pat.args[i])
+src/inference.blood:118:20	fits	index	-	host:unification and work queue	881336a103c4a278aeb3eb667f83b6b9ce869699e8fca94645c2559b16634431	a.bases[x]
+src/inference.blood:118:20	fits	binary	-	host:unification and work queue	4af05571861b2f7e1ee781743cd10560f2d11c2b53c840ab07c80661ef66913b	a.bases[x]+a.nodes[x].args[i]
+src/inference.blood:118:31	fits	index	-	host:unification and work queue	9e690224ba1337f7f4770c58bd4cdad880fec97e7f79edf52da1a1cdd67db2db	a.nodes[x]
+src/inference.blood:118:31	fits	index	-	host:unification and work queue	9a53871f2b0e3a3fa3de28c9e90ff72ca7bec8b2787c7ab974efea04f71a55f5	a.nodes[x].args[i]
+src/inference.blood:118:52	fits	index	-	host:unification and work queue	c116ccde313e3c3ee3274deea2b90203941c2282f1419772af1dfc5481e5901f	pat.args[i]
+src/inference.blood:124:5	solve	while	-	host:unification and work queue	b5969b20d7c9b5e426769fc6dd26787e609155dce3b424d800e09f1571308989	while start < a.work.len() { let end = a.work.len() let progress = false for i in start..end { let job = a.wor
+src/inference.blood:124:11	solve	binary	-	host:unification and work queue	b4d286cfcfc77e2e970dd91bafd340b8304bf23720b72aa9ec6177fb6c9abff4	start < a.work.len()
+src/inference.blood:127:9	solve	for	-	host:unification and work queue	5adeaba74b4595bbe9db598905f6627d21f9ff2a4c317b3c553b574dd4449b90	for i in start..end { let job = a.work[i] let x = root_slot(a,job.receiver) let name = a.nodes[x].name.clone()
+src/inference.blood:128:23	solve	index	-	host:unification and work queue	20384b5a54d7fb86468cbb31420fbf60561090ed7ae5540a05621e5a4a215f98	a.work[i]
+src/inference.blood:130:24	solve	index	-	host:unification and work queue	9e690224ba1337f7f4770c58bd4cdad880fec97e7f79edf52da1a1cdd67db2db	a.nodes[x]
+src/inference.blood:131:13	solve	if	-	host:unification and work queue	d8448de5fa3922dcb93fe43486540daff56b776c96d7400d76b7434fa733d657	if name.is_empty() { a.work.push(job); continue }
+src/inference.blood:132:23	solve	format	-	host:unification and work queue	75f8d726c53d6197a72afc62c6b1270b6bb5c8a1ee1fb2d04388be3bcd65e64d	"${a.nodes[job.head].name}:$name"
+src/inference.blood:132:26	solve	index	yes	host:unification and work queue	13a6d3a95ee12f983c4ea454063daf77691dc9e778b873f17a5f5f5a7d7e1c81	a.nodes[job.head]
+src/inference.blood:132:26	solve	hole	yes	host:unification and work queue	9c022e4f15049813bbd85a39c198d13ea9021e2ceb830fea2872183b61d56355	a.nodes[job.head].name
+src/inference.blood:132:50	solve	hole	yes	host:unification and work queue	38a30440f20648d7a5d36eb06f72903fc4aa7f528a18d814d494ea67a38d2e54	$name
+src/inference.blood:133:23	solve	call	-	host:unification and work queue	73f605c85f50117b174885014782c261fb23f1120430cd9a11cf74ca43ea7c8a	rules.index.get_cloned(key)
+src/inference.blood:133:23	solve	default	-	host:unification and work queue	8f836882d49e742ba115e01f8d1f6fc7e146ce80a4d87b46e06e2e4132daa070	rules.index.get_cloned(key) ?? return false
+src/inference.blood:136:13	solve	for	-	host:unification and work queue	937426fb7074cfa589e5584b20ec6560650e7a7fc1520583f1049090678e7de0	for id in ids { if fits(a,x,rules.plans[id],rules.plans[id].receiver) { count += 1 found = id } }
+src/inference.blood:137:17	solve	if	-	host:unification and work queue	8cfd619f5e8ea6973b971c1c716ee35df19798f0aec91abf00d82f03bb99db31	if fits(a,x,rules.plans[id],rules.plans[id].receiver) { count += 1 found = id }
+src/inference.blood:137:29	solve	index	-	host:unification and work queue	c51125f7abf2afeec4d6f55036b5a3c8004fb04452b1a7c8228c5fd19e8d86c2	rules.plans[id]
+src/inference.blood:137:45	solve	index	-	host:unification and work queue	c51125f7abf2afeec4d6f55036b5a3c8004fb04452b1a7c8228c5fd19e8d86c2	rules.plans[id]
+src/inference.blood:138:21	solve	binary	-	host:unification and work queue	10d2395ef5006eebd300704f5d7cce79eab0c5451565473688f4d3b6f8515216	count += 1
+src/inference.blood:138:21	solve	assign	-	host:unification and work queue	10d2395ef5006eebd300704f5d7cce79eab0c5451565473688f4d3b6f8515216	count += 1
+src/inference.blood:139:21	solve	assign	-	host:unification and work queue	78a1d5912d8d05f6123520e10a2c7a0e36d2a44fe69d2cf7cce2087032aff618	found = id
+src/inference.blood:142:13	solve	if	-	host:unification and work queue	82647548ce5bb02cd7c0aba2420ea0f43c7b65eaab27bc6f900f713afa517dd9	if count == 0 { return false }
+src/inference.blood:142:16	solve	binary	-	host:unification and work queue	11a81c2bcc25eaca87cd40187c26bc06ec1c098f7eb7f8f8ca7a29460117a53c	count == 0
+src/inference.blood:143:13	solve	if	-	host:unification and work queue	d22e1326f0cc40a11e6bf52610b84f84d2c2c36c405193f4482791d43875c321	if count > 1 { a.work.push(job); continue }
+src/inference.blood:143:16	solve	binary	-	host:unification and work queue	c2d278d7fb9747a44f65da60f81543a1790f0eb5dee9e5fbd2e4215601a58d0f	count > 1
+src/inference.blood:144:21	solve	index	-	host:unification and work queue	c1999ff29c5f6c2f53dd15c019b4e0aa9cf89c1c85c0a242b823a019ebd8c299	rules.plans[found]
+src/inference.blood:147:13	solve	if	-	host:unification and work queue	4341406aa43b7d31a0aed81574f33631d198dcfa9d5387e4be5415269499e29e	if !unify(mut a,x,base+p.receiver,0) || !unify(mut a,h,base+p.head,0) { return false }
+src/inference.blood:147:16	solve	unary	-	host:unification and work queue	39ea8a012a05ce51207906a20534dace08d55c09f036fdbb75d84dbeedccb71f	!unify(mut a,x,base+p.receiver,0)
+src/inference.blood:147:16	solve	binary	-	host:unification and work queue	2f238b77525086ef28b59d2e125dae6b94caadfdcb2192b342ef159a036b0a82	!unify(mut a,x,base+p.receiver,0) || !unify(mut a,h,base+p.head,0)
+src/inference.blood:147:31	solve	binary	-	host:unification and work queue	6b2ccfd7e8fa798e3d57b7d276b3d88d9276ebd6a6319a217be4470687544697	base+p.receiver
+src/inference.blood:147:53	solve	unary	-	host:unification and work queue	83c3ce4c8b06632cdc7f444ed3ae6b258c2471ad45e6679f9bb93d37b205ddd3	!unify(mut a,h,base+p.head,0)
+src/inference.blood:147:68	solve	binary	-	host:unification and work queue	d3409058e979276c69591f6163ea0b2f5c63cc553d0557d369257dc64a4627ff	base+p.head
+src/inference.blood:148:13	solve	for	-	host:unification and work queue	24c84b676ff9c31c47d9882e327794f5b1d3155c4de808b388e2504a59ff2ad2	for b in p.bounds { a.work.push(Obligation { receiver:base+b.receiver,head:base+b.head }) }
+src/inference.blood:149:51	solve	binary	-	host:unification and work queue	fe1a9946796370806b6dd7657bc99277c184ce672fa7e31cdf1329fb212b2793	base+b.receiver
+src/inference.blood:149:72	solve	binary	-	host:unification and work queue	e4d59ddbbd3a67891dbf6667cc0d170853778db6533f7fb56ffa990a1c1bf036	base+b.head
+src/inference.blood:151:13	solve	assign	-	host:unification and work queue	a6cb1dc3b91b75da2e8d358240a2a129f7352bc05db4d3b344ee0043af5484d4	progress = true
+src/inference.blood:152:13	solve	if	-	host:unification and work queue	09440017683ea46e6a4262ca4e4e7078a480d10ba1c966cdaff217d873a1cff3	if a.nodes.len() > 100_000 || a.work.len() > 100_000 { return false }
+src/inference.blood:152:16	solve	binary	-	host:unification and work queue	c36421a7fb1e73d7072d8b5ce342f23c3356e8a5359e33e7f629de39b4f6d6a7	a.nodes.len() > 100_000
+src/inference.blood:152:16	solve	binary	-	host:unification and work queue	b8da8a96b8ef67d1b69393896a06222f613c7f3e2387a166cd6d29fa8b123db4	a.nodes.len() > 100_000 || a.work.len() > 100_000
+src/inference.blood:152:43	solve	binary	-	host:unification and work queue	64750aaf7d4ed96d3e160d874fba494c22e472b64a8895a4c653a3ab80ee2db2	a.work.len() > 100_000
+src/inference.blood:154:9	solve	if	-	host:unification and work queue	2e487928cbe96de331f73c0085455450e62e4b8d15ec6671633cde902bc08179	if !progress { return false }
+src/inference.blood:154:12	solve	unary	-	host:unification and work queue	ea152e753cb8ec5bd21ec5eecdac7151f526e0c92e8f7d5fc26809690ecf8b1b	!progress
+src/inference.blood:155:9	solve	assign	-	host:unification and work queue	29e562b6fc56d9940fe63dd428b98958b4d34ffde2e6ed3cdd71c34682c8daf9	start = end
+src/inference.blood:160:5	write_type	if	-	host:serialize or load type terms	f0cee0061d344463a885628a896d080bee958419384255c36919fa21cefc528f	if depth > 128 || text.len > 65536 { return false }
+src/inference.blood:160:8	write_type	binary	-	host:serialize or load type terms	c55b2e658a4170cdb5067a874483418a4550e0a51bdefc4ec1874760e2777fde	depth > 128
+src/inference.blood:160:8	write_type	binary	-	host:serialize or load type terms	076c6f0cee32cfc91098572d4029b86b462052e2b86d82142fa09e0c709abef5	depth > 128 || text.len > 65536
+src/inference.blood:160:23	write_type	binary	-	host:serialize or load type terms	1ca1181c8790465f2c38e39527663aa2aa5a6a98727413993339f5de903feb02	text.len > 65536
+src/inference.blood:162:16	write_type	index	-	host:serialize or load type terms	c51410827c63ecbb6de3e13e501e81b2073d6fb5aa47a67146ec50f81930b81f	a.nodes[id]
+src/inference.blood:163:5	write_type	if	-	host:serialize or load type terms	6cb5f9bc0d1cc080bce28206e53a815b8f3c79bd812b5cbe977727abbd727a5a	if node.name.is_empty() { return false }
+src/inference.blood:165:5	write_type	if	-	host:serialize or load type terms	0c1924716be6de4185ed0eb16fc9e2f618f182b629bb4cacbb5d34eca734532f	if node.args.len() > 0 { text.push("<") for i in 0..node.args.len() { if i > 0 { text.push(",") } if !write_ty
+src/inference.blood:165:8	write_type	binary	-	host:serialize or load type terms	5370eef404a327cd9d310637e3837c0d2a197dba4256d65c94ac8ee31ad3b666	node.args.len() > 0
+src/inference.blood:167:9	write_type	for	-	host:serialize or load type terms	163bbbd98666d6179d32f32b9b59dd03376418ccbbd98127fbb266be05284c19	for i in 0..node.args.len() { if i > 0 { text.push(",") } if !write_type(a,a.bases[id]+node.args[i],mut text,d
+src/inference.blood:168:13	write_type	if	-	host:serialize or load type terms	fbda903730003cf5898633c066c3df2b9599a6d145e9d0a324718b5d4dd16e5b	if i > 0 { text.push(",") }
+src/inference.blood:168:16	write_type	binary	-	host:serialize or load type terms	a791d2f67ca9c95f76f9fc4658bb4d896e21e7c9fc0eaaf6ef7ac79e1517345d	i > 0
+src/inference.blood:169:13	write_type	if	-	host:serialize or load type terms	64e406770a263795d3ecd870632207de9a570524715ef45b28df3ef72b383543	if !write_type(a,a.bases[id]+node.args[i],mut text,depth+1) { return false }
+src/inference.blood:169:16	write_type	unary	-	host:serialize or load type terms	7534265fccf6c8c17dac98be7881a9fdd2b0c5acb97371ac606be03c7e2328c9	!write_type(a,a.bases[id]+node.args[i],mut text,depth+1)
+src/inference.blood:169:30	write_type	index	-	host:serialize or load type terms	78bd10ec33a73a370c6bab1c560b40eee93b8d91878a747b34248663471a59ca	a.bases[id]
+src/inference.blood:169:30	write_type	binary	-	host:serialize or load type terms	4510ca58febf21db58b13e7bac129722712b30ae72727feb257c7d259994bb49	a.bases[id]+node.args[i]
+src/inference.blood:169:42	write_type	index	-	host:serialize or load type terms	8cc9ecc27b8b825f3a32a96ed0d7d5be552d58b91647a3e56396f3f9cffcda81	node.args[i]
+src/inference.blood:169:64	write_type	binary	-	host:serialize or load type terms	9a7e52eff51130a05e3fb5e66e392302a5b791aaa3cae74ca67ab165ae05420e	depth+1
+src/inference.blood:177:5	evaluate_type	if	-	host:unification and work queue	e2390629b30a23bf9d67fb497ab23cef411d31992b04f1619bc10df48d3018ca	if !parse_clauses(mut g,"impl Evaluate<V,O> for $input {}\n") || g.clauses.len() != 1 { return .None }
+src/inference.blood:177:8	evaluate_type	unary	-	host:unification and work queue	4152e517f88bf296e5f4c34f25349872028bfc89c00f20aba8a6cb8164241952	!parse_clauses(mut g,"impl Evaluate<V,O> for $input {}\n")
+src/inference.blood:177:8	evaluate_type	binary	-	host:unification and work queue	518042deb563b2a7e2ad6a413d36b52d081bdcb275a0cb82f4922cc2d8dbbb4e	!parse_clauses(mut g,"impl Evaluate<V,O> for $input {}\n") || g.clauses.len() != 1
+src/inference.blood:177:29	evaluate_type	format	-	host:unification and work queue	8aae655f6baa512512c5740a316ab5734fd86bd28ae6c382e635fbf90cb410ec	"impl Evaluate<V,O> for $input {}\n"
+src/inference.blood:177:53	evaluate_type	hole	yes	host:unification and work queue	e2b7d9a45903a259c77c72d8b2ce34ec5960cb0bd717c5471b2dd41534aa219c	$input
+src/inference.blood:177:70	evaluate_type	binary	-	host:unification and work queue	8960bbd69887397a742a07e06e22f301fe98954cf5ed1f7602c4ac4ab44cf9a0	g.clauses.len() != 1
+src/inference.blood:178:17	evaluate_type	index	-	host:unification and work queue	57cac78049d1f4907a23f5d9e9f7090999adce646ffd234727a1c33a922c92a4	g.clauses[0]
+src/inference.blood:179:18	evaluate_type	index	-	host:unification and work queue	d4e4c1e115be739e65f3e04982834f8ec9406ae221e6284d04bbb7ff7b1dde12	g.nodes[query.head]
+src/inference.blood:179:18	evaluate_type	index	-	host:unification and work queue	0d1942d0a9e7967c32ba1229c74922d48f7947b29db2bf19fc402484b7784d9b	g.nodes[query.head].args[1]
+src/inference.blood:180:5	evaluate_type	for	-	host:unification and work queue	f3c3aa43477718462dcddef30fa2b904633fd59e47e7ec7e061a2699d1dd0358	for slot in g.nodes[query.head].args { g.nodes[slot].name = "" }
+src/inference.blood:180:17	evaluate_type	index	-	host:unification and work queue	d4e4c1e115be739e65f3e04982834f8ec9406ae221e6284d04bbb7ff7b1dde12	g.nodes[query.head]
+src/inference.blood:180:44	evaluate_type	index	-	host:unification and work queue	588c63860ae70a799988f98f184f404fcb0917e71d1bcd563ced59366a8dd92d	g.nodes[slot]
+src/inference.blood:180:44	evaluate_type	assign	-	host:unification and work queue	6f33f14be11a963a123806d3a5255b2e3a4a36782ff7830e3a54ac29beda5f3f	g.nodes[slot].name = ""
+src/inference.blood:184:5	evaluate_type	if	-	host:unification and work queue	a499ce95ef68396c1e48b5f0fd904510bcf9411bc70bd80b4f7ed49486a06ec9	if !solve(rules,mut a) { return .None }
+src/inference.blood:184:8	evaluate_type	unary	-	host:unification and work queue	26a4691ee476506383af5b95ffdb032843f3d91ece3fa4b860fab67d4cb196e9	!solve(rules,mut a)
+src/inference.blood:185:5	evaluate_type	for	-	host:unification and work queue	1b79b1f4605cdea87c46a401842c0cf64c68955153b0fb2b60286e2dfc7a0fbd	for i in 0..a.nodes.len() { if a.nodes[i].name.is_empty() && a.links[i] == i { return .None } }
+src/inference.blood:186:9	evaluate_type	if	-	host:unification and work queue	0245280e4becec9414bfe2f3db5ef1dbd2b0c68a6f034c92aafcecabd4188679	if a.nodes[i].name.is_empty() && a.links[i] == i { return .None }
+src/inference.blood:186:12	evaluate_type	index	-	host:unification and work queue	2dafda53bed093e690a3bb9c17d468bf0a913e7be2dad5e92cada64f32983ef1	a.nodes[i]
+src/inference.blood:186:12	evaluate_type	binary	-	host:unification and work queue	3c0d28f8c5e28e75958280e7971cd9959293c110616dbdd194fdc9da8819c0eb	a.nodes[i].name.is_empty() && a.links[i] == i
+src/inference.blood:186:42	evaluate_type	index	-	host:unification and work queue	e649c5862158b5a6176ea3a939e3a82e27368ec16098c5c60a2a46303be7990c	a.links[i]
+src/inference.blood:186:42	evaluate_type	binary	-	host:unification and work queue	9517a408324540c35bee8b442eac6bacb1875573d28328e199e9f4af54054214	a.links[i] == i
+src/inference.blood:189:5	evaluate_type	if	-	host:unification and work queue	3166c8b2e2a652b7caa8af826430ab647d62e1b787e13900a34ec4aedbd8ef5f	if !write_type(a,output,mut text,0) { return .None }
+src/inference.blood:189:8	evaluate_type	unary	-	host:unification and work queue	f95165ef41b23e1dfc8da8b6e867cb380ba837d94fc92e9c122e1a53f8b05d23	!write_type(a,output,mut text,0)
+src/inference.blood:195:5	load_rules	for	-	host:serialize or load type terms	ad126cdbdd2a45e85040efd625e573bbcb69b66cf3a6c8e7d130d9efd022cbff	for file in rule_files() { let source = std.sys.Fs.read_text(std.path.join(dir,file)) ?? return .None if !pars
+src/inference.blood:196:22	load_rules	default	-	host:serialize or load type terms	422d778871f11c37b045b7bb4fdb999f03032698ea7ac6e40017eccff0d14357	std.sys.Fs.read_text(std.path.join(dir,file)) ?? return .None
+src/inference.blood:197:9	load_rules	if	-	host:serialize or load type terms	5a2d016397b7be68b7d166a7b5d327a82cf8ac6ea85866ba2c3be8127f721028	if !parse_clauses(mut grammar,source) { return .None }
+src/inference.blood:197:12	load_rules	unary	-	host:serialize or load type terms	ba690b7bf8e681e67d0d6fb13d2987e5a324814def0ce11eadd10d07aff56d37	!parse_clauses(mut grammar,source)
+src/pixels.blood:87:5	decode_cell	let-else	-	host:decode raster syntax	3f0411c7dad433259abe54de7017a2e243fd42ed197190111963145092bea37b	let .Some(col) = number(pair[0]) else { return .None } let (width,_height,_last) = dimensions(ArenaGrid {}) if
+src/pixels.blood:87:29	decode_cell	index	-	host:decode raster syntax	8c006ca73165cbb9553d00d8c63bc1ddc693ed122eb6d1a08f63205b19efe7ec	pair[0]
+src/pixels.blood:90:16	decode_cell	index	-	host:decode raster syntax	79932a02392a042d8fefa46e1e8efcc27145148ba0cc8bb04ee09c209dddf1ec	pair[1]
+src/pixels.blood:104:42	decode_rows	index	-	host:decode raster syntax	591872d397a18f2248f633e9fc43e9abb2dc1586c2dfef3df4d8777f88e1ac12	tag[0]
+src/pixels.blood:106:28	decode_rows	table	-	host:decode raster syntax	4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945	[]
+src/pixels.blood:107:16	decode_rows	index	-	host:decode raster syntax	1998a1f74a1fe42218ead020ad8b83e5b8a52ffdfe291080defb800ad333e119	raster[0]
+src/pixels.blood:110:43	decode_rows	index	-	host:decode raster syntax	b1ca1aac56efc67238e36af8606c7b3739ffde5689dba53b7bbb4c313d69f494	rows[0]
+src/pixels.blood:111:20	decode_rows	index	-	host:decode raster syntax	d9136bdd6f106e153bbf8797dca81b66724476ebc85cb4a1d5017fa6af6fe433	row[0]
+src/pixels.blood:111:74	decode_rows	default	-	host:decode raster syntax	fb9167ee498e99bb17d42fb33e0f477fdc8350065a2b0f4f3dcb980fa5686e43	number(row[0]) ?? return .None
+src/pixels.blood:111:81	decode_rows	index	-	host:decode raster syntax	d9136bdd6f106e153bbf8797dca81b66724476ebc85cb4a1d5017fa6af6fe433	row[0]
+src/pixels.blood:113:12	decode_rows	binary	-	host:decode raster syntax	e1281e0c591ca76d1f99ce0f76928b3c1bb99959b85962300edb1c54e1221ac4	cells.len() > 0
+src/pixels.blood:113:60	decode_rows	index	-	host:decode raster syntax	4ac71ffaa1e2606dfb26d345386c3e5d525aa69a68fccdb7b5603373bdcdbb79	cells[cells.len()-1]
+src/pixels.blood:113:66	decode_rows	binary	-	host:decode raster syntax	f9a9224eecf4fcfb5f9f4fdc8bcedb57b96d320259269d8ea457919adefd319f	cells.len()-1
+src/pixels.blood:114:12	decode_rows	index	-	host:decode raster syntax	2a917cd7dc0409f6d5d9a165dc5674c0be9150a80a92d2185fe21dca35a4f65b	row[1]
+src/pixels.blood:115:48	decode_rows	index	-	host:decode raster syntax	2a917cd7dc0409f6d5d9a165dc5674c0be9150a80a92d2185fe21dca35a4f65b	row[1]
+src/pixels.blood:116:48	decode_rows	index	-	host:decode raster syntax	8c006ca73165cbb9553d00d8c63bc1ddc693ed122eb6d1a08f63205b19efe7ec	pair[0]
+src/pixels.blood:117:49	decode_rows	index	-	host:decode raster syntax	79932a02392a042d8fefa46e1e8efcc27145148ba0cc8bb04ee09c209dddf1ec	pair[1]
+src/pixels.blood:122:48	decode_rows	index	-	host:decode raster syntax	2a917cd7dc0409f6d5d9a165dc5674c0be9150a80a92d2185fe21dca35a4f65b	row[1]
+src/pixels.blood:124:9	decode_rows	assign	-	host:decode raster syntax	7a500c7a6e3d106576cd6fae4deeabd9a8014291c0656e6f061664d450f8b218	tail = rows[1].clone()
+src/pixels.blood:124:16	decode_rows	index	-	host:decode raster syntax	5731af8814fb1c56438db19506ff60345274ce5e7ff19abf1d367305083bc28f	rows[1]
+src/play.blood:24:8	worker	is	-	host:OS timer, worker and file access	c6cd3c4e26d410d7bf8a579a3b3dc14b65cee98c2b7f74e0cbfb68635d7da088	load_rules(dir) is .Some(rules)
+src/play.blood:26:23	worker	try	-	host:OS timer, worker and file access	480ccd1fadfcbe09a9aa59c9f4b69fa533cb636c5261c14a45fcc2119d90a8af	try { jobs.recv()? } catch { std.sync.ChannelClosed {} => return }
+src/play.blood:26:29	worker	propagate	-	host:OS timer, worker and file access	91189477f4e1391dc0dd4f537072c6603347bb79aad226572b4e152926703452	jobs.recv()?
+src/play.blood:30:17	worker	if	-	host:OS timer, worker and file access	18c0a9d971d1910fc17feaf9f42dab043c5bf85c7bcd30a115b7e1b6b4394d7a	if !results.try_send(move fallback).is_ok() { return }
+src/play.blood:30:20	worker	unary	-	host:OS timer, worker and file access	67f15b9152dc966c076417fca64f60f691b3d3f08d90a6b7fe2eabc8a5e127fe	!results.try_send(move fallback).is_ok()
+src/play.blood:34:13	worker	if	-	host:OS timer, worker and file access	cb863be1df447969600d5dabffe26f00671f86aba865704be4941d1259271e55	if !results.try_send(.Some(frame.snap)).is_ok() { return }
+src/play.blood:34:16	worker	unary	-	host:OS timer, worker and file access	ae999d94a1aba45ef2d6b5653cbd22df5ad4c5773ad0a549a355f4f9c6652e20	!results.try_send(.Some(frame.snap)).is_ok()
+src/play.blood:38:5	worker	if	-	host:OS timer, worker and file access	bc67296856164ec28241d19b7f28776a539af85356e38dc7137c55237bbe1ba1	if !driver.is_empty() { if direct_worker(driver,dir,mut session,jobs,results) ?? false { return } std.sys.Stdi
+src/play.blood:38:8	worker	unary	-	host:OS timer, worker and file access	f657177fb172bed04f944d97c266c0ba2346e972889034081ee52f6e89626047	!driver.is_empty()
+src/play.blood:39:9	worker	if	-	host:OS timer, worker and file access	a41df4768046fb029b1dc63d81e4b3c4f8285cf05cf4fabcfd10a9616456813c	if direct_worker(driver,dir,mut session,jobs,results) ?? false { return }
+src/play.blood:39:12	worker	default	-	host:OS timer, worker and file access	b7ccf779bdad1e8e2f9a22c1223e4f644afe6bb72c36ff852fa2380a0b53f618	direct_worker(driver,dir,mut session,jobs,results) ?? false
+src/play.blood:44:34	worker	table	-	host:OS timer, worker and file access	4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945	[]
+src/play.blood:45:13	worker	default	-	host:OS timer, worker and file access	5b97d46843ae4be695a32805fb63869678eb02461668c0ba963120a30bf07b48	run_check(compiler,dir,base) ?? Option.None
+src/play.blood:46:37	worker	table	-	host:OS timer, worker and file access	4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945	[]
+src/play.blood:48:19	worker	try	-	host:OS timer, worker and file access	1a1e0c674b9f0f8437fa927e531f649a3eb5db1a8f01d0a510696f23a2e9856c	try { jobs.recv()? } catch { std.sync.ChannelClosed {} => break }
+src/play.blood:48:25	worker	propagate	-	host:OS timer, worker and file access	91189477f4e1391dc0dd4f537072c6603347bb79aad226572b4e152926703452	jobs.recv()?
+src/play.blood:50:9	worker	if	-	host:OS timer, worker and file access	baca4de38519460763b8eafa045fb035c73addb3af106d645cae12355bd7b44e	if next is .None { next = compile_frame(compiler,dir,mut session,job) }
+src/play.blood:50:12	worker	is	-	host:OS timer, worker and file access	4d14f08a28c705fcbf56d1801c76e2fb1e2d97aea9055fff2b897ad895ecaa49	next is .None
+src/play.blood:50:28	worker	assign	-	host:OS timer, worker and file access	f478e7cdeefa93d2391a2cdc3e1c2660721aaeba3fda96bb316938b94f8d6703	next = compile_frame(compiler,dir,mut session,job)
+src/play.blood:51:23	worker	is	-	host:OS timer, worker and file access	5453b6639782f1998c19305a57f5069e39dbe57f7a8502b6a05cd0879b6bbdfa	next is .Some(b)
+src/play.blood:52:9	worker	if	-	host:OS timer, worker and file access	9cefc78ba84ebe0cd0fa0625aa9a28621be120507ee0667967626674c7b79d17	if !results.try_send(move next).is_ok() { break }
+src/play.blood:52:12	worker	unary	-	host:OS timer, worker and file access	435154b5577d85a3a4ff2e52c339f7e69d91f764294c7742aa9661222a8b3257	!results.try_send(move next).is_ok()
+src/play.blood:53:9	worker	assign	-	host:OS timer, worker and file access	0276c3469abc166d70a394794b9763d803682cc7124310396e71e31cc3222a8a	frames = []
+src/play.blood:53:18	worker	table	-	host:OS timer, worker and file access	4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945	[]
+src/play.blood:180:5	desktop	if	-	host:OS timer, worker and file access	7e9b896eb1c3399c83be92a957dfc9015b50db762accd54230b8933489881b22	if !ok { return 2 }
+src/play.blood:180:8	desktop	unary	-	host:OS timer, worker and file access	68a1e560349b814265320601735313cc56fd64f117739324596c52aefd7d984f	!ok
+src/play.blood:181:5	desktop	while	-	host:OS timer, worker and file access	ef6064ac4801f73e77a516dec1b26a4f05179a29a5f08af134cff246988abbde	while r.next(mut s,typed_shell,typed_draw,|mut app,move msg,mut cmds| { update_typed(mut app,move msg,mut cmds
+src/play.blood:187:5	compiler_path	if	-	host:OS timer, worker and file access	032ab1461ad3bdf2c9d25225fcca44fcacce2a6424bab6a7d07ee593398a486a	if std.sys.Env.var_non_empty("BLOOD_BIN") is .Some(bin) { return bin.clone() }
+src/play.blood:187:8	compiler_path	is	-	host:OS timer, worker and file access	b42cba7b43cd4d31632cfc01f2bee06b66bfe02212b3e1ad5e633ec6c92bde45	std.sys.Env.var_non_empty("BLOOD_BIN") is .Some(bin)
+src/play.blood:188:5	compiler_path	if	-	host:OS timer, worker and file access	79a1b0fe0657357e329ebc48459ec82291a61c97716d06b29e9984e4cd7adaba	if std.sys.Env.var_non_empty("HOME") is .Some(home) { let bin = "$home/.blood/bin/blood" if std.sys.Fs.exists(
+src/play.blood:188:8	compiler_path	is	-	host:OS timer, worker and file access	156335b88d6d272f001c940a312224363f045a88243a118b686a371f27d065e1	std.sys.Env.var_non_empty("HOME") is .Some(home)
+src/play.blood:189:19	compiler_path	format	-	host:OS timer, worker and file access	8bb615975e46edabfb167d28a737ec928b341efda08c7542b9acb33af132b02f	"$home/.blood/bin/blood"
+src/play.blood:189:20	compiler_path	hole	yes	host:OS timer, worker and file access	cd98963ce256dfda13d928c1634c2aa30aa6e60d1320637c745d6920d25ec0d3	$home
+src/play.blood:190:9	compiler_path	if	-	host:OS timer, worker and file access	56b5b0fd31506d895e3b513d6205c166ba5fca2e5b192bd4f6886b4d99e37166	if std.sys.Fs.exists(bin) ?? false { return bin }
+src/play.blood:190:12	compiler_path	default	-	host:OS timer, worker and file access	dbe265372ebfa23f3d5aa2e75a94c7c5447ce1e7533b56d11b90ab88628d99a3	std.sys.Fs.exists(bin) ?? false
+src/play.blood:195:15	sibling	default	-	host:OS timer, worker and file access	366653619e08fcb7c231cc0303b5f4b66a4eec4adf1db72aecfe273de99b5800	std.sys.Process.self_path() ?? return ""
+src/play.blood:196:15	sibling	default	-	host:OS timer, worker and file access	0469a069e83daef911df8146a0d499f921da4c0d438ed86460072a17c37623e1	std.path.parent(exe) ?? return ""
+src/play.blood:198:5	sibling	if	-	host:OS timer, worker and file access	d75ba874eb1655094f2ae9f57be3596a1d6968d13bbd162ba4002d7a43aeef04	if std.sys.Fs.exists(bin) ?? false { bin } else { "" }
+src/play.blood:198:8	sibling	default	-	host:OS timer, worker and file access	dbe265372ebfa23f3d5aa2e75a94c7c5447ce1e7533b56d11b90ab88628d99a3	std.sys.Fs.exists(bin) ?? false
+src/play.blood:201:5	rule_files	table	-	host:OS timer, worker and file access	5386ed857cc2cde51df4c9ce79960fc933ca9587d565451eb94686864d6560c3	["numbers.blood","random.blood","game.blood","engine.blood","forecast.blood","raster.blood","film.blood"]
+src/play.blood:205:17	prepare_game	if	-	host:OS timer, worker and file access	b2c904f819704dbea8621f2651c06ebe766a4128e1302513b0b82b76f13b1a71	if bundled.is_empty() { "typed" } else { bundled }
+src/play.blood:208:5	prepare_game	for	-	host:OS timer, worker and file access	5f23008606a84818c588ebbf05f6225e24cbd9969030f07a2de3dac2b238ab16	for f in files { let _ = std.sys.Fs.copy_file(std.path.join(rules,f),td.join(f)?)? }
+src/play.blood:209:17	prepare_game	propagate	-	host:OS timer, worker and file access	17cbdde1172968b04808bed012490ed0dac05a917926d3f4b71411937be2c12c	std.sys.Fs.copy_file(std.path.join(rules,f),td.join(f)?)?
+src/play.blood:209:61	prepare_game	propagate	-	host:OS timer, worker and file access	897e901b7c89b3fcb45bbef6a2aab158ec62dd385c36d613f988005794952a5b	td.join(f)?
+src/play.blood:214:18	main	propagate	-	host:OS timer, worker and file access	863d56926fc9f2b98dd4029b7e8cdb6b4729044dd915575cc928f8f4aff9847a	std.r#test.TempDir.with_prefix("stellar-turns-")?
+src/play.blood:216:9	main	propagate	-	host:OS timer, worker and file access	d259413eb56a554389d883e9a211d7d2b259b3f05d054f9bc67b4338d6713e2a	prepare_game(td)?
+src/play.blood:219:30	main	if	-	host:OS timer, worker and file access	f7bef71e4616b3e8a36a894fb4a4b44bd8ac1c83466c69c806203d63fce00e01	if std.os.target() is .Windows { "blood-direct.exe" } else { "blood-direct" }
+src/play.blood:219:33	main	is	-	host:OS timer, worker and file access	46d8554d49ffbb7f73b3c76d629fda3b6f19218a32fbc61b730558aef45ca208	std.os.target() is .Windows
+src/sfx_pokey.blood:234:42	render_pokey	index	-	host:POKEY emulation and PCM	c8db98f33d0f995ab78c6c5c5043ac4038b3e3324ceb6480086ef60bedbbff0c	stages[stages.len() - 1]
+src/sfx_pokey.blood:234:49	render_pokey	binary	-	host:POKEY emulation and PCM	0a260c6eb5557bc0b942317e1b0664c48214c718cb45a8dfbbd2f3d76cb45342	stages.len() - 1
+src/sfx_pokey.blood:239:5	render_pokey	for	-	host:POKEY emulation and PCM	774b523234b083fcd70fb6bf0a823e0cb099f95ed56c768425ce6fb7a820e141	for stage in stages { let start = samples.len() for _ in start..stage.end_sample { // Approximate the default
+src/sfx_pokey.blood:241:9	render_pokey	for	-	host:POKEY emulation and PCM	a6f255ce5c0d58dae1babda7b81d99ce986c4492f8bd3bff0c0e41c4236b938f	for _ in start..stage.end_sample { // Approximate the default NTSC POKEY clock (1.79 MHz / 28). // Both channe
+src/sfx_pokey.blood:252:26	render_pokey	binary	-	host:POKEY emulation and PCM	7b68f02fc7490eecf6f3913d6e9f6e8acdd5b56fe705cdca97a46258bfde0c23	pokey_level(AtariSound {},a,stage.a,mix) + pokey_level(AtariSound {},b,stage.b,mix)
+src/stages.blood:7:48	StageTape	table	-	host:stage buffer	4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945	[]
+src/wave_art.blood:197:9	submit	assign	-	host:restore canvas clip	273fdbfe48b5d75f0107a65bde32d89e2950bbd167fbb828b09df86eaab7da45	c.clip = clip
+src/wave_art.blood:329:20	wave_line	index	-	host:merge glyph runs	a0de3ed345cbbc1613f2dbcc11b1332f261b2d2b7d35e69e692790acd72970d9	masks[i]
+src/window.blood:7:52	bar	binary	-	host:canvas coordinates	d0d4aecd4db3b3df4f4c01ee823855d06934855abc3d935d0df7ce96e5feced8	x+w

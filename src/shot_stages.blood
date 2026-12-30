@@ -1,0 +1,50 @@
+namespace stellar;
+
+@derive(Copy) priv struct BeamStart {}
+@derive(Copy) priv struct BonusStart {}
+@derive(Copy) priv struct HumanStart {}
+impl StageCue for BeamStart { fn cue(_t:SfxType<BeamStart>) -> Cue { .Fire } }
+impl StageCue for BonusStart { fn cue(_t:SfxType<BonusStart>) -> Cue { .Bonus } }
+impl StageCue for HumanStart { fn cue(_t:SfxType<HumanStart>) -> Cue { .Human } }
+
+// Height zero names the full miss. A cursor for one height cannot continue
+// another path, even at a shared row. The preload has no beam pixel.
+@derive(Copy) priv struct ShotPosition<Height,Step> {}
+@derive(Copy) priv struct BeamOp<Height,Step> {}
+priv trait BeamWrite<Height,Before,After,Image,End,Sound> {}
+priv fn write_beam<Op:BeamWrite<H,I,J,Image,T,C>,H,I,J:SfxNumber,Image:ReturnImage,T:SfxNumber,C:Delivery>(
+    _op:SfxType<Op>,mut tape:StageTape,fixed:Vec<Cell>,moving:Cell,_prior:ShotPosition<H,I>) -> ShotPosition<H,J> {
+    let end = drop_ns(SfxNumber.value(SfxType<T> {}))
+    let pixels = ReturnImage.image(SfxType<Image> {},fixed,moving)
+    tape.frames.push(Exposure { pixels,play:Delivery.plan(SfxType<C> {}),span:end-tape.end,
+        beam:SfxNumber.value(SfxType<J> {}) })
+    tape.end = end
+    ShotPosition<H,J> {}
+}
+
+@derive(Copy) priv struct WaveOp<Index> {}
+@derive(Copy) priv struct WavePosition<Index,Panel> {}
+@derive(Copy) priv struct BeforeWave {}
+priv trait CardTransition<From,To> {}
+impl<P> CardTransition<P,P> for Fold<StageQuiet> {}
+impl<C,A,B> CardTransition<A,B> for HoldFrame<C> {}
+priv trait WaveWrite<Before,After,Panel,End,Sound> {}
+priv trait ShowCard { fn card(_t:SfxType<Self>) -> WaveCard }
+@derive(Copy) priv struct WaveBlank {}
+@derive(Copy) priv struct WaveTitle {}
+@derive(Copy) priv struct WaveReward {}
+@derive(Copy) priv struct WaveHuman {}
+@derive(Copy) priv struct WaveReset {}
+impl ShowCard for WaveBlank { fn card(_t:SfxType<WaveBlank>) -> WaveCard { .Blank } }
+impl ShowCard for WaveTitle { fn card(_t:SfxType<WaveTitle>) -> WaveCard { .Title } }
+impl ShowCard for WaveReward { fn card(_t:SfxType<WaveReward>) -> WaveCard { .Reward } }
+impl ShowCard for WaveHuman { fn card(_t:SfxType<WaveHuman>) -> WaveCard { .Human } }
+impl ShowCard for WaveReset { fn card(_t:SfxType<WaveReset>) -> WaveCard { .Reset } }
+priv fn write_wave<Op:WaveWrite<I,J,P,T,C>,I,J:SfxNumber,P:ShowCard,T:SfxNumber,Old,C:Delivery + CardTransition<Old,P>>(
+    _op:SfxType<Op>,mut tape:StageTape,completed:u64,bonus:u64,_prior:WavePosition<I,Old>) -> WavePosition<J,P> {
+    let end = drop_ns(SfxNumber.value(SfxType<T> {}))
+    tape.frames.push(Exposure { pixels:[],card:ShowCard.card(SfxType<P> {}),completed,bonus,
+        play:Delivery.plan(SfxType<C> {}),span:end-tape.end,wave_step:SfxNumber.value(SfxType<J> {}) })
+    tape.end = end
+    WavePosition<J,P> {}
+}

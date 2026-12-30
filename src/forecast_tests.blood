@@ -1,0 +1,86 @@
+namespace stellar;
+
+pub struct Session { inputs: Vec<TypedMsg> = [], checkpoint: str = "" }
+
+priv fn check_frame(compiler: str, dir: str, start: Option<str>, inputs: Vec<TypedMsg>) -> Option<CheckedFrame>
+    needs { std.sys.Fs, std.sys.Process } fails { std.sys.IoError } {
+    let source = query_state(start,inputs,false)
+    if source.is_empty() { return .None }
+    let request = if inputs.is_empty() { encode_request(Restart {}) }
+        else { request_for(inputs[inputs.len()-1]) ?? return .None }
+    let text = stock_answer(compiler,dir,source,request)? ?? return .None
+    read_response(request,text)
+}
+
+priv fn stock_answer(compiler:str,dir:str,source:str,request:EncodedRequest) -> Option<str>
+    needs { std.sys.Fs, std.sys.Process } fails { std.sys.IoError } {
+    let .Some(json) = run_check(compiler,dir,reveal(source))? else { return .None }
+    let text = reported_type(json) ?? return .None
+    if read_response(request,text) is .None { return .None }
+    let check = confirmation_source(source,text) ?? return .None
+    if compiler_check(compiler,dir,check,0)? is .None { return .None }
+    .Some(move text)
+}
+
+priv fn predictions(compiler: str, dir: str, state: str) -> Vec<CheckedFrame>
+    needs { std.sys.Fs, std.sys.Process } {
+    if parse_state_type(state) is .None { return [] }
+    let src = query_state(.Some(state.clone()),[],true)
+    let .Some(json) = run_check(compiler,dir,reveal(src)) ?? Option.None else { return [] }
+    let text = reported_type(json) ?? return []
+    let frames = decode_predictions(state,text)
+    if !complete_batch(frames.len()) { return [] }
+    let check = confirmation_source(src,text) ?? return []
+    let ok = compiler_check(compiler,dir,check,0) ?? Option.None
+    if ok is .None { return [] }
+    frames
+}
+
+priv fn decode_predictions(state:str,text: str) -> Vec<CheckedFrame> {
+    let frames: Vec<CheckedFrame> = []
+    let keys = joystick()
+    if !complete_batch(keys.len()) { return [] }
+    for item in arguments(text,"Six<",keys.len()) {
+        let request = request_for(keys[frames.len()]) ?? return []
+        let .Some(p) = read_response(request,item) else { return [] }
+        p.forecast_from = state.clone()
+        p.forecast_key = keys[frames.len()]
+        frames.push(move p)
+    }
+    frames
+}
+
+priv fn choose(mut session: Session, key: TypedMsg, frames: Vec<CheckedFrame>) -> Option<Snapshot> {
+    let request = request_for(key) ?? return .None
+    let .Turn(_,_,i) = request.op else { return .None }
+    if !complete_batch(frames.len()) || i >= frames.len() { return .None }
+    if frames[i].forecast_from != session.checkpoint || frames[i].forecast_key != key { return .None }
+    session.checkpoint = frames[i].state.clone()
+    session.inputs.push(key)
+    .Some(frames[i].snap.clone())
+}
+
+priv fn compile_frame(compiler: str, dir: str, mut session: Session, key: TypedMsg) -> Option<Snapshot>
+    needs { std.sys.Fs, std.sys.Process } {
+    let start: Option<str> = .None
+    let keys: Vec<TypedMsg> = []
+    let request = request_for(key) ?? return .None
+    if request.op is .Turn(_,_,_) {
+        if session.checkpoint.len > 0 {
+            if parse_state_type(session.checkpoint) is .None { return .None }
+            start = .Some(session.checkpoint.clone())
+        }
+        keys.push(key)
+    }
+    let checked = check_frame(compiler,dir,start,keys) ?? Option.None
+    match checked {
+        .Some(frame) => {
+            if frame.state.len == 0 { return .None }
+            if request.op is .Boot { session.inputs = [] }
+            else { session.inputs.push(key) }
+            session.checkpoint = frame.state
+            .Some(frame.snap)
+        }
+        .None => .None
+    }
+}

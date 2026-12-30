@@ -1,0 +1,50 @@
+namespace stellar;
+
+// No window, timer queue or hardware audio context. Exercise the two
+// original desktop callbacks synchronously on a prescribed input stream.
+priv fn service_audio() -> Audio { Audio {} }
+priv struct ServiceShell { opened:bool = false }
+priv fn ServiceShell.window(mut sh:ServiceShell,id:u64,title:str,w:f64,h:f64) {
+    assert id == 1 && title == "Stellar Defense: Blood Types" && w == 590.0 && h == 718.0
+    sh.opened = true
+}
+priv struct ServiceCommands { count:u64 = 0, quit_seen:bool = false }
+priv fn ServiceCommands.quit(mut c:ServiceCommands) { c.quit_seen = true }
+priv fn ServiceCommands.after(mut c:ServiceCommands,delay:std.time.Duration,move msg:TypedMsg) {
+    if c.count == 0 {
+        assert msg == .Clock && delay == std.time.nanos(16688165)
+    } else {
+        assert (c.count == 1 || c.count == 3) && msg == .Sample(116688166) && delay == std.time.nanos(1668816)
+    }
+    c.count += 1
+}
+priv struct ServiceRunner { sh:ServiceShell = ServiceShell {}, calls:u64 = 0 }
+priv fn ServiceRunner.open() -> ServiceRunner { ServiceRunner {} }
+priv fn ServiceRunner.reconcile_windows(r:ServiceRunner) { assert r.calls <= 2 }
+priv fn ServiceRunner.close(r:ServiceRunner) { assert r.calls <= 3 && (r.sh.opened || r.calls == 0) }
+priv fn ServiceRunner.send(r:ServiceRunner,mut s:TypedApp,id:u64,move msg:TypedMsg,
+    on:|mut TypedApp,move TypedMsg,mut ServiceCommands| -> ()) -> bool from {} {
+    assert id == 1 && msg == .Clock && s.page == .Title
+    if s.speed != .A || !r.sh.opened || r.calls != 0 { return false }
+    s.speed = .Altirra
+    s.page = .Playing
+    s.direct = true
+    s.deadline = 100000000
+    let frame = Snapshot { event:"fixture",gun:1,x:2,y:3,shots:4,hits:5,quota:6,humans:7,wave:8,score:9,delay_ns:31 }
+    s.board = .Some(frame.clone())
+    s.release = .Some(move frame)
+    let c = ServiceCommands {}
+    on(mut s,move msg,mut c)
+    assert s.refresh == 116688166 && s.sampling && s.deadline == 100000031
+    c.count == 2
+}
+priv fn ServiceRunner.next(mut r:ServiceRunner,mut s:TypedApp,
+    _shell:|TypedApp,mut ServiceShell| -> (),_draw:|u64,TypedApp,mut ui.View<TypedMsg>| -> (),
+    on:|mut TypedApp,move TypedMsg,mut ServiceCommands| -> ()) -> bool from {} {
+    r.calls += 1
+    assert r.calls <= 3
+    let c = ServiceCommands {}
+    on(mut s,if r.calls == 1 { .Mute } else { .Quit },mut c)
+    assert s.muted
+    !c.quit_seen && c.count == 0
+}

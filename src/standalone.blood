@@ -1,0 +1,27 @@
+namespace stellar;
+
+priv fn compiler_loop(_dir:str) -> u8 { 2 }
+priv fn compiler_version() -> u8 { 2 }
+
+// Development builds use the separate driver and confirm with the CLI.
+priv fn library_worker(compiler:str,dir:str,jobs:std.sync.Channel<TypedMsg>,results:std.sync.Channel<Option<Snapshot>>)
+    -> bool needs { std.sys.Fs,std.sys.Process,std.sys.Stdio } {
+    let driver = sibling(if std.os.target() is .Windows { "blood-direct.exe" } else { "blood-direct" })
+    if driver.is_empty() { std.sys.Stdio.eprintln("Missing blood-direct; use the linked build or --stock"); return false }
+    direct_turns(compiler,driver,dir,jobs,results) ?? false
+}
+priv fn direct_turns(compiler:str,driver:str,dir:str,jobs:std.sync.Channel<TypedMsg>,
+    results:std.sync.Channel<Option<Snapshot>>) -> bool
+    needs { std.sys.Fs, std.sys.Process } fails { std.sys.IoError } {
+    let child = launch_driver(driver,dir)?
+    defer std.sys.IoChild.abort(move child)
+    let tape = CompilerTape { compiler:compiler.clone(),dir:dir.clone() }
+    loop {
+        let key = try { jobs.recv()? } catch { std.sync.ChannelClosed {} => return true }
+        let request = request_for(key) ?? return false
+        let source = turn_source(resident_query(tape.state,request) ?? return false)
+        let line = tape.answers.get_cloned(source) ?? request_type(mut child,dir,source)? ?? return false
+        let next = accept_answer(mut tape,request,line)
+        if !results.try_send(move next).is_ok() { return true }
+    }
+}

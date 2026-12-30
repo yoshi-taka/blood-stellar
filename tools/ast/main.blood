@@ -1,0 +1,67 @@
+namespace blood.stellar_ast;
+
+// Read the compiler's flat surface arena before lowering. Coordinates are
+// UTF-8 byte offsets, including the nested expressions of format holes.
+priv fn category(k:blood.SurfaceExprKind) -> str {
+    match k {
+        .If { .. } => "if"
+        .While { .. } => "while"
+        .For { .. } => "for"
+        .TailLoop { .. } => "loop"
+        .Match { .. } => "match"
+        .Try { .. } | .TryResult { .. } => "try"
+        .Is { .. } => "is"
+        .LetPat { otherwise:.Some(_), .. } => "let-else"
+        .Default { .. } => "default"
+        .Propagate { .. } => "propagate"
+        .Binary { .. } => "binary"
+        .Unary { .. } => "unary"
+        .Index { .. } => "index"
+        .ByteSlice { .. } => "slice"
+        .List { .. } | .Repeat { .. } => "table"
+        .Comprehension { .. } => "comprehension"
+        .Format { .. } | .TaggedFormat { .. } => "format"
+        .Call { .. } | .DotCall { .. } => "call"
+        .Assign { .. } => "assign"
+        _ => ""
+    }
+}
+priv fn record(mut out:str,span:blood.TextSpan,kind:str) {
+    out.push("${span.lo}\t${span.hi}\t$kind\n")
+}
+pub fn main() -> u8 {
+    provide { std.sys.Host, std.os.Libc } {
+        for file in std.os.args() {
+            let src = try { std.sys.Fs.read_text(file)? } catch { _ => return 1u8 }
+            let tree = try { blood.parse(src)? } catch { _ => {
+                std.sys.Stdio.eprintln("parse failed: $file")
+                return 2u8
+            } }
+            let out = "file\t$file\t${tree.exprs.len()}\n"
+            for item in tree.items {
+                record(mut out,item.span,"item:${item.name}")
+                if item.kind is .Trait { .. } { record(mut out,item.span,"trait:${item.name}") }
+            }
+            for item in tree.members { record(mut out,item.span,"item:${item.name}") }
+            for expr in tree.exprs {
+                let kind = category(expr.kind)
+                if !kind.is_empty() { record(mut out,expr.span,kind) }
+                match expr.kind {
+                    .Format { parts, .. } | .TaggedFormat { parts, .. } => {
+                        for part in parts {
+                            if part is .Hole { expr:id } { record(mut out,tree.exprs[id.index()].span,"hole") }
+                        }
+                    }
+                    .Match { arms, .. } | .Try { arms, .. } => {
+                        for arm in arms {
+                            if arm.guard is .Some(g) { record(mut out,tree.exprs[g.index()].span,"guard") }
+                        }
+                    }
+                    _ => {}
+                }
+            }
+            let _ = try std.sys.Stdio.write_out(out)
+        }
+        0u8
+    }
+}

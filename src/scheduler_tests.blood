@@ -1,0 +1,352 @@
+namespace stellar;
+
+test "typed timers preserve identity and restarting after drain stays silent" {
+    for token in [0u64,1,std.u64.MAX] {
+        let sample = timer_message(InputWindow {},token)
+        assert sample is .Sample(t) && t == token && event_op(sample) is .Dispatch
+        assert timer_message(DisplayClock {},token) is .Clock
+        assert timer_message(SendSample {},token) is .Clock
+    }
+    let jobs = std.sync.Channel.new<TypedMsg>(1)
+    let results = std.sync.Channel.new<Option<Snapshot>>(1)
+    defer std.sync.Channel.release(move jobs)
+    defer std.sync.Channel.release(move results)
+    for key in joystick() {
+        let s = TypedApp { page:.Playing,flight:.Waiting,pending:key }
+        assert drive(mut s,.New,1,jobs,results) is .Intro
+        assert s.pending is .Wait && s.flight is .Draining && jobs.try_recv() is .Err(.Empty)
+        assert results.try_send(.None).is_ok()
+        assert drive(mut s,.Clock,2,jobs,results) is .Quiet
+        assert jobs.try_recv() is .Ok(.New) && s.flight is .Waiting && !s.failed
+    }
+}
+
+test "a direct sample cannot cross the refresh boundary at the end of the clock range" {
+    let board = Snapshot { event:"Walk",gun:15,x:13,y:1,shots:0,hits:0,quota:10,humans:10,wave:1,score:0 }
+    let s = TypedApp { direct:true,page:.Playing,board:.Some(board),refresh:std.u64.MAX }
+    let start = std.u64.MAX-ntsc(10)
+    assert sample_delay(InputWindow {},s,.Step,start-1) == .Some(ntsc(10))
+    assert sample_delay(InputWindow {},s,.Step,start) is .None
+    assert sample_delay(InputWindow {},s,.Step,start+1) is .None
+    assert sample_delay(InputWindow {},s,.Step,std.u64.MAX) is .None
+}
+
+test "cue timing and exposure boundaries agree for every runtime cue" {
+    assert clock_mode(.Direct) && !clock_mode(.Stock)
+    assert exposure_cue(.Fold) is .None
+    for cue in [Cue.Quiet,.Intro,.Step,.Fire,.Hit,.Lost,.Bonus,.End,.Explosion,.LastDrop,.Human] {
+        let p = cue_policy(cue)
+        let step = cue is .Step
+        assert p.scale == step && p.sample == step && p.empty == step && !p.animated
+        assert exposure_cue(.Present(cue)) == .Some(cue)
+    }
+}
+
+test "sample identity expiry and readiness select independent actions" {
+    let board = Snapshot { event:"Walk",gun:15,x:13,y:1,shots:0,hits:0,quota:10,humans:10,wave:1,score:0 }
+    let s = TypedApp { direct:true,refresh:100,page:.Playing,board:.Some(board) }
+    for armed in [true,false] {
+        s.sampling = armed
+        for token in [99u64,100,101] {
+            for time in [99u64,100,101] {
+                for ready in [true,false] {
+                    s.flight = if ready { .Idle } else { .Waiting }
+                    let op = sample_op(s,token,time)
+                    if !armed || token != 100 { assert op is .Keep }
+                    else if time < 100 && ready { assert op is .Send }
+                    else { assert op is .Drop }
+                }
+            }
+        }
+    }
+}
+
+test "direct sample combines queued keys once and keeps later input" {
+    let board = Snapshot { event:"Walk",gun:15,x:13,y:1,shots:0,hits:0,quota:10,humans:10,wave:1,score:0 }
+    let jobs = std.sync.Channel.new<TypedMsg>(1)
+    let results = std.sync.Channel.new<Option<Snapshot>>(1)
+    defer std.sync.Channel.release(move jobs)
+    defer std.sync.Channel.release(move results)
+    let end = ntsc(100)
+    assert event_op(.Sample(end)) is .Dispatch
+    assert request_for(.Sample(end)) is .None
+    for a in joystick() {
+        for b in joystick() {
+            let s = TypedApp { direct:true,sampling:true,refresh:end,page:.Playing,board:.Some(board.clone()) }
+            assert sample_delay(InputWindow {},s,.Step,0) == .Some(ntsc(10))
+            let _ = drive(mut s,a,1,jobs,results)
+            let _ = drive(mut s,b,2,jobs,results)
+            let _ = drive(mut s,.Sample(end-1),3,jobs,results)
+            assert jobs.try_recv() is .Err(.Empty) && s.sampling
+            let _ = drive(mut s,.Sample(end),ntsc(10),jobs,results)
+            assert jobs.try_recv() is .Ok(key) && key == combine_keys(a,b)
+            let _ = drive(mut s,.Fire,ntsc(11),jobs,results)
+            let _ = drive(mut s,.Sample(end),ntsc(12),jobs,results)
+            let _ = drive(mut s,.Clock,end,jobs,results)
+            assert jobs.try_recv() is .Err(.Empty) && s.pending is .Fire && s.flight is .Waiting
+        }
+    }
+}
+
+test "direct input window respects deadlines, films, pause and restart" {
+    let board = Snapshot { event:"Walk",gun:15,x:13,y:1,shots:0,hits:0,quota:10,humans:10,wave:1,score:0 }
+    let jobs = std.sync.Channel.new<TypedMsg>(1)
+    let results = std.sync.Channel.new<Option<Snapshot>>(1)
+    defer std.sync.Channel.release(move jobs)
+    defer std.sync.Channel.release(move results)
+    let end = ntsc(100)
+    let s = TypedApp { direct:true,refresh:end,page:.Playing,board:.Some(board.clone()),deadline:end }
+    assert sample_delay(InputWindow {},s,.Step,0) is .None
+    s.deadline = ntsc(60)
+    assert sample_delay(InputWindow {},s,.Step,0) == .Some(ntsc(60))
+    assert sample_delay(InputWindow {},s,.Fire,0) is .None
+    s.direct = false
+    assert sample_delay(InputWindow {},s,.Step,0) is .None
+    s.direct = true
+    s.release = .Some(board)
+    assert sample_delay(InputWindow {},s,.Step,0) is .None
+    s.release = .None
+    s.sampling = true
+    let _ = drive(mut s,.Sample(end),1,jobs,results)
+    assert jobs.try_recv() is .Err(.Empty)
+    s.sampling = true
+    let _ = drive(mut s,.Pause,2,jobs,results)
+    let _ = drive(mut s,.Pause,3,jobs,results)
+    let _ = drive(mut s,.Sample(end),end-1,jobs,results)
+    assert jobs.try_recv() is .Err(.Empty) && s.page is .Playing
+    s.sampling = true
+    let _ = drive(mut s,.New,end,jobs,results)
+    let _ = drive(mut s,.Sample(end),end+1,jobs,results)
+    assert !s.sampling && jobs.try_recv() is .Ok(.New) && !s.failed
+}
+
+test "late direct rows consume their interval once and wait for the next input tick" {
+    let jobs = std.sync.Channel.new<TypedMsg>(1)
+    let results = std.sync.Channel.new<Option<Snapshot>>(1)
+    defer std.sync.Channel.release(move jobs)
+    defer std.sync.Channel.release(move results)
+    let board = Snapshot { event:"Walk",gun:15,x:13,y:1,shots:0,hits:0,quota:10,humans:10,wave:1,score:0,cue:.Step,delay_ns:turn_ns() }
+    let due = 100u64
+    for speed in [Speed.A,.B,.C,.Altirra] {
+        let s = TypedApp { direct:true,speed,page:.Playing,board:.Some(board.clone()),deadline:due }
+        let span = play_span(speed,.Step,board.delay_ns)
+        let late = due+ntsc(1500)
+        assert reply_time(s,.Some(board.clone()),due+span-1) == due
+        if span > ntsc(600) {
+            assert reply_time(s,.Some(board.clone()),due+ntsc(600)+1) == due
+            assert reply_time(s,.Some(board.clone()),due+span) == due
+        }
+        let _ = drive(mut s,.Clock,due,jobs,results)
+        assert jobs.try_recv() is .Ok(.Wait)
+        let _ = drive(mut s,.Left,due+1,jobs,results)
+        assert results.try_send(.Some(board.clone())).is_ok()
+        assert drive(mut s,.Clock,late,jobs,results) is .Step
+        assert s.deadline == late && s.flight is .Idle && jobs.try_recv() is .Err(.Empty)
+        let _ = drive(mut s,.Clock,late+ntsc(100),jobs,results)
+        assert jobs.try_recv() is .Ok(.Left)
+        let later = late+ntsc(900)
+        let film = board.clone()
+        film.animation = [Exposure { pixels:[],span:10,play:.Present(.Fire) }]
+        assert reply_time(s,.Some(film.clone()),later) == later
+        film.animation = []
+        film.cue = .Quiet
+        assert reply_time(s,.Some(film),later) == later
+        s.direct = false
+        assert reply_time(s,.Some(board.clone()),later) == later
+    }
+}
+
+test "empty and closed worker channels preserve the board and never resend" {
+    let (requests,replies) = link_depth(WorkerLink {})
+    assert requests == 1 && replies == 1
+    for page in [Page.Intro,Page.Playing] {
+        for draining in [false,true] {
+            if draining && page is .Playing { continue }
+            let jobs = std.sync.Channel.new<TypedMsg>(requests)
+            let results = std.sync.Channel.new<Option<Snapshot>>(replies)
+            defer std.sync.Channel.release(move jobs)
+            defer std.sync.Channel.release(move results)
+            let board = Snapshot { event:"Walk",gun:15,x:13,y:0,shots:0,hits:0,quota:10,humans:10,wave:1,score:0 }
+            let s = TypedApp { page,flight:.Waiting,deadline:100,pending:.LeftFire }
+            if draining { s.flight = .Draining }
+            if page is .Playing { s.board = .Some(board.clone()) }
+            for now in [99u64,100,101] {
+                assert drive(mut s,.Clock,now,jobs,results) is .Quiet
+                assert !s.failed && s.deadline == 100 && s.pending is .LeftFire
+                if draining { assert s.flight is .Draining } else { assert s.flight is .Waiting }
+            }
+            results.close()
+            assert drive(mut s,.Clock,102,jobs,results) is .Quiet
+            assert s.failed && s.flight is .Idle && s.release is .None
+            assert s.deadline == 100 && s.pending is .LeftFire && jobs.try_recv() is .Err(.Empty)
+            if page is .Playing { assert s.board == .Some(board.clone()) } else { assert s.board is .None }
+        }
+    }
+}
+
+test "an invalid exposure cursor cannot commit a pending snapshot" {
+    let board = Snapshot { event:"Walk",gun:15,x:13,y:0,shots:0,hits:0,quota:10,humans:10,wave:1,score:0 }
+    let s = TypedApp { release:.Some(board),exposure:1 }
+    assert project_film(mut s,1) is .Quiet
+    assert s.failed && s.board is .None && s.release is .Some(_)
+}
+
+test "a full job channel leaves no new reply outstanding" {
+    let jobs = std.sync.Channel.new<TypedMsg>(1)
+    defer std.sync.Channel.release(move jobs)
+    let s = TypedApp {}
+    assert jobs.try_send(.Left).is_ok()
+    submit(mut s,jobs,.Fire)
+    assert s.failed && s.flight is .Idle && jobs.try_recv() is .Ok(.Left)
+}
+
+test "the initial reply installs immediately but only a due arena tick sends keys" {
+    let jobs = std.sync.Channel.new<TypedMsg>(1)
+    let results = std.sync.Channel.new<Option<Snapshot>>(1)
+    defer std.sync.Channel.release(move jobs)
+    defer std.sync.Channel.release(move results)
+    let s = TypedApp {}
+    assert drive(mut s,.Start,1,jobs,results) is .Intro
+    assert jobs.try_recv() is .Ok(.New)
+    let due = s.deadline
+    let board = Snapshot { event:"Walk",gun:15,x:13,y:0,shots:0,hits:0,quota:10,humans:10,wave:1,score:0 }
+    assert results.try_send(.Some(board.clone())).is_ok()
+    let _ = drive(mut s,.Fire,due-2,jobs,results)
+    assert drive(mut s,.Clock,due-1,jobs,results) is .Quiet
+    assert s.board is .Some(b) && b.y == 0 && s.release is .None && s.page is .Intro
+    let _ = drive(mut s,.Clock,due,jobs,results)
+    assert s.page is .Playing && s.flight is .Idle && s.deadline > due
+    let next = s.deadline
+    let _ = drive(mut s,.Clock,next-1,jobs,results)
+    assert jobs.try_recv() is .Err(.Empty)
+    let _ = drive(mut s,.Clock,next,jobs,results)
+    assert jobs.try_recv() is .Ok(.Fire) && s.flight is .Waiting
+    let _ = drive(mut s,.Clock,next+1,jobs,results)
+    assert jobs.try_recv() is .Err(.Empty) && s.flight is .Waiting
+    board.y = 1
+    board.animation = [Exposure { pixels:[],span:10,play:.Present(.Fire) }]
+    board.cue = .Quiet
+    assert results.try_send(.Some(board)).is_ok()
+    assert drive(mut s,.Clock,next+2,jobs,results) is .Fire
+    assert s.board is .Some(b) && b.y == 0 && s.release is .Some(_)
+    let _ = drive(mut s,.Left,next+4,jobs,results)
+    let _ = drive(mut s,.Clock,next+9,jobs,results)
+    assert s.release is .Some(_) && jobs.try_recv() is .Err(.Empty)
+    let _ = drive(mut s,.Clock,next+10,jobs,results)
+    assert s.release is .None && s.board is .Some(b) && b.y == 1
+    assert jobs.try_recv() is .Err(.Empty)
+    let _ = drive(mut s,.Clock,next+11,jobs,results)
+    assert jobs.try_recv() is .Ok(.Left)
+}
+
+test "an empty worker result never replaces a board or submits another turn" {
+    for page in [Page.Intro,Page.Playing] {
+        let jobs = std.sync.Channel.new<TypedMsg>(1)
+        let results = std.sync.Channel.new<Option<Snapshot>>(1)
+        defer std.sync.Channel.release(move jobs)
+        defer std.sync.Channel.release(move results)
+        let s = TypedApp { page,flight:.Waiting,deadline:1 }
+        assert results.try_send(.None).is_ok()
+        assert drive(mut s,.Clock,1,jobs,results) is .Quiet
+        assert s.failed && s.flight is .Idle && s.board is .None && s.release is .None
+        let _ = drive(mut s,.Clock,2,jobs,results)
+        assert jobs.try_recv() is .Err(.Empty)
+    }
+}
+
+test "only clock events renew the display timer" {
+    assert event_op(.Clock) is .Refresh
+    assert event_op(.Quit) is .Exit
+    assert event_op(.Mute) is .Audio
+    for key in [TypedMsg.Left,.Right,.Wait,.Fire,.LeftFire,.RightFire,.Start,.Help,.Pause,.New] {
+        assert event_op(key) is .Dispatch
+    }
+}
+
+test "result clock rebases while display recovery retains phase" {
+    let due = 2_000_000_000u64
+    let period = ntsc(100)
+    assert corrected(ResultClock {},due,due-1) == due
+    assert corrected(ResultClock {},due,due+ntsc(600)) == due
+    assert corrected(ResultClock {},due,due+ntsc(600)+1) == due+ntsc(600)+1
+    assert corrected(DisplayClock {},0,5) == 5+period
+    assert corrected(DisplayClock {},due,due+period) == due+period
+    assert corrected(DisplayClock {},due,due+period+1) == due+period
+    assert corrected(DisplayClock {},due,due+2*period-1) == due+period
+    assert corrected(DisplayClock {},due,due+2*period) == due+2*period
+    assert corrected(DisplayClock {},0,due) == due+period
+    assert scheduled(Edge<Ready,Begin> {},due) == due+ntsc(5750)-ntsc(227)
+    assert scheduled(Edge<Ready,Timeout> {},due) == due+ntsc(227)-period
+}
+
+test "display clock recovers injected delays without a burst or permanent shift" {
+    let step = 10_000_000_000_000u64/599227
+    let floor = 5_000_000_000_000u64/599227
+    let origin = 1_000_000_000u64
+    let due = origin
+    let count = 0u64
+    for stall in [75_413_064u64,31_801_931,31_942_754,216_660_000,16*step] {
+        let now = due+stall
+        for _ in 0..8 {
+            while origin+(count+2)*step <= now { count += 1 }
+            due = corrected(DisplayClock {},due,now)
+            count += 1
+            assert due == origin+count*step
+            let wait = refresh_wait(DisplayClock {},due,now,now+500_000)
+            assert wait+500_000 >= floor
+            now += 500_000+wait
+        }
+        assert now == due
+    }
+    let resumed = corrected(DisplayClock {},due,due+3600_000_000_000)
+    assert resumed <= due+3600_000_000_000 && resumed+step > due+3600_000_000_000
+    assert (resumed-origin)%step == 0
+    assert refresh_wait(DisplayClock {},due,due,due+2*step) == 1
+}
+
+test "timer subtracts work from the later of the deadline and half-frame floor" {
+    let origin = 987_654_321u64
+    let floor = 5_000_000_000_000u64/599227
+    for span in [0u64,floor-1,floor,floor+1,2*floor] {
+        let target = if span < floor { floor } else { span }
+        for work in [0u64,1,target-1,target,target+1] {
+            let delay = refresh_wait(DisplayClock {},origin+span,origin,origin+work)
+            if work < target { assert work+delay == target }
+            else { assert delay == 1 }
+        }
+    }
+}
+
+test "title timeout, replay gate and forced restart have distinct policies" {
+    assert at_time(dispatch(.Title,.Clock),0,12) is .Arm
+    assert at_time(dispatch(.Title,.Clock),12,11) is .Skip
+    assert at_time(dispatch(.Title,.Clock),12,12) is .Begin
+    assert at_time(dispatch(.Over,.Start),12,11) is .Skip
+    assert at_time(dispatch(.Over,.Start),12,12) is .Begin
+    for page in [Page.Title,Page.Help,Page.Intro,Page.Playing,Page.Paused,Page.Over] {
+        assert at_time(dispatch(page,.New),12,11) is .Begin
+    }
+}
+
+test "pause shifts once and repeated reset drains exactly one stale reply" {
+    let jobs = std.sync.Channel.new<TypedMsg>(1)
+    let results = std.sync.Channel.new<Option<Snapshot>>(1)
+    defer std.sync.Channel.release(move jobs)
+    defer std.sync.Channel.release(move results)
+    let s = TypedApp { page:.Playing,deadline:200,pending:.Fire,flight:.Waiting }
+    let _ = drive(mut s,.Pause,100,jobs,results)
+    let _ = drive(mut s,.RightFire,105,jobs,results)
+    let _ = drive(mut s,.Clock,300,jobs,results)
+    assert s.page is .Paused && s.pending is .Wait && s.deadline == 200
+    let _ = drive(mut s,.Pause,301,jobs,results)
+    assert s.page is .Playing && s.deadline == 401
+    let _ = drive(mut s,.Pause,302,jobs,results)
+    assert drive(mut s,.New,303,jobs,results) is .Intro
+    assert drive(mut s,.New,304,jobs,results) is .Intro
+    assert s.flight is .Draining && jobs.try_recv() is .Err(.Empty)
+    assert results.try_send(.None).is_ok()
+    let _ = drive(mut s,.Clock,305,jobs,results)
+    assert !s.failed && s.flight is .Waiting && jobs.try_recv() is .Ok(.New)
+    let _ = drive(mut s,.Clock,306,jobs,results)
+    assert jobs.try_recv() is .Err(.Empty) && s.board is .None
+}

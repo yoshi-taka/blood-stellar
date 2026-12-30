@@ -1,0 +1,256 @@
+namespace stellar;
+
+@derive(Copy, Eq) pub enum Cue { Quiet, Intro, Step, Fire, Hit, Lost, Bonus, End, Explosion, LastDrop, Human }
+
+// OpenAL copies the samples into its own buffers. No callback, audio thread
+// or borrowed Blood memory survives a call across this boundary.
+pub extern service AudioHost {
+    @target(os: "linux", os: "macos") fn open(path: std.ffi.CStr, flags: i32) -> u64 = "dlopen"
+    @target(os: "linux", os: "macos") fn symbol(lib: u64, name: std.ffi.CStr) -> u64 = "dlsym"
+    @target(os: "linux", os: "macos") fn close(lib: u64) -> i32 = "dlclose"
+    @target(os: "windows") fn load(path: std.ffi.CStr, reserved: u64, flags: u32) -> u64 = "LoadLibraryExA"
+    @target(os: "windows") fn proc(lib: u64, name: std.ffi.CStr) -> u64 = "GetProcAddress"
+    @target(os: "windows") fn free(lib: u64) -> i32 = "FreeLibrary"
+    @indirect fn device(fp: u64, name: u64) -> u64
+    @indirect fn context(fp: u64, dev: u64, attrs: u64) -> u64
+    @indirect fn bind(fp: u64, handle: u64) -> u8
+    @indirect fn destroy(fp: u64, ctx: u64)
+    @indirect fn gen(fp: u64, count: i32, mut id: u32)
+    @indirect fn upload(fp: u64, id: u32, format: i32, @ptr pcm: [i16], bytes: i32, rate: i32)
+    @indirect fn attach(fp: u64, id: u32, key: i32, value: i32)
+    @indirect fn control(fp: u64, id: u32)
+    @indirect fn error(fp: u64) -> i32
+}
+
+priv fn library() -> u64 needs { AudioHost } {
+    if std.os.target_os() == 2u8 {
+        // LOAD_LIBRARY_SEARCH_SYSTEM32: never search the working directory.
+        return AudioHost.load(c"OpenAL32.dll",0,0x800)
+    }
+    if std.os.target_os() == 1u8 {
+        return AudioHost.open(c"/System/Library/Frameworks/OpenAL.framework/OpenAL",2)
+    }
+    AudioHost.open(c"libopenal.so.1",2)
+}
+priv fn lookup(lib: u64, name: std.ffi.CStr) -> u64 needs { AudioHost } {
+    if std.os.target_os() == 2u8 { return AudioHost.proc(lib,name) }
+    AudioHost.symbol(lib,name)
+}
+pub struct Audio {
+    lib: u64 = 0, dev: u64 = 0, ctx: u64 = 0
+    close_device: u64 = 0, current: u64 = 0, destroy: u64 = 0
+    play: u64 = 0, stop: u64 = 0
+    sources: Vec<u32> = []
+}
+pub fn Audio.close(a: Audio) needs { AudioHost } {
+    if a.ctx != 0 {
+        let _ = AudioHost.bind(a.current,0)
+        AudioHost.destroy(a.destroy,a.ctx)
+    }
+    if a.dev != 0 { let _ = AudioHost.bind(a.close_device,a.dev) }
+    if a.lib != 0 {
+        if std.os.target_os() == 2u8 { let _ = AudioHost.free(a.lib) }
+        else { let _ = AudioHost.close(a.lib) }
+    }
+}
+
+@derive(Copy) priv struct MonoOutput {}
+priv trait PcmRule<Rate,Period,Positive> {}
+impl PcmRule<Dec<Dec<Dec<Dec<D2,D2>,D0>,D5>,D0>,D2,D1> for MonoOutput {}
+priv fn pcm_parameters<T:PcmRule<R,P,H>,R:SfxNumber,P:SfxNumber,H:SfxNumber>(_t:T) -> (u64,f64) {
+    (SfxNumber.value(SfxType<R> {}),SfxNumber.value(SfxType<H> {}).to_f64()/SfxNumber.value(SfxType<P> {}).to_f64())
+}
+priv fn sample_rate() -> u64 {
+    let (rate,_) = pcm_parameters(MonoOutput {})
+    rate
+}
+
+@derive(Copy) priv struct LinearHz {}
+@derive(Copy) priv struct KeepPhase {}
+@derive(Copy) priv struct WrapPhase {}
+@derive(Copy) priv struct PositiveSample {}
+@derive(Copy) priv struct NegativeSample {}
+priv trait PhaseRule<Pitch,Initial,Cycle,Below,Equal,Above> {}
+impl PhaseRule<LinearHz,D0,D1,KeepPhase,WrapPhase,WrapPhase> for SfxSquare {}
+priv trait Interpolate { fn hz(_t:SfxType<Self>,curve:SfxPitchCurve,t:f64) -> f64 }
+impl Interpolate for LinearHz {
+    fn hz(_t:SfxType<LinearHz>,curve:SfxPitchCurve,t:f64) -> f64 {
+        match curve {
+            .Linear { from_hz, to_hz } => from_hz + (to_hz - from_hz) * t
+        }
+    }
+}
+priv trait PhaseAction { fn phase(_t:SfxType<Self>,p:f64,cycle:f64) -> f64 }
+impl PhaseAction for KeepPhase {
+    fn phase(_t:SfxType<KeepPhase>,p:f64,_cycle:f64) -> f64 { p }
+}
+impl PhaseAction for WrapPhase {
+    fn phase(_t:SfxType<WrapPhase>,p:f64,cycle:f64) -> f64 { p-cycle }
+}
+priv fn initial_phase<T:PhaseRule<P,I,C,A,B,D>,P,I:SfxNumber,C,A,B,D>(_t:T) -> f64 {
+    SfxNumber.value(SfxType<I> {}).to_f64()
+}
+// All compiled sweeps advance by less than one cycle per sample.
+priv fn advance_phase<T:PhaseRule<P,I,C,A,B,D>,P:Interpolate,I,C:SfxNumber,A:PhaseAction,B:PhaseAction,D:PhaseAction>(
+    _t:T,prior:f64,curve:SfxPitchCurve,t:f64,rate:f64) -> f64 {
+    let cycle = SfxNumber.value(SfxType<C> {}).to_f64()
+    let p = prior+Interpolate.hz(SfxType<P> {},curve,t)/rate
+    if p < cycle { return PhaseAction.phase(SfxType<A> {},p,cycle) }
+    if p == cycle { return PhaseAction.phase(SfxType<B> {},p,cycle) }
+    PhaseAction.phase(SfxType<D> {},p,cycle)
+}
+priv trait SampleSign {
+    fn sweep(_t:SfxType<Self>,amp:f64) -> f64
+    fn pokey(_t:SfxType<Self>,amp:i16) -> i16
+}
+impl SampleSign for PositiveSample {
+    fn sweep(_t:SfxType<PositiveSample>,amp:f64) -> f64 { amp }
+    fn pokey(_t:SfxType<PositiveSample>,amp:i16) -> i16 { amp }
+}
+impl SampleSign for NegativeSample {
+    fn sweep(_t:SfxType<NegativeSample>,amp:f64) -> f64 { -amp }
+    fn pokey(_t:SfxType<NegativeSample>,amp:i16) -> i16 { -amp }
+}
+priv trait DutyRule<Below,Equal,Above> {}
+impl DutyRule<PositiveSample,NegativeSample,NegativeSample> for SfxSquare {}
+priv fn square_level<T:DutyRule<A,B,C>,A:SampleSign,B:SampleSign,C:SampleSign>(_t:T,p:f64,duty:f64,amp:f64) -> f64 {
+    if p < duty { return SampleSign.sweep(SfxType<A> {},amp) }
+    if p == duty { return SampleSign.sweep(SfxType<B> {},amp) }
+    SampleSign.sweep(SfxType<C> {},amp)
+}
+
+@derive(Copy) priv struct SweepEnvelope {}
+@derive(Copy) priv struct RisingGain {}
+@derive(Copy) priv struct FullGain {}
+@derive(Copy) priv struct LinearFade {}
+priv trait EnvelopeRule<Before,AtPeak,After,Fade,Percent> {}
+impl EnvelopeRule<RisingGain,FullGain,FullGain,LinearFade,Dec<Dec<D1,D0>,D0>> for SweepEnvelope {}
+priv trait AttackLevel { fn level(_t:SfxType<Self>,i:u64,n:u64) -> f64 }
+impl AttackLevel for RisingGain {
+    fn level(_t:SfxType<RisingGain>,i:u64,n:u64) -> f64 { i.to_f64()/n.to_f64() }
+}
+impl AttackLevel for FullGain {
+    fn level(_t:SfxType<FullGain>,_i:u64,_n:u64) -> f64 { 1.0 }
+}
+priv trait FadeLevel { fn fade(_t:SfxType<Self>,t:f64) -> f64 }
+impl FadeLevel for LinearFade {
+    fn fade(_t:SfxType<LinearFade>,t:f64) -> f64 { 1.0-t }
+}
+priv fn gain_scale<T:EnvelopeRule<A,B,C,F,P>,A,B,C,F,P:SfxNumber>(_t:T) -> f64 {
+    SfxNumber.value(SfxType<P> {}).to_f64()
+}
+priv fn sfx_amplitude<T:EnvelopeRule<A,B,C,F,P>,A:AttackLevel,B:AttackLevel,C:AttackLevel,F:FadeLevel,P>(
+    _t:T,curve: SfxEnvelopeCurve, i: u64, t: f64) -> f64 {
+    match curve {
+        .LinearAttackDecay { attack_samples, amplitude } => {
+            let attack = if i < attack_samples { AttackLevel.level(SfxType<A> {},i,attack_samples) }
+                else if i == attack_samples { AttackLevel.level(SfxType<B> {},i,attack_samples) }
+                else { AttackLevel.level(SfxType<C> {},i,attack_samples) }
+            amplitude * FadeLevel.fade(SfxType<F> {},t) * attack
+        }
+    }
+}
+
+priv fn render_sfx(desc: SfxDescription) -> Vec<i16> {
+    let (rate,duty) = pcm_parameters(MonoOutput {})
+    let count = desc.duration_ms * rate / 1000
+    let samples = Vec.with_capacity<i16>(count)
+    let phase = initial_phase(SfxSquare {})
+    for i in 0..count {
+        let t = i.to_f64() / count.to_f64()
+        phase = advance_phase(SfxSquare {},phase,desc.pitch,t,rate.to_f64())
+        let amp = sfx_amplitude(SweepEnvelope {},desc.envelope,i,t)
+        let sample = match desc.oscillator {
+            .Square => square_level(SfxSquare {},phase,duty,amp)
+        }
+        samples.push(sample.to_i16())
+    }
+    samples
+}
+pub fn samples(cue: Cue) -> Vec<i16> {
+    match sfx_description(cue) {
+        .Sweep(desc) => render_sfx(desc)
+        .Pokey(stages) => render_pokey(stages.view_of())
+        .Silent => []
+    }
+}
+@derive(Copy) priv struct SourceBank {}
+priv trait SourceOrder<A,B,C,D,E,F,G,H,I,J> {}
+impl SourceOrder<SfxIntro,SfxStep,BeamStart,SfxHit,LossStart,BonusStart,SfxEnd,BlastStart,LastStart,HumanStart> for SourceBank {}
+impl StageCue for SfxIntro { fn cue(_t:SfxType<SfxIntro>) -> Cue { .Intro } }
+impl StageCue for SfxStep { fn cue(_t:SfxType<SfxStep>) -> Cue { .Step } }
+impl StageCue for SfxHit { fn cue(_t:SfxType<SfxHit>) -> Cue { .Hit } }
+impl StageCue for SfxEnd { fn cue(_t:SfxType<SfxEnd>) -> Cue { .End } }
+priv fn source_order<T:SourceOrder<A,B,C,D,E,F,G,H,I,J>,A:StageCue,B:StageCue,C:StageCue,D:StageCue,
+    E:StageCue,F:StageCue,G:StageCue,H:StageCue,I:StageCue,J:StageCue>(_bank:T) -> Vec<Cue> {
+    [StageCue.cue(SfxType<A> {}),StageCue.cue(SfxType<B> {}),StageCue.cue(SfxType<C> {}),
+     StageCue.cue(SfxType<D> {}),StageCue.cue(SfxType<E> {}),StageCue.cue(SfxType<F> {}),
+     StageCue.cue(SfxType<G> {}),StageCue.cue(SfxType<H> {}),StageCue.cue(SfxType<I> {}),StageCue.cue(SfxType<J> {})]
+}
+priv fn cues() -> Vec<Cue> { source_order(SourceBank {}) }
+priv trait SourceRule<S,M,O> {}
+impl SourceRule<StopSources,PlayCue,NoAudio> for SourceBank {}
+@derive(Copy,Eq) priv enum SourceCommand { Stop, Play, Skip }
+priv trait SourceAction { fn command(_t:SfxType<Self>) -> SourceCommand }
+impl SourceAction for StopSources { fn command(_t:SfxType<StopSources>) -> SourceCommand { .Stop } }
+impl SourceAction for PlayCue { fn command(_t:SfxType<PlayCue>) -> SourceCommand { .Play } }
+impl SourceAction for NoAudio { fn command(_t:SfxType<NoAudio>) -> SourceCommand { .Skip } }
+priv fn source_command<T:SourceRule<S,M,O>,S:SourceAction,M:SourceAction,O:SourceAction>(_bank:T,cue:Cue,slot:Cue) -> SourceCommand {
+    if cue is .Quiet { return SourceAction.command(SfxType<S> {}) }
+    if cue == slot { return SourceAction.command(SfxType<M> {}) }
+    SourceAction.command(SfxType<O> {})
+}
+priv fn init(mut a: Audio) -> bool needs { AudioHost } {
+    let lib = library()
+    if lib == 0 { return false }
+    a.lib = lib
+    let open = lookup(lib,c"alcOpenDevice")
+    let create = lookup(lib,c"alcCreateContext")
+    a.close_device = lookup(lib,c"alcCloseDevice")
+    a.current = lookup(lib,c"alcMakeContextCurrent")
+    a.destroy = lookup(lib,c"alcDestroyContext")
+    let gen_buffer = lookup(lib,c"alGenBuffers")
+    let gen_source = lookup(lib,c"alGenSources")
+    let upload = lookup(lib,c"alBufferData")
+    let attach = lookup(lib,c"alSourcei")
+    let error = lookup(lib,c"alGetError")
+    a.play = lookup(lib,c"alSourcePlay")
+    a.stop = lookup(lib,c"alSourceStop")
+    for fp in [open,create,a.close_device,a.current,a.destroy,gen_buffer,gen_source,upload,attach,error,a.play,a.stop] {
+        if fp == 0 { return false }
+    }
+    a.dev = AudioHost.device(open,0)
+    if a.dev == 0 { return false }
+    a.ctx = AudioHost.context(create,a.dev,0)
+    if a.ctx == 0 || AudioHost.bind(a.current,a.ctx) == 0 { return false }
+    for cue in cues() {
+        let pcm = samples(cue)
+        let buffer = 0u32
+        let source = 0u32
+        AudioHost.gen(gen_buffer,1,mut buffer)
+        AudioHost.gen(gen_source,1,mut source)
+        AudioHost.upload(upload,buffer,0x1101,pcm.view_of(),pcm.len().to_i32()*2,sample_rate().to_i32())
+        AudioHost.attach(attach,source,0x1009,buffer.to_i32())
+        if AudioHost.error(error) != 0 { return false }
+        a.sources.push(source)
+    }
+    true
+}
+pub fn Audio.open() -> Audio needs { AudioHost } {
+    let a = Audio {}
+    if init(mut a) { return move a }
+    a.close()
+    Audio {}
+}
+pub fn Audio.available(a: Audio) -> bool { a.ctx != 0 }
+pub fn Audio.sound(a: Audio, cue: Cue) needs { AudioHost } {
+    if !a.available() { return }
+    let order = cues()
+    for i in 0..a.sources.len() {
+        match source_command(SourceBank {},cue,order[i]) {
+            .Stop => AudioHost.control(a.stop,a.sources[i])
+            .Play => { AudioHost.control(a.play,a.sources[i]) }
+            .Skip => {}
+        }
+    }
+}

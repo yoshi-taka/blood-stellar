@@ -1,0 +1,548 @@
+namespace stellar;
+
+// Independent display expectations based on the compiler's raw film.
+// Never use the generated recipe or HUD selectors as the expected value.
+priv trait LayerTrace { fn trace(_p:Panel<Self>) -> str }
+impl LayerTrace for SkyLayer { fn trace(_p:Panel<SkyLayer>) -> str { "sky" } }
+impl LayerTrace for CellLayer { fn trace(_p:Panel<CellLayer>) -> str { "cells" } }
+impl LayerTrace for AwardLayer { fn trace(_p:Panel<AwardLayer>) -> str { "award" } }
+impl LayerTrace for CardLayer { fn trace(_p:Panel<CardLayer>) -> str { "card" } }
+impl<A:LayerTrace,B:LayerTrace> LayerTrace for ArtThen<A,B> {
+    fn trace(_p:Panel<ArtThen<A,B>>) -> str {
+        let a = LayerTrace.trace(Panel<A> {})
+        let b = LayerTrace.trace(Panel<B> {})
+        "$a/$b"
+    }
+}
+priv fn layer_trace<K:LayerOrder<L>,L:LayerTrace>(_k:K) -> str { LayerTrace.trace(Panel<L> {}) }
+priv fn scene_trace(scene:Scene) -> str {
+    match scene {
+        .Card => layer_trace(DrawCard {})
+        .Field => layer_trace(DrawField {})
+        .Award => layer_trace(DrawAward {})
+    }
+}
+priv fn verify_sound(cue:Cue) {
+    let (on,normal) = sound_step(false,false,cue)
+    let (off,muted) = sound_step(true,false,cue)
+    assert !on && off && muted is .None
+    if cue is .Quiet { assert normal is .None }
+    else { assert normal is .Some(c) && c == cue }
+}
+priv fn verify_presentation(raw:str,b:Snapshot) {
+    let prefix = match b.event {
+        "Walk" => ""
+        "Miss" => "MISS   "
+        "Hit" => "HIT   "
+        "Lost" => "BREACH   "
+        "Clear" => "WAVE CLEAR   "
+        "Over" => "GAME OVER   "
+        _ => { assert false; return }
+    }
+    assert b.banner == prefix
+    assert b.predict == (b.event != "Over")
+    let app = TypedApp { page:b.page,board:.Some(b.clone()) }
+    let (id,tally) = PanelCaption.caption(Widget<FinalTally> {},app)
+    assert id == "score" && tally == "Score  ${b.score}       Wave  ${b.wave}"
+    assert scene_trace(scene_for(b.card,b.palette.points)) == "sky/cells"
+    verify_sound(b.cue)
+    for frame in b.animation {
+        let layers = scene_trace(scene_for(frame.card,frame.palette.points))
+        if frame.wave_step > 0 { assert layers == "card" }
+        else if frame.pixels.len() > 0 && frame.pixels[0].ink is .Score { assert layers == "sky/award/cells" }
+        else { assert layers == "sky/cells" }
+        for px in frame.pixels { assert digit_ink(px.ink) == (px.ink is .Score) }
+        if frame.play is .Present(cue) { verify_sound(cue) }
+    }
+    assert after_failure(dispatch(b.page,.New),true) is .Begin
+    assert after_failure(dispatch(b.page,.Fire),true) is .Skip
+    assert after_failure(dispatch(b.page,.Clock),true) is .Skip
+    assert panel_words<BoardStats>(app) == "${prefix}HUMANS ${b.humans}       SHOTS ${b.shots}/75       HITS ${b.hits}/${b.quota}"
+    let hud = "SCORE ${b.score}    WAVE ${b.wave}    GUN ${b.gun}"
+    assert panel_words<JoinText<Counters,MuteNotice>>(app) == hud
+    app.muted = true
+    assert panel_words<JoinText<Counters,MuteNotice>>(app) == "$hud   MUTED"
+    let movie = b.animation
+    if raw.starts_with("Film<Reel<Alarm,") || raw.starts_with("Film<Reel<FinalAlarm,") {
+        assert movie.len() == 106
+        if raw.starts_with("Film<Reel<FinalAlarm,") { assert movie[0].play == Playback.Present(.LastDrop) }
+        else { assert movie[0].play == Playback.Present(.Lost) }
+        for i in 1u64..106u64 { assert movie[i].play is .Fold }
+        return
+    }
+    if !raw.starts_with("Film<Reel<Laser,") { assert movie.len() == 0; return }
+    let flash = raw.contains("Flash<Award<")
+    let wave = raw.contains("Celebrate<")
+    let beam = 0u64
+    while beam < movie.len() && movie[beam].beam > 0 { beam += 1 }
+    assert beam >= 2 && beam <= 21
+    assert movie[1].play == Playback.Present(.Fire)
+    if !flash { assert movie.len() == 21 && beam == 21; return }
+    verify_impact(beam,movie)
+    assert movie[beam].pixels == movie[beam-1].pixels && movie[beam].span == drop_ns(28121)
+    assert movie[beam+1].pixels[0].ink is .Score && movie[beam+1].span == drop_ns(33635)-drop_ns(28121)
+    beam += 2
+    assert movie.len() == beam+113+(if wave { 45u64 } else { 0u64 })
+    for i in 0u64..113u64 { assert movie[beam+i].palette.stage == i+1 }
+    assert movie[beam+100].play == Playback.Present(.Explosion)
+    if wave {
+        for i in 0u64..44u64 { assert movie[beam+114+i].wave_step == i+1 }
+        assert movie[beam+119].play == Playback.Present(.Bonus)
+        assert movie[beam+123].play == Playback.Present(.Human)
+    }
+}
+
+// Staged beside the real resident sources by bun tools/differential.js.
+priv struct DifferentialTurn {
+    parent: u64
+    key: TypedMsg
+    label: str
+    fixture: str = ""
+    raw: str
+    frame: CheckedFrame
+}
+
+priv fn differential_controls(key: TypedMsg) -> (str,str) {
+    match key {
+        .Left => ("Left","Wait")
+        .Right => ("Right","Wait")
+        .LeftFire => ("Left","Fire")
+        .RightFire => ("Right","Fire")
+        .Fire => ("Stay","Fire")
+        _ => ("Stay","Wait")
+    }
+}
+
+priv fn differential_add(rules: Rules, mut turns: Vec<DifferentialTurn>, parent: u64,
+    key: TypedMsg, label: str, fixture: str) -> u64 {
+    let state = if key is .New { "" } else if fixture != "" { fixture.clone() } else { turns[parent].frame.state.clone() }
+    let (d,t) = differential_controls(key)
+    let query = if key is .New { "Boot<Start<Origin>>" } else { "Input<$state,$d,$t>" }
+    let request = request_for(key) ?? { assert false; return turns.len() }
+    assert resident_query(state,request) is .Some(actual) && actual == query
+    if !(key is .New) {
+        assert key_types(key) is .Some(tags) && tags == "Tag<$d> {},Tag<$t> {}"
+        let order:Vec<TypedMsg> = [.Wait,.Left,.Right,.Fire,.LeftFire,.RightFire]
+        assert request.op is .Turn(_,_,slot) && slot < order.len() && order[slot] == key
+    }
+    let raw = evaluate_type(rules,query) ?? ""
+    let index = turns.len()
+    if infer_turn(rules,state,key) is .Some(frame) {
+        turns.push(DifferentialTurn { parent,key,label:label.clone(),fixture:fixture.clone(),raw,frame })
+    }
+    index
+}
+
+priv fn differential_nat(n: u64) -> str {
+    if n == 0 { return "Z" }
+    let bit = if n%2 == 0 { "Even" } else { "Odd" }
+    "$bit<${differential_nat(n/2)}>"
+}
+
+priv fn differential_fixture(y: u64, shots: u64, hits: u64) -> str {
+    // The register after the opening roll. Its next drift moves x=13 to 14.
+    let word = 0xae1bbcu64
+    let bits = "REnd"
+    for i in 0u64..24u64 {
+        let bit = (word >> (23-i)) & 1
+        bits = "RBit<RB$bit,$bits>"
+    }
+    let board = "Board<${differential_nat(14)},${differential_nat(13)},${differential_nat(y)},${differential_nat(shots)},${differential_nat(hits)},${differential_nat(9)},${differential_nat(10)},Odd<Z>,Z>"
+    "Tag<Running<Frame<$board,Walk>,Seed<$bits>>>"
+}
+
+priv fn differential_steer(gun: u64, x: u64) -> TypedMsg {
+    if gun < x { return .Right }
+    if gun > x { return .Left }
+    .Wait
+}
+
+priv fn differential_fire(move_key: TypedMsg) -> TypedMsg {
+    match move_key {
+        .Left => .LeftFire
+        .Right => .RightFire
+        _ => .Fire
+    }
+}
+
+priv fn differential_header() -> str {
+    let src = "namespace arcade;\n"
+    src.push("@derive(Copy) priv struct DiffEnd {}\n")
+    src.push("priv fn diff_boot<S,P,A>(_value:Output<Tag<S>,P,A>) -> Tag<S> { Tag<S> {} }\n")
+    src.push("priv fn diff_next<M,S,P,A>(_value:Film<M,Output<Tag<S>,P,A>>) -> Tag<S> { Tag<S> {} }\n")
+    src
+}
+
+priv fn differential_body(turns: Vec<DifferentialTurn>, oracle: Vec<str>, end: u64) -> str {
+    let begin = oracle.len()
+    let src = ""
+    for i in begin..end {
+        let turn = turns[i]
+        if turn.key is .New {
+            src.push("    let r$i = output(infer(Tag<Start<Origin>> {}))\n")
+        } else {
+            let p = turn.parent
+            let before = if turn.fixture != "" { "${turn.fixture} {}" }
+                else if p < begin { "${oracle[p]} {}" }
+                else {
+                    let projection = if turns[p].key is .New { "diff_boot" } else { "diff_next" }
+                    "$projection(r$p)"
+                }
+            let (d,t) = differential_controls(turn.key)
+            src.push("    let r$i = film(prepare($before),Tag<$d> {},Tag<$t> {})\n")
+        }
+    }
+    src
+}
+
+// The direct driver's type printer caps output at 16 KiB. Keep headroom for
+// tuple syntax and qualification, and allow larger batches of still frames.
+priv fn differential_batch_end(turns: Vec<DifferentialTurn>, begin: u64) -> u64 {
+    let bytes = 32u64
+    let end = begin
+    while end < turns.len() && end-begin < 16 {
+        let raw = turns[end].raw
+        let qualified = raw.len + 9
+        for i in 0..raw.len {
+            let byte = raw.byte(i)
+            if byte == 60u8 { qualified += 7 }
+            if byte == 44u8 { qualified += 8 }
+        }
+        if bytes+qualified > 15000 && end > begin { break }
+        bytes += qualified
+        end += 1
+    }
+    end
+}
+
+priv fn differential_direct(mut child: std.sys.IoChild, dir: str, src: str) -> str
+    needs { std.sys.Fs, std.sys.Stdio } fails { std.sys.IoError } {
+    std.sys.write_text(std.path.join(dir,"main.blood"),"$src}\n")?
+    child.write_all("check\n")?
+    let bytes = std.bytes.Bytes.with_capacity(16384)
+    while bytes.len() < 262144 {
+        if child.read_stdout_within(mut bytes,120_000_000_000)? == 0 { return "" }
+        let text = bytes.to_str() ?? return ""
+        if text.ends_with("\n") {
+            if text.starts_with("ERROR") {
+                let errors = std.bytes.Bytes.with_capacity(4096)
+                let _ = child.read_stderr_within(mut errors,100_000_000)?
+                std.sys.Stdio.eprintln("$text${errors.to_str() ?? ""}")
+            }
+            return text.trim().replace("arcade.","").replace(" ","")
+        }
+    }
+    ""
+}
+
+priv fn differential_check(dir: str, src: str) -> bool
+    needs { std.sys.Env, std.sys.Fs, std.sys.Process, std.sys.Stdio } fails { std.sys.IoError } {
+    std.sys.write_text(std.path.join(dir,"main.blood"),src)?
+    let cmd = std.sys.command(compiler_path())
+    std.sys.arg(mut cmd,"check")
+    std.sys.arg(mut cmd,"--all-errors")
+    std.sys.arg(mut cmd,"--db")
+    std.sys.arg(mut cmd,std.path.join(dir,".oracle-db"))
+    std.sys.in_dir(mut cmd,dir)
+    std.sys.timeout(mut cmd,180_000_000_000)
+    let checked = std.sys.Process.run_status(cmd)?
+    if checked.status is .Code { code: 0 } { return true }
+    std.sys.Stdio.eprintln("Stock check failed:\n${checked.stderr}\n${checked.stdout}")
+    false
+}
+
+// Keep the original state, effects and film intact. Use a real raster
+// from another oracle output, choosing a distinct rendering for every turn.
+priv fn oracle_raster(raw:str) -> str {
+    let body = if raw.starts_with("Film<") { arguments(raw,"Film<",2)[1].clone() } else { raw.clone() }
+    arguments(body,"Output<",3)[1].clone()
+}
+priv fn verify_raster_swap(raw:str,own:str,other:str) {
+    assert own != other && decode_pixels(other) is .Some(_)
+    let changed = raw.replace(own,other)
+    assert changed != raw && oracle_raster(changed) == other
+    assert parse_output(changed) is .None
+}
+
+priv fn verify_turn_boundaries() {
+    let board = Snapshot { event:"Walk",gun:15,x:13,y:1,shots:0,hits:0,quota:10,humans:10,wave:1,score:0 }
+    let s = TypedApp { direct:true,page:.Playing,board:.Some(board.clone()) }
+    let window = ntsc(10)
+    for now in [1u64,std.u64.MAX-2*window] {
+        for due in [now-1,now,now+window-1,now+window,now+window+1] {
+            s.deadline = due
+            let target = std.num.max(now+window,due)
+            for refresh in [now,target-1,target,target+1] {
+                s.refresh = refresh
+                let expected:Option<u64> = if refresh > target { .Some(target-now) } else { .None }
+                assert sample_delay(InputWindow {},s,.Step,now) == expected
+            }
+        }
+    }
+    s.deadline = 500_000_000
+    let grace = ntsc(600)
+    for direct in [true,false] {
+        s.direct = direct
+        for cue in [Cue.Step,Cue.Quiet] {
+            board.cue = cue
+            for animated in [true,false] {
+                board.animation = []
+                if animated { board.animation.push(Exposure { pixels:[],span:1,play:.Present(.Quiet) }) }
+                for dt in [grace-1,grace,grace+1] {
+                    let now = s.deadline+dt
+                    for span in [dt-1,dt,dt+1] {
+                        board.delay_ns = span
+                        let expected = if dt <= grace { s.deadline }
+                            else if direct && cue is .Step && !animated && dt >= span { now-span }
+                            else { now }
+                        assert reply_time(s,.Some(board.clone()),now) == expected
+                    }
+                }
+            }
+        }
+    }
+}
+priv fn verify_runtime_rows() {
+    let (width,height,last) = dimensions(ArenaGrid {})
+    assert width == 21 && height == 23 && last == 22
+    for byte in 0u64..256u64 {
+        let base = 0x282828u32
+        let field = if byte == 0 { 0x080e1du32 } else if byte%16 < 8 { base } else { base+0x303030 }
+        let text = if byte%16 == 14 { base+0xaaaaaa } else { base }
+        assert field_shade(AwardPalette {},byte,base) == field
+        assert text_shade(AwardPalette {},byte,base) == text
+    }
+    for count in 0u64..201u64 {
+        for index in 0u64..count+2 {
+            let due = if index < count { FilmOp.Show } else if index == count { FilmOp.Commit } else { FilmOp.Fail }
+            let early = if index > count { FilmOp.Fail } else { FilmOp.Wait }
+            assert film_op(index,count,true) == due && film_op(index,count,false) == early
+        }
+    }
+    for due in [0u64,1u64,500_000_000u64] {
+        let step = 10_000_000_000_000u64/599227
+        for distance in [0u64,step,step+1,ntsc(600),ntsc(600)+1,216_660_000,16*step,16*step+1,60_000_000_000] {
+            let now = due+distance
+            let display = if due == 0 { now } else if distance >= 2*step { now-distance%step-step } else { due }
+            let result = if distance > ntsc(600) { now } else { due }
+            assert corrected(DisplayClock {},due,now) == display+step
+            assert corrected(ResultClock {},due,now) == result
+        }
+    }
+    let (ok,failed) = submitted(SentJob {})
+    let (idle,error) = submitted(FailedJob {})
+    assert ok is .Waiting && !failed && idle is .Idle && error
+}
+
+test "resident differential histories match both Blood 0.0.26 oracles" {
+    provide { std.sys.Host } {
+        verify_loss_audio()
+        verify_runtime_rows()
+        verify_turn_boundaries()
+        std.sys.Stdio.write_out("Matched 40 input deadlines and 72 late-credit cases.\n")?
+        verify_clock_and_typefaces()
+        std.sys.Stdio.write_out("Matched 21 independent clock conversions, 5 glyph sequences and 32 card widths.\n")?
+        std.sys.Stdio.write_out("Matched grid, 256 palette bytes, 41004 film decisions, 54 clock boundaries and both submission results.\n")?
+        std.sys.Stdio.write_out("Matched 201 loss writes and mute, with a shared 22-stage retreat and no sweep on final loss.\n")?
+        let td = std.r#test.TempDir.with_prefix("stellar-differential-")?
+        defer std.r#test.TempDir.close_quiet(move td)
+        prepare_game(td)?
+        let dir = td.path()
+        let rules = load_rules(dir) ?? { assert false; return }
+        verify_reel_shapes(dir)
+        let turns: Vec<DifferentialTurn> = []
+        let _ = differential_add(rules,mut turns,0,.New,"Origin","")
+        assert turns.len() == 1
+        let keys = joystick()
+        for key in keys {
+            let i = differential_add(rules,mut turns,0,key,"opening","")
+            assert turns.len() == i+1
+        }
+
+        // Track the first invader without firing. Branch off this real prefix
+        // for each hit height, then roll forward from the respawn as well.
+        let prefix = 0u64
+        let reachable_hits = 0u64
+        for y in 0u64..20u64 {
+            let before = turns[prefix].frame
+            assert before.snap.y == y
+            let next = infer_turn(rules,before.state,.Wait) ?? { assert false; return }
+            let steering = differential_steer(before.snap.gun,next.snap.x)
+            let aim = infer_turn(rules,before.state,differential_fire(steering)) ?? { assert false; return }
+            let fixture = ""
+            let fire = differential_fire(steering)
+            if aim.snap.event == "Hit" { reachable_hits += 1 }
+            else {
+                fixture = differential_fixture(y,0,0)
+                fire = .Fire
+            }
+            let hit = differential_add(rules,mut turns,prefix,fire,"hit at ${y+1}",fixture)
+            assert turns.len() == hit+1
+            assert turns[hit].frame.snap.event == "Hit"
+            assert turns[hit].frame.snap.score == 290-10*y
+            assert turns[hit].frame.snap.animation.len() == 136-y
+            verify_beam(y+1,turns[hit].frame.snap.animation)
+            assert turns[hit].frame.snap.animation[22-y].palette.points == 290-10*y
+            assert turns[hit].frame.snap.animation[123-y].play == Playback.Present(.Explosion)
+            let respawn = differential_add(rules,mut turns,hit,.Wait,"after hit at ${y+1}","")
+            assert turns.len() == respawn+1 && turns[respawn].frame.snap.y == 1
+            prefix = differential_add(rules,mut turns,prefix,steering,"tracking row ${y+1}","")
+            assert turns.len() == prefix+1
+        }
+
+        // Follow the drift, firing only once the gun can reach that column.
+        let progress = 0u64
+        let wave_turns = 0u64
+        while turns[progress].frame.snap.wave < 3 && wave_turns < 240 {
+            let before = turns[progress].frame
+            let wait = infer_turn(rules,before.state,.Wait) ?? { assert false; return }
+            let gun = before.snap.gun
+            let x = wait.snap.x
+            let direction = differential_steer(gun,x)
+            let key = if before.snap.y < 20 && gun <= x+1 && x <= gun+1 && x <= 28 {
+                differential_fire(direction)
+            } else { direction }
+            progress = differential_add(rules,mut turns,progress,key,"wave replay $wave_turns","")
+            assert turns.len() == progress+1 && turns[progress].frame.snap.page is .Playing
+            wave_turns += 1
+        }
+        assert turns[progress].frame.snap.wave == 3 && turns[progress].frame.snap.event == "Clear"
+        let after_clear = differential_add(rules,mut turns,progress,.Wait,"wave three first turn","")
+        assert turns.len() == after_clear+1 && turns[after_clear].frame.snap.wave == 3
+
+        // Two full histories with different defeat conditions, followed by
+        // every possible input against each absorbing Finished state.
+        let breach = 0u64
+        for step in 1u64..211u64 {
+            breach = differential_add(rules,mut turns,breach,.Wait,"breach replay $step","")
+            assert turns.len() == breach+1
+            assert turns[breach].frame.snap.humans == 10-step/21
+        }
+        assert turns[breach].frame.snap.event == "Over"
+        let ammo = 0u64
+        let ammo_turns = 0u64
+        while turns[ammo].frame.snap.page is .Playing && ammo_turns < 100 {
+            ammo = differential_add(rules,mut turns,ammo,.RightFire,"ammunition replay $ammo_turns","")
+            assert turns.len() == ammo+1
+            ammo_turns += 1
+        }
+        assert turns[ammo].frame.snap.event == "Over" && turns[ammo].frame.snap.shots == 75
+        for parent in [breach,ammo] {
+            for key in keys {
+                let stop = differential_add(rules,mut turns,parent,key,"finished input","")
+                assert turns.len() == stop+1 && turns[stop].frame.state == turns[parent].frame.state
+            }
+        }
+
+        // The natural ammunition replay ends on a miss. On a hit with the
+        // last shot, only a completed quota saves the game.
+        let last_hit = differential_add(rules,mut turns,0,.Fire,"last shot hits below quota",differential_fixture(19,74,7))
+        assert turns.len() == last_hit+1 && turns[last_hit].frame.snap.event == "Over"
+        assert turns[last_hit].frame.snap.shots == 75 && turns[last_hit].frame.snap.hits == 8
+        let last_clear = differential_add(rules,mut turns,0,.Fire,"last shot clears quota",differential_fixture(19,74,8))
+        assert turns.len() == last_clear+1 && turns[last_clear].frame.snap.event == "Clear"
+        assert turns[last_clear].frame.snap.shots == 0 && turns[last_clear].frame.snap.wave == 2
+        let after_fixture = differential_add(rules,mut turns,last_clear,.Left,"after last-shot clear","")
+        assert turns.len() == after_fixture+1 && turns[after_fixture].frame.snap.y == 1
+
+        let driver = if std.os.target() is .Windows { ".\\blood-direct.exe" } else { "./blood-direct" }
+        let child = launch_driver(driver,dir)?
+        defer std.sys.IoChild.abort(move child)
+        let oracle: Vec<str> = []
+        let first_raster = ""
+        let alternate = ""
+        let swaps = 0u64
+        let batches = 0u64
+        let cli_runs = 0u64
+        let cli = differential_header()
+        let cli_calls = "pub fn main() {\n"
+        while oracle.len() < turns.len() {
+            let begin = oracle.len()
+            let end = differential_batch_end(turns,begin)
+            let body = differential_body(turns,oracle,end)
+            let pack = "    let result = ("
+            for i in begin..end { pack.push("r$i,") }
+            pack.push("DiffEnd {})\n")
+            let raw = differential_direct(mut child,dir,"${differential_header()}pub fn main() {\n$body$pack")?
+            assert raw.starts_with("(") && raw.ends_with(")")
+            let tuple = "Batch<${raw[1..raw.len-1]}>"
+            let outputs = arguments(tuple,"Batch<",end-begin+1)
+            assert outputs.len() == end-begin+1 && outputs[end-begin] == "DiffEnd"
+            cli.push("priv fn diff_case_$begin() {\n$body")
+            cli_calls.push("    diff_case_$begin()\n")
+            for i in begin..end {
+                let actual = outputs[i-begin]
+                if actual != turns[i].raw {
+                    std.sys.Stdio.eprintln("Differential mismatch at turn $i (${turns[i].label}): ${turns[i].raw}\nOracle: $actual")
+                    assert false
+                    return
+                }
+                let expected = parse_output(actual) ?? { assert false; return }
+                assert expected.state == turns[i].frame.state && expected.snap == turns[i].frame.snap
+                let turn = turns[i]
+                let before = if turn.key is .New { "" } else if turn.fixture != "" { turn.fixture.clone() }
+                    else { oracle[turn.parent].clone() }
+                let req = request_for(turn.key) ?? { assert false; return }
+                let input = resident_query(before,req) ?? { assert false; return }
+                let receipt = "Receipt<$input,$actual>"
+                let tape = CompilerTape { state:before.clone(),rules:rules.clone() }
+                for key in joystick() {
+                    if key == turn.key { continue }
+                    let sibling = request_for(key) ?? { assert false; return }
+                    assert accept_answer(mut tape,sibling,receipt) is .None
+                    assert tape.state == before && tape.answers.len() == 0
+                }
+                assert accept_answer(mut tape,req,receipt) == .Some(expected.snap.clone())
+                assert tape.state == expected.state && tape.answers.len() == 1
+                let checkpoint = arguments(expected.state,"Tag<",1)[0].clone()
+                let board = if checkpoint.starts_with("Finished<") { arguments(checkpoint,"Finished<",1)[0].clone() }
+                    else { arguments(arguments(checkpoint,"Running<",2)[0],"Frame<",2)[0].clone() }
+                let score = differential_nat(expected.snap.score)
+                let raised = differential_nat(expected.snap.score+1)
+                let altered = actual.replace(board,board.replace(",$score>",",$raised>"))
+                assert parse_output(altered) is .Some(f) && f.snap.score == expected.snap.score+1
+                assert verify_response(rules,before,turn.key,altered) is .None
+                tape.state = before.clone()
+                assert accept_answer(mut tape,req,"Receipt<$input,$altered>") is .None
+                assert tape.state == before && tape.answers.len() == 1
+                assert tape.answers.get_cloned(turn_source(input)) == .Some(receipt.clone())
+                verify_presentation(actual,turns[i].frame.snap)
+                let own = oracle_raster(actual)
+                if i == 0 { first_raster = own.clone() }
+                if own != first_raster {
+                    if alternate.is_empty() {
+                        alternate = own.clone()
+                        for prior in 0..i {
+                            verify_raster_swap(turns[prior].raw,first_raster,alternate)
+                            swaps += 1
+                        }
+                    }
+                    verify_raster_swap(actual,own,first_raster)
+                    swaps += 1
+                } else if !alternate.is_empty() {
+                    verify_raster_swap(actual,own,alternate)
+                    swaps += 1
+                }
+                if expected.snap.event == "Miss" { verify_beam(0,expected.snap.animation) }
+                oracle.push(expected.state)
+                cli.push("    let _verified$i: ${turns[i].raw} = r$i\n")
+            }
+            cli.push("}\n")
+            // The CLI has no type-printing cap: group its independent
+            // assertions into larger invocations to amortize startup.
+            if cli.len > 48000 || end == turns.len() {
+                assert differential_check(dir,"$cli$cli_calls}\n")?
+                cli = differential_header()
+                cli_calls = "pub fn main() {\n"
+                cli_runs += 1
+            }
+            batches += 1
+        }
+        assert swaps == turns.len()
+        std.sys.Stdio.write_out("Rejected ${turns.len()} independently altered scores against their original queries.\n")?
+        std.sys.Stdio.write_out("Matched ${turns.len()} synthetic receipts and rejected all sibling input substitutions before caching.\n")?
+        std.sys.Stdio.write_out("Rejected ${turns.len()} relabelled receipts with valid inputs and altered scores; prior cache contents intact.\n")?
+        std.sys.Stdio.write_out("Rejected $swaps mismatched rasters drawn from valid oracle outputs.\n")?
+        std.sys.Stdio.write_out("Compared ${turns.len()} outputs, HUD texts, film sequences, layers, audio and failure policies in $batches direct batches and $cli_runs plain checks: 20 hit heights ($reachable_hits reachable), $wave_turns turns to wave 3, 210 turns to civilian defeat, $ammo_turns turns to ammunition defeat, 12 finished inputs, and 3 last-shot fixture outputs.\n")?
+    }
+}

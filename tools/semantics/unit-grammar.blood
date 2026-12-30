@@ -1,0 +1,160 @@
+priv fn grammar_pattern_matches(actual: Pattern, expected: Pattern) -> bool {
+    actual.name == expected.name && actual.args == expected.args
+}
+
+priv fn grammar_nodes_match(actual: Vec<Pattern>, expected: Vec<Pattern>) -> bool {
+    if actual.len() != expected.len() { return false }
+    for i in 0..actual.len() {
+        if !grammar_pattern_matches(actual[i],expected[i]) { return false }
+    }
+    true
+}
+
+priv fn grammar_clauses_match(actual: Vec<Clause>, expected: Vec<Clause>) -> bool {
+    if actual.len() != expected.len() { return false }
+    for i in 0..actual.len() {
+        let a = actual[i]
+        let e = expected[i]
+        if a.vars != e.vars || a.head != e.head || a.receiver != e.receiver || a.bounds.len() != e.bounds.len() {
+            return false
+        }
+        for j in 0..a.bounds.len() {
+            if a.bounds[j].subject != e.bounds[j].subject || a.bounds[j].goal != e.bounds[j].goal { return false }
+        }
+    }
+    true
+}
+
+priv fn grammar_matches(actual: Grammar, expected: Grammar) -> bool {
+    grammar_nodes_match(actual.nodes,expected.nodes) && grammar_clauses_match(actual.clauses,expected.clauses)
+}
+
+priv fn grammar_parse_seed() -> Grammar {
+    Grammar {
+        nodes: [Pattern { name:"Seed" },Pattern { name:"Root" }],
+        clauses: [Clause { vars:[], bounds:[], head:0, receiver:1 }],
+    }
+}
+
+test "write evidence grammar rollback" {
+    let valid = "impl Out<B> for Box<C> {}\n"
+    // This clause allocates Broken and a tuple child before failing.
+    let invalid = "${valid}impl Broken for (D,?) {}"
+    let seed = grammar_parse_seed()
+    let appended = Grammar {
+        nodes: [Pattern { name:"Seed" },Pattern { name:"Root" },Pattern { name:"B" },
+            Pattern { name:"Out",args:[2] },Pattern { name:"C" },Pattern { name:"Box",args:[4] }],
+        clauses: [Clause { vars:[],bounds:[],head:0,receiver:1 },Clause { vars:[],bounds:[],head:3,receiver:5 }],
+    }
+    let production = grammar_parse_seed()
+    let trace = grammar_parse_seed()
+    let log:Vec<str> = []
+    assert parse_clauses(mut production,valid) && grammar_matches(production,appended)
+    assert trace_parse_clauses(mut log,0,mut trace,valid) && log.is_empty() && grammar_matches(trace,production)
+
+    let production = grammar_parse_seed()
+    let trace = grammar_parse_seed()
+    assert !parse_clauses(mut production,invalid) && grammar_matches(production,seed)
+    assert !trace_parse_clauses(mut log,0,mut trace,invalid) && grammar_matches(trace,production)
+    assert log == ["28:2:2","30:2:1"]
+
+    let leaked_nodes = appended.nodes.clone()
+    leaked_nodes.push(Pattern { name:"Broken" })
+    leaked_nodes.push(Pattern { name:"D" })
+    let nodes_fault = grammar_parse_seed()
+    let nodes_log:Vec<str> = []
+    assert !trace_parse_clauses(mut nodes_log,28,mut nodes_fault,invalid)
+    assert grammar_nodes_match(nodes_fault.nodes,leaked_nodes) && grammar_clauses_match(nodes_fault.clauses,seed.clauses)
+    assert nodes_log == ["28:8:2","30:8:1"]
+
+    let clauses_fault = grammar_parse_seed()
+    let clauses_log:Vec<str> = []
+    assert !trace_parse_clauses(mut clauses_log,30,mut clauses_fault,invalid)
+    assert grammar_nodes_match(clauses_fault.nodes,seed.nodes) && grammar_clauses_match(clauses_fault.clauses,appended.clauses)
+    assert clauses_log == ["28:2:2","30:2:2"]
+}
+
+priv fn grammar_ids_record(site:u64, ids:Vec<u64>) -> str {
+    let text = "$site"
+    for id in ids { text.push(":$id") }
+    text
+}
+
+priv fn grammar_plan_matches(actual:Plan, expected:Plan) -> bool {
+    if actual.head != expected.head || actual.receiver != expected.receiver ||
+        !grammar_nodes_match(actual.nodes,expected.nodes) || actual.bounds.len() != expected.bounds.len() {
+        return false
+    }
+    for i in 0..actual.bounds.len() {
+        let a = actual.bounds[i]
+        let e = expected.bounds[i]
+        if a.receiver != e.receiver || a.head != e.head || a.ticket != e.ticket { return false }
+    }
+    true
+}
+
+priv fn grammar_compiler_fixture() -> Grammar {
+    // impl<X: Needs> Out<X> for Box<X> {}
+    // impl Out<B> for Box<C> {}
+    Grammar {
+        nodes: [Pattern { name:"Needs" },Pattern { name:"X" },Pattern { name:"Out",args:[1] },
+            Pattern { name:"X" },Pattern { name:"Box",args:[3] },Pattern { name:"B" },
+            Pattern { name:"Out",args:[5] },Pattern { name:"C" },Pattern { name:"Box",args:[7] }],
+        clauses: [Clause { vars:["X"],bounds:[Bound { subject:"X",goal:0 }],head:2,receiver:4 },
+            Clause { vars:[],bounds:[],head:6,receiver:8 }],
+    }
+}
+
+test "write evidence grammar rule compilation" {
+    let fixture = grammar_compiler_fixture()
+    let first = Plan {
+        nodes: [Pattern { name:"" },Pattern { name:"Box",args:[0] },Pattern { name:"Out",args:[0] },Pattern { name:"Needs" }],
+        bounds: [Obligation { receiver:0,head:3 }], head:2, receiver:1,
+    }
+    let second = Plan {
+        nodes: [Pattern { name:"C" },Pattern { name:"Box",args:[0] },Pattern { name:"B" },Pattern { name:"Out",args:[2] }],
+        head:3, receiver:1,
+    }
+    let production = compile_rules(fixture) ?? { assert false; return }
+    assert grammar_matches(production.source,fixture)
+    assert production.plans.len() == 2 && production.index.len() == 1
+    assert grammar_plan_matches(production.plans[0],first) && grammar_plan_matches(production.plans[1],second)
+    assert production.index.get_cloned("Out:Box") == .Some([0u64,1u64])
+
+    for fault in [0u64,145u64,151u64,164u64,167u64,169u64] {
+        let log:Vec<str> = []
+        let actual = trace_compile_rules(mut log,fault,fixture) ?? { assert false; return }
+        assert grammar_matches(actual.source,production.source)
+        assert grammar_plan_matches(actual.plans[0],production.plans[0])
+        assert log.len() == 10
+        let first_writes:Vec<str> = ["145:Out","151:Out:Box","164:0","167:0","169:1"]
+        for i in 0..first_writes.len() { assert log[i] == first_writes[i] }
+        let second_writes:Vec<str> = match fault {
+            145 => ["145:AltOut","151:AltOut:Box","164:1","167:1","169:2"],
+            151 => ["145:Out","151:Out:AltBox","164:1","167:1","169:2"],
+            164 => ["145:Out","151:Out:Box","164:0:99","167:0:99","169:2"],
+            167 => ["145:Out","151:Out:Box","164:0:1","167:0","169:2"],
+            169 => ["145:Out","151:Out:Box","164:0:1","167:0:1","169:1"],
+            _ => ["145:Out","151:Out:Box","164:0:1","167:0:1","169:2"],
+        }
+        for i in 0..second_writes.len() { assert log[5+i] == second_writes[i] }
+        if fault == 169 { assert actual.plans.len() == 1 }
+        else {
+            assert actual.plans.len() == production.plans.len()
+            assert grammar_plan_matches(actual.plans[1],production.plans[1])
+        }
+        let out_box:Vec<u64> = match fault {
+            145 | 151 | 167 => [0],
+            164 => [0,99],
+            _ => [0,1],
+        }
+        assert actual.index.get_cloned("Out:Box") == .Some(out_box)
+        if fault == 145 {
+            assert actual.index.len() == 2 && actual.index.get_cloned("AltOut:Box") == .Some([1u64])
+        } else if fault == 151 {
+            assert actual.index.len() == 2 && actual.index.get_cloned("Out:AltBox") == .Some([1u64])
+        } else {
+            assert actual.index.len() == production.index.len()
+        }
+    }
+}

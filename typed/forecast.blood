@@ -1,0 +1,102 @@
+namespace arcade;
+
+// Six independent continuations share one random draw. Only the selected
+// continuation becomes the next state. No speculation crosses a second tick.
+@derive(Copy) pub struct Drawn<B,R,X,Q,N> {}
+pub trait Prepare<Via,O> {}
+impl<F,S: Roll<Via1,R,X,Q,N>,R,X,Q,N,Via1> Prepare<Via1,Drawn<F,R,X,Q,N>> for Running<F,S> {}
+impl<B> Prepare<Z,Finished<B>> for Finished<B> {}
+impl<B: Resolve<Via1,D,T,R,X,Q,F>,E,R,X,Q,N,D,T,F: Save<N,O>,O,Via1>
+    Advance<(F,Via1),D,T,O> for Drawn<Frame<B,E>,R,X,Q,N> {}
+pub fn prepare<S: Prepare<Via1,O>,O,Via1>(_s: Tag<S>) -> Tag<O> { Tag<O> {} }
+
+@derive(Copy) pub struct Six<A,B,C,D,E,F> {}
+// The same frame determines pixels, page, audio and scheduling. A caller
+// cannot pair a state with another turn's raster or choose a different cue.
+@derive(Copy) pub struct Continue {}
+@derive(Copy) pub struct Final {}
+@derive(Copy) pub struct Pulse {}
+@derive(Copy) pub struct AfterShot {}
+@derive(Copy) pub struct AfterHit {}
+@derive(Copy) pub struct AfterEscape {}
+@derive(Copy) pub struct Silence {}
+@derive(Copy) pub struct Intermission {}
+@derive(Copy) pub struct Halt {}
+@derive(Copy) pub struct StepSound {}
+@derive(Copy) pub struct Laser {}
+@derive(Copy) pub struct Alarm {}
+@derive(Copy) pub struct EndSound {}
+@derive(Copy) pub struct Effects<Page,Sound,Clock> {}
+pub trait Signals<A> {}
+impl<B> Signals<Effects<Continue,StepSound,Pulse>> for Frame<B,Walk> {}
+impl<B> Signals<Effects<Continue,Silence,AfterShot>> for Frame<B,Miss> {}
+impl<B> Signals<Effects<Continue,Silence,AfterHit>> for Frame<B,Hit> {}
+impl<B> Signals<Effects<Continue,Silence,AfterEscape>> for Frame<B,Lost> {}
+impl<B> Signals<Effects<Continue,Silence,Intermission>> for Frame<B,Clear> {}
+impl<B> Signals<Effects<Final,EndSound,Halt>> for Frame<B,Over> {}
+
+// The film can refine the base clock without changing the page or cue.
+// Finished checkpoints use Still<Pulse> even after a terminal reel.
+pub trait StillClock {}
+impl StillClock for Pulse {}
+impl StillClock for Halt {}
+// The last round can miss or hit. A quota hit takes priority over
+// exhaustion, and only a final breach omits the loss sweep.
+pub trait PlaysMiss {}
+pub trait PlaysHit {}
+pub trait PlaysClear {}
+pub trait PlaysLoss {}
+pub trait PlaysLast {}
+impl<B> PlaysMiss for Frame<B,Miss> {}
+impl<B> PlaysMiss for Frame<B,Over> {}
+impl<B> PlaysHit for Frame<B,Hit> {}
+impl<B> PlaysHit for Frame<B,Over> {}
+impl<B> PlaysClear for Frame<B,Clear> {}
+impl<B> PlaysLoss for Frame<B,Lost> {}
+impl<B> PlaysLast for Frame<B,Over> {}
+pub trait Erasure {}
+impl Erasure for KeepGun {}
+impl Erasure for ClearGun {}
+pub trait Separate {}
+impl Separate for LT {}
+impl Separate for GT {}
+// A binary numeral has no redundant high zero. Score arithmetic belongs
+// to Resolve; here we only constrain the payload's representation.
+pub trait ReelNumber {}
+pub trait NonzeroReelNumber {}
+impl ReelNumber for Z {}
+impl<N: ReelNumber> ReelNumber for Odd<N> {}
+impl<N: NonzeroReelNumber> ReelNumber for Even<N> {}
+impl<N: ReelNumber> NonzeroReelNumber for Odd<N> {}
+impl<N: NonzeroReelNumber> NonzeroReelNumber for Even<N> {}
+pub trait FilmSignals<Via,F,A> {}
+impl<F: Signals<Effects<P,S,C>>,P,S,C: StillClock>
+    FilmSignals<C,F,Effects<P,S,C>> for Still<Pulse> {}
+impl<F: Signals<Effects<P,S,Pulse>>,P,S>
+    FilmSignals<Pulse,F,Effects<P,S,Steered>> for Still<Steered> {}
+impl<F: Signals<A> + PlaysMiss,A,Y: ShotRow,X: ScreenColumn,G: ScreenColumn + Cmp<V,X,R>,V,R: Separate,T: FullTrail>
+    FilmSignals<(V,R),F,A> for Reel<Laser,Raster<RowCons<Row<Y,Px<X,InkEnemy>>,
+        RowCons<Row<GunRow,Px<G,InkGun>>,NoRows>>>,Px<G,InkBeam>,T,Stop> {}
+impl<F: Signals<A> + PlaysHit,A,Y: Trail<T>,G: ScreenColumn,T,N: ReelNumber>
+    FilmSignals<Z,F,A> for Reel<Laser,Raster<RowCons<Row<Y,Px<G,InkEnemy>>,
+        RowCons<Row<GunRow,Px<G,InkGun>>,NoRows>>>,Px<G,InkBeam>,T,
+        Flash<Award<N,SetColor25,Explosion13>,Raster<RowCons<Row<Y,Px<G,InkScore>>,
+        RowCons<Row<GunRow,Px<G,InkGun>>,NoRows>>>>> {}
+impl<F: Signals<A> + PlaysClear,A,Y: Trail<T>,G: ScreenColumn,T,N: ReelNumber,W: ReelNumber,B: ReelNumber>
+    FilmSignals<Z,F,A> for Reel<Laser,Raster<RowCons<Row<Y,Px<G,InkEnemy>>,
+        RowCons<Row<GunRow,Px<G,InkGun>>,NoRows>>>,Px<G,InkBeam>,T,
+        Flash<Award<N,SetColor25,Celebrate<Explosion13,W,B>>,Raster<RowCons<Row<Y,Px<G,InkScore>>,
+        RowCons<Row<GunRow,Px<G,InkGun>>,NoRows>>>>> {}
+impl<F: Signals<A> + PlaysLoss,A,G: ScreenColumn + Cmp<V,X,R>,V,R: Pick<KeepGun,ClearGun,KeepGun,M>,X: ScreenColumn,T: FullTrail,M: Erasure>
+    FilmSignals<(V,R),F,A> for Reel<Alarm,Raster<RowCons<Row<GunRow,Px<G,InkGun>>,NoRows>>,
+        Px<X,InkRetreat>,TurnBack<Odd<Even<Odd<Even<Odd<Z>>>>>,T>,ErasePair<M>> {}
+impl<F: Signals<A> + PlaysLast,A,G: ScreenColumn + Cmp<V,X,R>,V,R: Pick<KeepGun,ClearGun,KeepGun,M>,X: ScreenColumn,T: FullTrail,M: Erasure>
+    FilmSignals<(V,R),F,A> for Reel<FinalAlarm,Raster<RowCons<Row<GunRow,Px<G,InkGun>>,NoRows>>,
+        Px<X,InkRetreat>,TurnBack<Odd<Even<Odd<Even<Odd<Z>>>>>,T>,ErasePair<M>> {}
+
+@derive(Copy) pub struct Output<S,Pixels,A> {}
+pub fn output<S: Visible<F>,F: Rasterize<Via,P> + Signals<A>,Via,P,A>(_s: Tag<S>)
+    -> Output<Tag<S>,Tag<P>,A> { Output<Tag<S>,Tag<P>,A> {} }
+pub fn pack<A,B,C,D,E,F>(_a:A,_b:B,_c:C,_d:D,_e:E,_f:F) -> Six<A,B,C,D,E,F> {
+    Six<A,B,C,D,E,F> {}
+}

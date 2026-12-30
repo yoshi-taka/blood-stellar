@@ -1,0 +1,290 @@
+namespace stellar;
+
+priv trait BoxGap<N> {}
+impl BoxGap<D8> for MainBox {}
+impl BoxGap<Dec<D1,D9>> for CardBox {}
+impl BoxGap<D9> for MenuBox {}
+impl BoxGap<D8> for ControlsBox {}
+impl BoxGap<D7> for SessionBox {}
+priv fn box_gap<T:BoxGap<N>,N:SfxNumber>(_w:Widget<T>) -> f32 {
+    SfxNumber.value(SfxType<N> {}).to_f32()
+}
+
+@derive(Copy) priv struct MainBox {}
+impl PanelBox for MainBox {
+    fn layout(_w: Widget<MainBox>) -> (str,ui.Box) {
+        ("main",ui.Box { h: .Fill, align: .Center, justify: .Center, gap: box_gap(_w) })
+    }
+}
+@derive(Copy) priv struct CardBox {}
+impl PanelBox for CardBox {
+    fn layout(_w: Widget<CardBox>) -> (str,ui.Box) {
+        ("card",ui.Box { h: .Fixed(arena_size().h), align: .Center, justify: .Center, gap: box_gap(_w) })
+    }
+}
+@derive(Copy) priv struct MenuBox {}
+impl PanelBox for MenuBox {
+    fn layout(_w: Widget<MenuBox>) -> (str,ui.Box) { ("menu",ui.Box { w: .Hug, gap: box_gap(_w) }) }
+}
+@derive(Copy) priv struct ControlsBox {}
+impl PanelBox for ControlsBox {
+    fn layout(_w: Widget<ControlsBox>) -> (str,ui.Box) { ("controls",ui.Box { w: .Hug, gap: box_gap(_w) }) }
+}
+@derive(Copy) priv struct SessionBox {}
+impl PanelBox for SessionBox {
+    fn layout(_w: Widget<SessionBox>) -> (str,ui.Box) { ("session",ui.Box { w: .Hug, gap: box_gap(_w) }) }
+}
+
+@derive(Copy) priv struct HudInk {}
+impl PanelInk<Dec<D1,D6>,D0,Hue<Dec<Dec<D1,D5>,D7>,Dec<Dec<D2,D1>,D2>,Dec<Dec<D2,D5>,D5>>> for HudInk {}
+@derive(Copy) priv struct PromptInk {}
+impl PanelInk<Dec<D1,D5>,D0,Hue<Dec<Dec<D1,D5>,D7>,Dec<Dec<D2,D1>,D2>,Dec<Dec<D2,D5>,D5>>> for PromptInk {}
+@derive(Copy) priv struct FailedInk {}
+impl PanelInk<Dec<D1,D5>,D0,Hue<Dec<Dec<D2,D5>,D5>,Dec<Dec<D1,D0>,D7>,Dec<Dec<D1,D2>,D9>>> for FailedInk {}
+@derive(Copy) priv struct PausedInk {}
+impl PanelInk<Dec<D1,D5>,D0,Hue<Dec<Dec<D2,D5>,D5>,Dec<Dec<D2,D1>,D3>,Dec<Dec<D1,D2>,D8>>> for PausedInk {}
+@derive(Copy) priv struct TypeInk {}
+impl PanelInk<Dec<D1,D3>,D0,Hue<Dec<Dec<D1,D0>,D1>,Dec<Dec<D2,D3>,D9>,Dec<Dec<D2,D1>,D3>>> for TypeInk {}
+@derive(Copy) priv struct HeadingInk {}
+impl PanelInk<Dec<D3,D2>,D0,Hue<Dec<Dec<D1,D0>,D1>,Dec<Dec<D2,D3>,D9>,Dec<Dec<D2,D1>,D3>>> for HeadingInk {}
+@derive(Copy) priv struct BodyInk {}
+impl PanelInk<Dec<D1,D6>,D0,Hue<Dec<Dec<D2,D2>,D4>,Dec<Dec<D2,D3>,D0>,Dec<Dec<D2,D5>,D4>>> for BodyInk {}
+
+impl LabelStyle for HudInk { fn style(w:Widget<HudInk>) -> (f32,u8,u32) { panel_style(w) } }
+impl LabelStyle for PromptInk { fn style(w:Widget<PromptInk>) -> (f32,u8,u32) { panel_style(w) } }
+impl LabelStyle for FailedInk { fn style(w:Widget<FailedInk>) -> (f32,u8,u32) { panel_style(w) } }
+impl LabelStyle for PausedInk { fn style(w:Widget<PausedInk>) -> (f32,u8,u32) { panel_style(w) } }
+impl LabelStyle for TypeInk { fn style(w:Widget<TypeInk>) -> (f32,u8,u32) { panel_style(w) } }
+impl LabelStyle for HeadingInk { fn style(w:Widget<HeadingInk>) -> (f32,u8,u32) { panel_style(w) } }
+impl LabelStyle for BodyInk { fn style(w:Widget<BodyInk>) -> (f32,u8,u32) { panel_style(w) } }
+
+@derive(Copy) priv struct StartTitle {}
+impl PanelButton for StartTitle {
+    fn button(_w: Widget<StartTitle>) -> (str,str,TypedMsg) { ("start","Start  [Enter]",.Start) }
+}
+@derive(Copy) priv struct ShowDirections {}
+impl PanelButton for ShowDirections {
+    fn button(_w: Widget<ShowDirections>) -> (str,str,TypedMsg) { ("directions","Directions  [Space]",.Help) }
+}
+@derive(Copy) priv struct StartFromHelp {}
+impl PanelButton for StartFromHelp {
+    fn button(_w: Widget<StartFromHelp>) -> (str,str,TypedMsg) { ("go","Start  [Space]",.Start) }
+}
+@derive(Copy) priv struct PlayAgain {}
+impl PanelButton for PlayAgain {
+    fn button(_w: Widget<PlayAgain>) -> (str,str,TypedMsg) { ("replay","Play again  [Space]",.Start) }
+}
+@derive(Copy) priv struct NewGame {}
+impl PanelButton for NewGame {
+    fn button(_w: Widget<NewGame>) -> (str,str,TypedMsg) { ("new","New [N]",.New) }
+}
+@derive(Copy) priv struct MuteSound {}
+impl PanelButton for MuteSound {
+    fn button(_w: Widget<MuteSound>) -> (str,str,TypedMsg) { ("mute","Mute [M]",.Mute) }
+}
+@derive(Copy) priv struct UnmuteSound {}
+impl PanelButton for UnmuteSound {
+    fn button(_w: Widget<UnmuteSound>) -> (str,str,TypedMsg) { ("mute","Unmute [M]",.Mute) }
+}
+@derive(Copy) priv struct QuitGame {}
+impl PanelButton for QuitGame {
+    fn button(_w: Widget<QuitGame>) -> (str,str,TypedMsg) { ("quit","Quit [Q]",.Quit) }
+}
+@derive(Copy) priv struct MoveLeft {}
+impl PanelButton for MoveLeft {
+    fn button(_w: Widget<MoveLeft>) -> (str,str,TypedMsg) { ("left","< [A]",.Left) }
+}
+@derive(Copy) priv struct MoveRight {}
+impl PanelButton for MoveRight {
+    fn button(_w: Widget<MoveRight>) -> (str,str,TypedMsg) { ("right","> [D]",.Right) }
+}
+@derive(Copy) priv struct FireShot {}
+impl PanelButton for FireShot {
+    fn button(_w: Widget<FireShot>) -> (str,str,TypedMsg) { ("fire","Fire [Space]",.Fire) }
+}
+@derive(Copy) priv struct WaitTurn {}
+impl PanelButton for WaitTurn {
+    fn button(_w: Widget<WaitTurn>) -> (str,str,TypedMsg) { ("wait","Wait [Enter]",.Wait) }
+}
+@derive(Copy) priv struct PauseGame {}
+impl PanelButton for PauseGame {
+    fn button(_w: Widget<PauseGame>) -> (str,str,TypedMsg) { ("pause","Pause [P]",.Pause) }
+}
+@derive(Copy) priv struct ResumeGame {}
+impl PanelButton for ResumeGame {
+    fn button(_w: Widget<ResumeGame>) -> (str,str,TypedMsg) { ("pause","Resume [P]",.Pause) }
+}
+@derive(Copy) priv struct LeftAndFire {}
+impl PanelButton for LeftAndFire {
+    fn button(_w: Widget<LeftAndFire>) -> (str,str,TypedMsg) { ("leftfire","Left+Fire [Z]",.LeftFire) }
+}
+@derive(Copy) priv struct RightAndFire {}
+impl PanelButton for RightAndFire {
+    fn button(_w: Widget<RightAndFire>) -> (str,str,TypedMsg) { ("rightfire","Right+Fire [C]",.RightFire) }
+}
+
+@derive(Copy) priv struct Logo {}
+impl PanelArt for Logo {
+    fn canvas_size(_w: Widget<Logo>) -> (str,ui.Size) { ("logo",ui.Size { w: 144.0, h: 28.0 }) }
+    fn paint(_w: Widget<Logo>, _s: TypedApp, mut c: ui.canvas.Ctx) { tv_logo(mut c) }
+}
+@derive(Copy) priv struct ArenaArt<Overlay> {}
+impl<Overlay: ArenaOverlay> PanelArt for ArenaArt<Overlay> {
+    fn canvas_size(_w: Widget<ArenaArt<Overlay>>) -> (str,ui.Size) { ("arena",arena_size()) }
+    fn paint(_w: Widget<ArenaArt<Overlay>>, s: TypedApp, mut c: ui.canvas.Ctx) {
+        tv_arena(s,mut c)
+        ArenaOverlay.paint(Widget<Overlay> {},mut c)
+        failure_overlay(Widget<FailureLayer> {},s,mut c)
+    }
+}
+priv trait ArenaOverlay { fn paint(_w: Widget<Self>, mut c: ui.canvas.Ctx) }
+@derive(Copy) priv struct NoOverlay {}
+impl ArenaOverlay for NoOverlay { fn paint(_w: Widget<NoOverlay>, mut _c: ui.canvas.Ctx) {} }
+@derive(Copy) priv struct PauseBars {}
+impl ArenaOverlay for PauseBars { fn paint(_w: Widget<PauseBars>, mut c: ui.canvas.Ctx) { tv_pause(mut c) } }
+
+@derive(Copy) priv struct FailureLayer {}
+@derive(Copy) priv struct FailureMark {}
+impl ArenaOverlay for FailureMark { fn paint(_w:Widget<FailureMark>,mut c:ui.canvas.Ctx) { tv_failed(mut c) } }
+impl HudBranch<HasFailed,FailureMark,NoOverlay> for FailureLayer {}
+priv fn failure_overlay<K:HudBranch<F,Y,N>,F:HudFlag,Y:ArenaOverlay,N:ArenaOverlay>(
+    _slot:Widget<K>,s:TypedApp,mut c:ui.canvas.Ctx) {
+    if HudFlag.read(Widget<F> {},s) { ArenaOverlay.paint(Widget<Y> {},mut c) }
+    else { ArenaOverlay.paint(Widget<N> {},mut c) }
+}
+@derive(Copy) priv struct Counters {}
+@derive(Copy) priv struct MuteNotice {}
+@derive(Copy) priv struct SoundControl {}
+@derive(Copy) priv struct BoardLabels {}
+@derive(Copy) priv struct ArenaStatus {}
+@derive(Copy) priv struct PanelStatus<Normal> {}
+impl HudBranch<HasBoard,BoardCounters,EmptyCounters> for Counters {}
+impl HudBranch<IsMuted,MutedText,NoText> for MuteNotice {}
+impl HudBranch<IsMuted,Button<UnmuteSound>,Button<MuteSound>> for SoundControl {}
+impl HudBranch<HasBoard,(Label<FrameTypeText,TypeInk>,Label<RowTypeText,TypeInk>),EmptyWidget> for BoardLabels {}
+impl HudBranch<HasBoard,Prompt<BoardStats>,Prompt<NoBoardPrompt>> for ArenaStatus {}
+impl<W> HudBranch<HasFailed,Label<StatusText<FailedText>,FailedInk>,W> for PanelStatus<W> {}
+impl PanelWords for Counters { fn words(w:Widget<Counters>,s:TypedApp) -> str { branch_text(w,s) } }
+impl PanelWords for MuteNotice { fn words(w:Widget<MuteNotice>,s:TypedApp) -> str { branch_text(w,s) } }
+impl DrawWidget for SoundControl {
+    fn draw(w:Widget<SoundControl>,s:TypedApp,mut v:ui.View<TypedMsg>) { branch_widget(w,s,mut v) }
+}
+impl DrawWidget for BoardLabels {
+    fn draw(w:Widget<BoardLabels>,s:TypedApp,mut v:ui.View<TypedMsg>) { branch_widget(w,s,mut v) }
+}
+impl DrawWidget for ArenaStatus {
+    fn draw(w:Widget<ArenaStatus>,s:TypedApp,mut v:ui.View<TypedMsg>) { branch_widget(w,s,mut v) }
+}
+impl<W:DrawWidget> DrawWidget for PanelStatus<W> {
+    fn draw(w:Widget<PanelStatus<W>>,s:TypedApp,mut v:ui.View<TypedMsg>) { branch_widget(w,s,mut v) }
+}
+
+// Page markers from navigation.blood select complete widget trees, including
+// the prompt, keyboard actions, optional controls, and board annotations.
+@derive(Copy) priv struct Screen<Body,Status,Controls,Keys> {}
+impl<Body: DrawWidget,Status: DrawWidget,Controls: DrawWidget,Keys: DrawWidget> DrawWidget
+    for Screen<Body,Status,Controls,Keys> {
+    fn draw(_w: Widget<Screen<Body,Status,Controls,Keys>>, s: TypedApp, mut v: ui.View<TypedMsg>) {
+        draw_widget<Column<MainBox,(
+            Label<HudText<JoinText<Counters,JoinText<SpeedText,MuteNotice>>>,HudInk>,
+            Body,
+            PanelStatus<Status>,
+            (Controls,Keys)
+        )>>(s,mut v)
+    }
+}
+@derive(Copy) priv struct Prompt<W> {}
+impl<W: PanelWords> DrawWidget for Prompt<W> {
+    fn draw(_w: Widget<Prompt<W>>, s: TypedApp, mut v: ui.View<TypedMsg>) {
+        draw_widget<Label<StatusText<W>,PromptInk>>(s,mut v)
+    }
+}
+@derive(Copy) priv struct BodyText<W> {}
+impl<W: PanelCaption> DrawWidget for BodyText<W> {
+    fn draw(_w: Widget<BodyText<W>>, s: TypedApp, mut v: ui.View<TypedMsg>) {
+        draw_widget<Label<W,BodyInk>>(s,mut v)
+    }
+}
+@derive(Copy) priv struct SessionButtons {}
+impl DrawWidget for SessionButtons {
+    fn draw(_w: Widget<SessionButtons>, s: TypedApp, mut v: ui.View<TypedMsg>) {
+        draw_widget<(Button<NewGame>,SoundControl,Button<QuitGame>)>(s,mut v)
+    }
+}
+@derive(Copy) priv struct Card<Name,Body> {}
+impl<Name: PanelWords,Body: DrawWidget> DrawWidget for Card<Name,Body> {
+    fn draw(_w: Widget<Card<Name,Body>>, s: TypedApp, mut v: ui.View<TypedMsg>) {
+        draw_widget<Column<CardBox,(Canvas<Logo>,Label<Heading<Name>,HeadingInk>,Body,Row<MenuBox,SessionButtons>)>>(s,mut v)
+    }
+}
+@derive(Copy) priv struct ArenaBody<Overlay> {}
+impl<Overlay: ArenaOverlay> DrawWidget for ArenaBody<Overlay> {
+    fn draw(_w: Widget<ArenaBody<Overlay>>, s: TypedApp, mut v: ui.View<TypedMsg>) {
+        draw_widget<(
+            BoardLabels,
+            Canvas<ArenaArt<Overlay>>
+        )>(s,mut v)
+    }
+}
+@derive(Copy) priv struct Controls<PauseAction> {}
+impl<PauseAction: PanelButton> DrawWidget for Controls<PauseAction> {
+    fn draw(_w: Widget<Controls<PauseAction>>, s: TypedApp, mut v: ui.View<TypedMsg>) {
+        draw_widget<(
+            Row<ControlsBox,((Button<MoveLeft>,Button<FireShot>,Button<WaitTurn>),Button<MoveRight>,Button<PauseAction>)>,
+            Row<SessionBox,(Button<LeftAndFire>,Button<RightAndFire>,SessionButtons)>
+        )>(s,mut v)
+    }
+}
+@derive(Copy) priv struct Difficulty {}
+impl DrawWidget for Difficulty {
+    fn draw(_w:Widget<Difficulty>,s:TypedApp,mut v:ui.View<TypedMsg>) {
+        let style = v.style(ui.Style { font:ui.Font.sized(14.0,0),color:.Some(color(0xe0e6fe)),bg:.Some(color(0x26364b)),radius:5.0 })
+        let selected = v.style(ui.Style { font:ui.Font.sized(14.0,0),color:.Some(color(0x092529)),bg:.Some(color(0x65efd5)),radius:5.0 })
+        v.row("difficulty",ui.Box { w:.Hug,gap:8.0 }) { mut v =>
+            for speed in [Speed.A,.B,.C] {
+                let (key,label) = match speed {
+                    .A => ("easy","[1] A  Easy / Slow")
+                    .B => ("normal","[2] B  Normal / Medium")
+                    .C => ("hard","[3] C  Hard / Fast")
+                    .Altirra => continue
+                }
+                let active = speed == s.speed
+                let text = if active { "✓ $label" } else { label }
+                v.button_box(key,text,.Fixed(184.0),.Fixed(36.0),if active { selected } else { style },.SetSpeed(speed))
+            }
+        }
+    }
+}
+priv trait PanelLayout<W> {}
+impl PanelLayout<Screen<
+    Card<StellarHeading,(BodyText<CreditText>,Difficulty,BodyText<ModeText>,(Button<StartTitle>,Button<ShowDirections>))>,
+    Prompt<TitlePrompt>,EmptyWidget,BindKeys<StartTitle,ShowDirections>
+>> for TitleCard {}
+impl PanelLayout<Screen<
+    Card<DirectionsHeading,(
+        (BodyText<MoveText>,BodyText<ClockText>,BodyText<GoalText>),
+        (BodyText<AmmoText>,BodyText<LifeText>,BodyText<RewardText>),
+        Button<StartFromHelp>
+    )>,
+    Prompt<HelpPrompt>,EmptyWidget,BindKeys<StartFromHelp,StartFromHelp>
+>> for Directions {}
+impl PanelLayout<Screen<
+    Card<StellarHeading,BodyText<ReadyText>>,
+    Prompt<ReadyPrompt>,EmptyWidget,BindKeys<WaitTurn,FireShot>
+>> for Ready {}
+impl PanelLayout<Screen<
+    ArenaBody<NoOverlay>,ArenaStatus,
+    Controls<PauseGame>,BindKeys<WaitTurn,FireShot>
+>> for Arena {}
+impl PanelLayout<Screen<
+    ArenaBody<PauseBars>,Label<StatusText<PausePrompt>,PausedInk>,
+    Controls<ResumeGame>,BindKeys<WaitTurn,FireShot>
+>> for Frozen {}
+impl PanelLayout<Screen<
+    Card<GameOverHeading,(BodyText<FinalTally>,Button<PlayAgain>)>,
+    Prompt<OverPrompt>,EmptyWidget,BindKeys<PlayAgain,PlayAgain>
+>> for FinalScore {}
+
+priv fn draw_panel<P: PanelLayout<W>,W: DrawWidget>(_panel: Panel<P>, s: TypedApp, mut v: ui.View<TypedMsg>) {
+    draw_widget<W>(s,mut v)
+}

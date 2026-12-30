@@ -1,4 +1,5 @@
 Package {
+    toolchain: "0.0.28"
     name: "stellar"
     entry: "stellar.main"
     deps: [
@@ -6,11 +7,8 @@ Package {
         Dep { name: "ui.app", source: .Blood, allow_ffi: true }
     ]
     ffi: .Some { value: Ffi {
-        symbols: ["stellar_*"]
-        macos: Link {
-            c_sources: ["macos/host.m"]
-            c_flags: ["-fobjc-arc"]
-            frameworks: ["AppKit"]
-        }
+        symbols: ["dlopen", "dlsym", "dlclose", "LoadLibraryExA", "GetProcAddress", "FreeLibrary", "@indirect"]
+        linux: Link { libs: ["dl"] }
+        windows: Link { libs: ["kernel32"] }
     } }
 }

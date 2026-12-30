@@ -1,0 +1,91 @@
+namespace stellar;
+
+// Observations are runtime data. Each row fixes both outcomes, including
+// the case where a wave card covers a board with an outstanding award.
+@derive(Copy) priv struct FieldView {}
+@derive(Copy) priv struct CardView {}
+@derive(Copy) priv struct DrawField {}
+@derive(Copy) priv struct DrawAward {}
+@derive(Copy) priv struct DrawCard {}
+priv trait SceneRule<Plain,Scored> {}
+impl SceneRule<DrawField,DrawAward> for FieldView {}
+impl SceneRule<DrawCard,DrawCard> for CardView {}
+@derive(Copy,Eq) priv enum Scene { Field, Award, Card }
+priv trait SceneKind { fn scene(_t:Panel<Self>) -> Scene }
+impl SceneKind for DrawField { fn scene(_t:Panel<DrawField>) -> Scene { .Field } }
+impl SceneKind for DrawAward { fn scene(_t:Panel<DrawAward>) -> Scene { .Award } }
+impl SceneKind for DrawCard { fn scene(_t:Panel<DrawCard>) -> Scene { .Card } }
+priv fn scene_row<T:SceneRule<P,S>,P:SceneKind,S:SceneKind>(_t:T,points:u64) -> Scene {
+    if points == 0 { SceneKind.scene(Panel<P> {}) } else { SceneKind.scene(Panel<S> {}) }
+}
+priv fn scene_for(card:WaveCard,points:u64) -> Scene {
+    if card is .None { scene_row(FieldView {},points) } else { scene_row(CardView {},points) }
+}
+
+@derive(Copy) priv struct ScorePaint {}
+@derive(Copy) priv struct SpriteCell {}
+@derive(Copy) priv struct DigitCell {}
+priv trait CellRule<Renderer> {}
+impl CellRule<SpriteCell> for EnemyPaint {}
+impl CellRule<SpriteCell> for RetreatPaint {}
+impl CellRule<SpriteCell> for SpawnPaint {}
+impl CellRule<SpriteCell> for GunPaint {}
+impl CellRule<SpriteCell> for BeamPaint {}
+impl CellRule<DigitCell> for ScorePaint {}
+
+// Quiet during ordinary play leaves existing sources alone. Muting must
+// explicitly stop them; enabling audio does not replay a previous cue.
+@derive(Copy) priv struct SoundOn {}
+@derive(Copy) priv struct SoundOff {}
+@derive(Copy) priv struct StopSources {}
+@derive(Copy) priv struct PlayCue {}
+@derive(Copy) priv struct NoAudio {}
+priv trait SoundRule<AfterToggle,ToggleAction,QuietAction,CueAction> {}
+impl SoundRule<SoundOff,StopSources,NoAudio,PlayCue> for SoundOn {}
+impl SoundRule<SoundOn,NoAudio,NoAudio,NoAudio> for SoundOff {}
+priv trait SoundState { fn muted(_t:Panel<Self>) -> bool }
+impl SoundState for SoundOn { fn muted(_t:Panel<SoundOn>) -> bool { false } }
+impl SoundState for SoundOff { fn muted(_t:Panel<SoundOff>) -> bool { true } }
+priv trait AudioAction { fn output(_t:Panel<Self>,cue:Cue) -> Option<Cue> }
+impl AudioAction for StopSources { fn output(_t:Panel<StopSources>,_cue:Cue) -> Option<Cue> { .Some(.Quiet) } }
+impl AudioAction for NoAudio { fn output(_t:Panel<NoAudio>,_cue:Cue) -> Option<Cue> { .None } }
+impl AudioAction for PlayCue { fn output(_t:Panel<PlayCue>,cue:Cue) -> Option<Cue> { .Some(cue) } }
+priv fn sound_row<T:SoundRule<N,A,Q,C> + SoundState,N:SoundState,A:AudioAction,Q:AudioAction,C:AudioAction>(
+    _t:T,toggle:bool,cue:Cue) -> (bool,Option<Cue>) {
+    if toggle { return (SoundState.muted(Panel<N> {}),AudioAction.output(Panel<A> {},cue)) }
+    let output = if cue is .Quiet { AudioAction.output(Panel<Q> {},cue) }
+        else { AudioAction.output(Panel<C> {},cue) }
+    (SoundState.muted(Panel<T> {}),output)
+}
+priv fn sound_step(muted:bool,toggle:bool,cue:Cue) -> (bool,Option<Cue>) {
+    if muted { sound_row(SoundOff {},toggle,cue) } else { sound_row(SoundOn {},toggle,cue) }
+}
+
+// Gate the resolved instruction, after replay and countdown deadlines.
+@derive(Copy) priv struct Allow {}
+@derive(Copy) priv struct Block {}
+priv trait FailureRule<Decision> {}
+impl FailureRule<Allow> for Begin {}
+impl FailureRule<Allow> for Explain {}
+impl FailureRule<Allow> for ArmTitle {}
+impl FailureRule<Block> for Sample {}
+impl<P> FailureRule<Block> for Poll<P> {}
+impl<P> FailureRule<Block> for Edge<P,Toggle> {}
+priv trait Permission { fn allowed(_t:Panel<Self>) -> bool }
+impl Permission for Allow { fn allowed(_t:Panel<Allow>) -> bool { true } }
+impl Permission for Block { fn allowed(_t:Panel<Block>) -> bool { false } }
+priv fn recovery<T:FailureRule<D>,D:Permission>(_t:T) -> bool { Permission.allowed(Panel<D> {}) }
+priv fn after_failure(action:Command,failed:bool) -> Command {
+    if !failed { return action }
+    let allowed = match action {
+        .Begin => recovery(Begin {})
+        .Help => recovery(Explain {})
+        .Arm => recovery(ArmTitle {})
+        .Freeze(_) => recovery(Edge<Arena,Toggle> {})
+        .Resume(_) => recovery(Edge<Frozen,Toggle> {})
+        .Key => recovery(Sample {})
+        .Check(plan) => plan.on_failure
+        .Skip | .Timer | .Replay => false
+    }
+    if allowed { action } else { .Skip }
+}

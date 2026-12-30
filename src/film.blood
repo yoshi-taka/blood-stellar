@@ -1,0 +1,157 @@
+namespace stellar;
+
+@derive(Copy,Eq) pub enum Playback { Fold, Present(Cue) }
+@derive(Eq) pub struct Exposure {
+    pixels: Vec<Cell>, play: Playback, span:u64, palette:Registers = Registers {}
+    card:WaveCard = .None, completed:u64 = 0, bonus:u64 = 0
+    beam:u64 = 0, wave_step:u64 = 0
+}
+
+// The compiler emits the exact row sequence, including the stopping point.
+// This decoder has no board state, input history or collision test.
+priv struct DecodedReel { mode:str, frames:Vec<Exposure> }
+priv struct ReelData {
+    args:Vec<str>, fixed:Vec<Cell>, moving:Cell
+    score:Vec<Cell> = [], points:u64 = 0, completed:u64 = 0, bonus:u64 = 0
+}
+priv fn wire_nat(n:u64) -> str {
+    if n == 0 { return "Z" }
+    let tag = if n%2 == 0 { "Even" } else { "Odd" }
+    "$tag<${wire_nat(n/2)}>"
+}
+@derive(Copy) priv struct ReelFields {}
+@derive(Copy) priv struct FlashFields {}
+@derive(Copy) priv struct AwardFields {}
+@derive(Copy) priv struct WaveFields {}
+impl WireName for ReelFields { fn token(_p:Panel<ReelFields>) -> str { "Reel<" } }
+impl WireName for FlashFields { fn token(_p:Panel<FlashFields>) -> str { "Flash<" } }
+impl WireName for AwardFields { fn token(_p:Panel<AwardFields>) -> str { "Award<" } }
+impl WireName for WaveFields { fn token(_p:Panel<WaveFields>) -> str { "Celebrate<" } }
+impl WireArity<D5> for ReelFields {}
+impl WireArity<D2> for FlashFields {}
+impl WireArity<D3> for AwardFields {}
+impl WireArity<D3> for WaveFields {}
+priv fn decode_motion(text: str) -> Option<DecodedReel> {
+    let args = wire_fields(Panel<ReelFields> {},text) ?? return .None
+    let fixed = decode_pixels("Tag<${args[1]}>") ?? return .None
+    if fixed.is_empty() { return .None }
+    let moving = decode_cell(Panel<WirePixel> {},args[2],0) ?? return .None
+    let data = ReelData { args:move args,fixed:move fixed,moving }
+    expand_payload(text,data)
+}
+
+// The inferred recipe selects the fields to extract. ReelShape then
+// checks the complete canonical spelling before any frames are emitted.
+@derive(Copy) priv struct PlainPayload {}
+@derive(Copy) priv struct ScoredPayload<E> {}
+priv trait PayloadLayout<Fields> {}
+impl PayloadLayout<PlainPayload> for BeamRun<BeamMiss> {}
+impl<S:RetreatSound> PayloadLayout<PlainPayload> for RetreatRun<S> {}
+impl<E:AfterAward> PayloadLayout<ScoredPayload<E>> for BeamRun<BeamAward<E>> {}
+priv trait ReadPayload { fn read(_p:Panel<Self>,mut data:ReelData) -> bool }
+impl ReadPayload for PlainPayload {
+    fn read(_p:Panel<PlainPayload>,mut _data:ReelData) -> bool { true }
+}
+priv trait ReadEnding { fn read(_p:Panel<Self>,text:str,mut data:ReelData) -> bool }
+impl ReadEnding for FinishAward {
+    fn read(_p:Panel<FinishAward>,_text:str,mut _data:ReelData) -> bool { true }
+}
+impl ReadEnding for ShowWave {
+    fn read(_p:Panel<ShowWave>,text:str,mut data:ReelData) -> bool {
+        let fields = wire_fields(Panel<WaveFields> {},text) ?? return false
+        data.completed = number(fields[1]) ?? return false
+        data.bonus = number(fields[2]) ?? return false
+        true
+    }
+}
+impl<E:ReadEnding> ReadPayload for ScoredPayload<E> {
+    fn read(_p:Panel<ScoredPayload<E>>,mut data:ReelData) -> bool {
+        let flash = wire_fields(Panel<FlashFields> {},data.args[4]) ?? return false
+        let award = wire_fields(Panel<AwardFields> {},flash[0]) ?? return false
+        data.points = number(award[0]) ?? return false
+        data.score = decode_pixels("Tag<${flash[1]}>") ?? return false
+        ReadEnding.read(Panel<E> {},award[2],mut data)
+    }
+}
+
+@derive(Copy) priv struct MoreFrames {}
+@derive(Copy) priv struct EndOfFilm {}
+@derive(Copy) priv struct PastEnd {}
+@derive(Copy) priv struct CommitFrame {}
+@derive(Copy,Eq) priv enum FilmOp { Wait, Show, Commit, Fail }
+priv trait FilmRule<Early,Due> {}
+impl FilmRule<Ignore,AdvanceFilm> for MoreFrames {}
+impl FilmRule<Ignore,CommitFrame> for EndOfFilm {}
+impl FilmRule<InvalidTick,InvalidTick> for PastEnd {}
+priv trait FilmAction { fn action(_t:Panel<Self>) -> FilmOp }
+impl FilmAction for Ignore { fn action(_t:Panel<Ignore>) -> FilmOp { .Wait } }
+impl FilmAction for AdvanceFilm { fn action(_t:Panel<AdvanceFilm>) -> FilmOp { .Show } }
+impl FilmAction for CommitFrame { fn action(_t:Panel<CommitFrame>) -> FilmOp { .Commit } }
+impl FilmAction for InvalidTick { fn action(_t:Panel<InvalidTick>) -> FilmOp { .Fail } }
+priv fn film_row<T:FilmRule<E,D>,E:FilmAction,D:FilmAction>(_t:T,due:bool) -> FilmOp {
+    if due { FilmAction.action(Panel<D> {}) } else { FilmAction.action(Panel<E> {}) }
+}
+priv fn film_op(index:u64,count:u64,due:bool) -> FilmOp {
+    if index < count { return film_row(MoreFrames {},due) }
+    if index == count { return film_row(EndOfFilm {},due) }
+    film_row(PastEnd {},due)
+}
+
+// A held exposure yields even when its sound is Quiet.
+@derive(Copy) priv struct ContinueReel {}
+@derive(Copy) priv struct YieldReel {}
+priv trait ExposureRule<Boundary> {}
+impl ExposureRule<ContinueReel> for Fold<StageQuiet> {}
+impl<C:StageCue> ExposureRule<YieldReel> for HoldFrame<C> {}
+priv trait ExposureBoundary { fn emit(_t:Panel<Self>,cue:Cue) -> Option<Cue> }
+impl ExposureBoundary for ContinueReel {
+    fn emit(_t:Panel<ContinueReel>,_cue:Cue) -> Option<Cue> { .None }
+}
+impl ExposureBoundary for YieldReel {
+    fn emit(_t:Panel<YieldReel>,cue:Cue) -> Option<Cue> { .Some(cue) }
+}
+priv fn exposure_row<K:Delivery + ExposureRule<B>,B:ExposureBoundary>(_p:Panel<K>,cue:Cue) -> Option<Cue> {
+    ExposureBoundary.emit(Panel<B> {},cue)
+}
+priv fn exposure_cue(play:Playback) -> Option<Cue> {
+    match play {
+        .Fold => exposure_row(Panel<Fold<StageQuiet>> {},.Quiet)
+        .Present(cue) => exposure_row(Panel<HoldFrame<StageQuiet>> {},cue)
+    }
+}
+
+// Play the supplied exposure stack against absolute deadlines. A slow
+// presentation may skip a raster, but never skips an input or a state.
+priv fn project_film(mut s:TypedApp, now:u64) -> Cue {
+    let .Some(next) = s.release else { return .Quiet }
+    loop {
+        match film_op(s.exposure,next.animation.len(),now >= s.deadline) {
+            .Wait => return .Quiet
+            .Fail => { s.failed = true; return .Quiet }
+            .Commit => break
+            .Show => {}
+        }
+        let frame = next.animation[s.exposure]
+        if s.board is .Some(b) {
+            let view = b.clone()
+            view.pixels = frame.pixels.clone()
+            view.palette = frame.palette
+            view.card = frame.card
+            view.completed = frame.completed
+            view.bonus = frame.bonus
+            s.board = .Some(move view)
+        }
+        s.deadline += play_span(s.film_speed,next.cue,frame.span)
+        s.exposure += 1
+        // Yield one refresh without moving the remaining absolute deadlines.
+        if exposure_cue(frame.play) is .Some(cue) { return cue }
+    }
+    s.page = next.page
+    s.deadline += play_span(s.film_speed,next.cue,next.delay_ns)
+    let settled = next.clone()
+    let cue = settled.cue
+    settled.animation = []
+    s.board = .Some(move settled)
+    s.release = .None
+    cue
+}

@@ -1,0 +1,241 @@
+namespace stellar;
+
+test "compiler receipts reject stale turns and substituted cache entries before commit" {
+    provide { std.sys.Host } {
+        let td = std.r#test.TempDir.with_prefix("stellar-receipt-")?
+        defer std.r#test.TempDir.close_quiet(move td)
+        prepare_game(td)?
+        let compiler = compiler_path()
+        let tape = CompilerTape { compiler:compiler_path(),dir:td.path() }
+        assert stock_turn(compiler,td.path(),mut tape,.New) is .Some(_)
+        let start = tape.state.clone()
+        let left = encode_request(JoyLeft {})
+        let right = encode_request(JoyRight {})
+        let input = resident_query(start,left) ?? { assert false; return }
+        let source = turn_source(input)
+        assert stock_turn(compiler,td.path(),mut tape,.Left) is .Some(_)
+        let after = tape.state.clone()
+        let answer = tape.answers.get_cloned(source) ?? { assert false; return }
+        assert accept_answer(mut tape,left,answer) is .None
+        assert tape.state == after && tape.answers.len() == 2
+        tape.state = start.clone()
+        assert accept_answer(mut tape,right,answer) is .None
+        let changed_seed = start.replace("RB1","RB0")
+        assert changed_seed != start && parse_state_type(changed_seed) is .Some(_)
+        assert read_receipt(changed_seed,left,answer) is .None
+        let fields = arguments(answer,"Receipt<",2)
+        assert fields.len() == 2 && fields[0] == input
+        assert read_response(right,fields[1]) is .Some(_)
+        assert accept_answer(mut tape,left,fields[1]) is .None
+        assert accept_answer(mut tape,left,"Receipt<$input,${fields[1]},Z>") is .None
+        assert tape.state == start && tape.answers.len() == 2
+        let other = resident_query(start,right) ?? { assert false; return }
+        let other_source = turn_source(other)
+        let forged = "Receipt<$other,${fields[1]}>"
+        assert accept_answer(mut tape,right,forged) is .None
+        assert tape.state == start && tape.answers.len() == 2
+        tape.answers.insert(other_source.clone(),answer.clone())
+        assert stock_turn(compiler,td.path(),mut tape,.Right) is .None
+        assert tape.state == start && tape.answers.len() == 3
+        tape.answers.insert(other_source.clone(),forged.clone())
+        assert stock_turn(compiler,td.path(),mut tape,.Right) is .None
+        assert tape.state == start && tape.answers.len() == 3
+        // Even if someone rewrites the input label, the original output
+        // cannot be the inferred Receipt of the other compiler query.
+        let wrong = confirmation_source(other_source,"Receipt<$other,${fields[1]}>") ?? { assert false; return }
+        let diagnostic = run_check(compiler,td.path(),wrong)? ?? { assert false; return }
+        assert diagnostic.contains("type_mismatch")
+        assert accept_answer(mut tape,left,answer) is .Some(_) && tape.state == after
+    }
+}
+
+test "stock replay needs an exact history and never invokes a solver on a cache miss" {
+    provide { std.sys.Host } {
+        let td = std.r#test.TempDir.with_prefix("stellar-stock-")?
+        defer std.r#test.TempDir.close_quiet(move td)
+        prepare_game(td)?
+        let compiler = compiler_path()
+        let missing = td.join("missing-compiler")?
+        let tmp = std.r#test.TempDir.with_prefix("stellar-library-")?
+        defer std.r#test.TempDir.close_quiet(move tmp)
+        prepare_game(tmp)?
+        let library_dir = tmp.path()
+        let child = launch_driver(test_driver(),library_dir)?
+        defer std.sys.IoChild.abort(move child)
+        let tape = CompilerTape { compiler:compiler_path(),dir:td.path() }
+        for key in [TypedMsg.New,.LeftFire,.Right,.Wait] {
+            let library = library_frame(mut child,library_dir,tape.state,key) ?? { assert false; return }
+            let checked = stock_turn(compiler,td.path(),mut tape,key) ?? { assert false; return }
+            assert tape.state == library.state && checked == library.snap
+        }
+        let final_state = tape.state.clone()
+        for key in [TypedMsg.New,.LeftFire,.Right,.Wait] {
+            assert stock_turn(missing,td.path(),mut tape,key) is .Some(_)
+        }
+        assert tape.state == final_state && tape.answers.len() == 4
+        assert stock_turn(missing,td.path(),mut tape,.LeftFire) is .None
+        assert tape.state == final_state && tape.answers.len() == 4
+        assert stock_turn(missing,td.path(),mut tape,.New) is .Some(_)
+        assert stock_turn(missing,td.path(),mut tape,.Fire) is .None
+    }
+}
+
+test "decoded writes survive forecast selection and isolate sibling turns" {
+    provide { std.sys.Host } {
+        let td = std.r#test.TempDir.with_prefix("stellar-write-")?
+        defer std.r#test.TempDir.close_quiet(move td)
+        prepare_game(td)?
+        let s = Session {}
+        let compiler = compiler_path()
+        let start = compile_frame(compiler,td.path(),mut s,.New) ?? { assert false; return }
+        let checkpoint = s.checkpoint.clone()
+        let frames = predictions(compiler,td.path(),checkpoint)
+        assert frames.len() == 6
+        let miss = frames[3].snap.clone()
+        let hit = frames[4].snap
+        assert hit.pixels.len() == 2
+        assert hit.cue is .Quiet && hit.delay_ns == hit_recovery()
+        assert hit.animation.len() == 136
+        assert frames[4].forecast_from == checkpoint
+        assert frames[4].forecast_key is .LeftFire
+        let selected = choose(mut s,.LeftFire,frames) ?? { assert false; return }
+        assert selected == hit && s.checkpoint == frames[4].state
+        assert selected.score == 290 && selected.pixels[0].ink is .Spawn
+        assert selected.animation[123].play == Playback.Present(.Explosion)
+        assert choose(mut s,.Fire,frames) is .None
+        let other = Session { checkpoint:checkpoint.clone() }
+        assert choose(mut other,.Fire,frames) == .Some(miss.clone())
+        assert miss.event == "Miss" && miss.animation.len() == 21
+        assert start.score == 0 && start.animation.is_empty()
+        assert frames[3].snap == miss && frames[4].snap == selected
+    }
+}
+
+test "speculative inputs match six independent checks including seed and screen" {
+    provide { std.sys.Host } {
+        let td = std.r#test.TempDir.with_prefix("stellar-forecast-")?
+        defer std.r#test.TempDir.close_quiet(move td)
+        prepare_game(td)?
+        let dir = td.path()
+        let compiler = compiler_path()
+        let s = Session {}
+        assert compile_frame(compiler,dir,mut s,.New) is .Some(_)
+        let frames = predictions(compiler,dir,s.checkpoint)
+        assert frames.len() == 6
+        // A configured driver must agree with the stock checker. This path
+        // never falls back, so a broken driver cannot pass via the CLI.
+        let driver = if std.os.target() is .Windows { ".\\blood-direct.exe" } else { "./blood-direct" }
+        if std.sys.Fs.exists(driver) ?? false {
+            let child = launch_driver(driver,dir)?
+            defer std.sys.IoChild.abort(move child)
+            let opening = request_type(mut child,dir,query_state(.None,[],false))?
+            assert parse_output(opening ?? "") is .Some(p) && p.state == s.checkpoint
+            // A rejected edit must not leak the previous successful result.
+            let invalid = request_type(mut child,dir,"namespace arcade;\npub fn main() { let result: u64 = true }\n")?
+            assert invalid is .Some(line) && line.starts_with("ERROR")
+            let source = query_state(.Some(s.checkpoint.clone()),[],true)
+            let line = request_type(mut child,dir,source)?
+            let predicted = decode_predictions(s.checkpoint,line ?? "")
+            assert predicted.len() == frames.len()
+            let confirmed = confirmation_source(source,line ?? "") ?? { assert false; return }
+            assert request_type(mut child,dir,confirmed)? == line
+            for i in 0..frames.len() {
+                assert predicted[i].state == frames[i].state
+                assert predicted[i].snap == frames[i].snap
+            }
+        }
+        let miss = frames[3].snap
+        assert miss.animation.len() == 21 && miss.animation[1].pixels[2].row == 20
+        assert miss.animation[20].pixels[2].row == 1
+        assert miss.row_type == "Odd<Z>"
+        assert miss.animation[1].play == Playback.Present(.Fire) && miss.cue is .Quiet && miss.page is .Playing
+        assert miss.event == "Miss" && miss.pixels.len() == 2
+        assert miss.pixels[0] == Cell { col:5, row:1, ink:.Enemy }
+        assert miss.animation[20].pixels[2] == Cell { col:6, row:1, ink:.Beam }
+        assert miss.pixels[1] == Cell { col:6, row:22, ink:.Gun }
+        let hit = frames[4].snap
+        assert hit.animation.len() == 136 && hit.animation[123].play == Playback.Present(.Explosion) && hit.page is .Playing
+        assert hit.animation[21].span == drop_ns(28121)
+        let elapsed = hit.animation[21].span+hit.animation[22].span
+        assert elapsed == drop_ns(33635)
+        for i in 0u64..113u64 {
+            let fx = hit.animation[23+i]
+            assert fx.palette.points == 290 && fx.palette.stage == i+1 && fx.pixels[0].ink is .Score
+            elapsed += fx.span
+            if i == 99 { assert elapsed == drop_ns(271723) }
+        }
+        assert elapsed == drop_ns(758423)
+        assert hit.event == "Hit" && hit.pixels.len() == 2
+        assert hit.pixels[0] == Cell { col:4, row:0, ink:.Spawn }
+        let stale = Session { checkpoint:frames[0].state.clone() }
+        assert choose(mut stale,.Left,frames) is .None
+        assert stale.inputs.is_empty() && stale.checkpoint == frames[0].state
+        let reordered = frames.clone()
+        reordered[1] = frames[2].clone()
+        assert choose(mut s,.Left,reordered) is .None
+        assert s.inputs.is_empty() && s.checkpoint == frames[1].forecast_from
+        for key in joystick() {
+            let branch = Session { checkpoint:s.checkpoint.clone() }
+            let predicted = choose(mut branch,key,frames)
+            let actual = check_frame(compiler,dir,.None,[key])?
+            assert actual is .Some(f) && branch.checkpoint == f.state && predicted == .Some(f.snap)
+        }
+        assert choose(mut s,.New,frames) is .None
+        assert s.inputs.len() == 0
+    }
+}
+
+test "the clock alone moves an invader through three typed rows" {
+    provide { std.sys.Host } {
+        let td = std.r#test.TempDir.with_prefix("stellar-clock-")?
+        defer std.r#test.TempDir.close_quiet(move td)
+        prepare_game(td)?
+        let jobs = std.sync.Channel.new<TypedMsg>(1)
+        let results = std.sync.Channel.new<Option<Snapshot>>(1)
+        defer std.sync.Channel.release(move jobs)
+        defer std.sync.Channel.release(move results)
+        let s = TypedApp {}
+        let session = Session {}
+        let _ = drive(mut s,.Clock,1,jobs,results)
+        for row in 0u64..4u64 {
+            let now = 30_000_000_000 + row * 2_000_000_000
+            let _ = drive(mut s,.Clock,now,jobs,results)
+            let job = if row == 0 { TypedMsg.New } else { TypedMsg.Wait }
+            assert jobs.try_recv() is .Ok(request) && request == job
+            let frame = compile_frame(compiler_path(),td.path(),mut session,job)
+            assert results.try_send(move frame).is_ok()
+            let _ = drive(mut s,.Clock,now+1_000_000_000,jobs,results)
+            assert s.page is .Playing && !s.failed
+            assert s.board is .Some(b) && b.y == row && b.shots == 0 && b.gun == 15
+        }
+    }
+}
+
+// Use the installed compiler, including its actual diagnostic format.
+test "replay is determined by keys; failed checks do not advance the tape" {
+    provide { std.sys.Host } {
+        let td = std.r#test.TempDir.with_prefix("stellar-replay-")?
+        defer std.r#test.TempDir.close_quiet(move td)
+        prepare_game(td)?
+        let dir = td.path()
+        let compiler = compiler_path()
+        let s = Session {}
+        let start = compile_frame(compiler,dir,mut s,.New)
+        assert start is .Some(b) && b.gun == 15 && b.y == 0 && b.shots == 0
+        let first = compile_frame(compiler,dir,mut s,.Left)
+        assert first is .Some(b) && b.gun == 14 && b.y == 1
+        let bad = compile_frame(td.join("missing")?,dir,mut s,.Fire)
+        assert bad is .None && s.inputs.len() == 1
+        let last = compile_frame(compiler,dir,mut s,.RightFire)
+        assert last is .Some(b) && b.gun == 15 && b.shots == 1
+        let full = check_frame(compiler,dir,.None,s.inputs)?
+        assert full is .Some(f) && f.state == s.checkpoint && last == .Some(f.snap)
+        assert parse_state_type(s.checkpoint.replace("RB1","Unknown")) is .None
+        assert parse_state_type(s.checkpoint.replace("REnd","RBit<RB0,REnd>")) is .None
+        let _ = compile_frame(compiler,dir,mut s,.New)
+        assert s.inputs.len() == 0
+        let _ = compile_frame(compiler,dir,mut s,.Left)
+        let replay = compile_frame(compiler,dir,mut s,.RightFire)
+        assert replay == last
+    }
+}

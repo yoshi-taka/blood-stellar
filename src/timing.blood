@@ -1,0 +1,72 @@
+namespace stellar;
+
+// 59.9227 Hz. Units are hundredths of an NTSC frame, measured at BASIC
+// statement boundaries (tools/timing/README.md). Round only at the clock.
+@derive(Copy) priv struct AtariNTSC {}
+priv trait VideoStandard<Rate10000,CyclesPerFrame> {}
+impl VideoStandard<Dec<Dec<Dec<Dec<Dec<D5,D9>,D9>,D2>,D2>,D7>,Dec<Dec<Dec<Dec<D2,D9>,D8>,D6>,D8>> for AtariNTSC {}
+priv fn frame_time<S:VideoStandard<R,C>,R:SfxNumber,C>(_s:S,ticks:u64) -> u64 {
+    ticks * 100_000_000_000 / SfxNumber.value(SfxType<R> {})
+}
+priv fn cycle_time<S:VideoStandard<R,C>,R:SfxNumber,C:SfxNumber>(_s:S,cycles:u64) -> u64 {
+    // Divide first to keep the product within u64 over a complete wave.
+    let denominator = SfxNumber.value(SfxType<R> {}) * SfxNumber.value(SfxType<C> {})
+    let scale = 10_000_000_000_000u64
+    cycles*(scale/denominator) + cycles*(scale%denominator)/denominator
+}
+priv fn ntsc(ticks:u64) -> u64 { frame_time(AtariNTSC {},ticks) }
+priv fn drop_ns(cycles:u64) -> u64 { cycle_time(AtariNTSC {},cycles) }
+
+priv trait CycleAt<N> {}
+priv trait Recovery<From,To> {}
+priv fn boundary<T:CycleAt<N>,N:SfxNumber>(_t:Panel<T>) -> u64 {
+    drop_ns(SfxNumber.value(SfxType<N> {}))
+}
+priv fn recovery_span<K:Recovery<A,B>,A:CycleAt<X>,B:CycleAt<Y>,X:SfxNumber,Y:SfxNumber>(_k:K) -> u64 {
+    boundary(Panel<B> {})-boundary(Panel<A> {})
+}
+@derive(Copy) priv struct IdleRow {}
+@derive(Copy) priv struct SteeredRow {}
+@derive(Copy) priv struct TitleLoop {}
+@derive(Copy) priv struct Warmup {}
+@derive(Copy) priv struct BreachInterval {}
+priv trait Cadence<Ticks> {}
+impl Cadence<Dec<Dec<D2,D2>,D7>> for IdleRow {}
+impl Cadence<Dec<Dec<D2,D4>,D9>> for SteeredRow {}
+impl Cadence<Dec<Dec<Dec<Dec<Dec<D1,D7>,D5>,D9>,D0>,D0>> for TitleLoop {}
+impl Cadence<Dec<Dec<Dec<D5,D7>,D5>,D0>> for Warmup {}
+impl Cadence<Dec<Dec<Dec<D4,D8>,D7>,D0>> for BreachInterval {}
+priv fn after_escape() -> u64 {
+    duration(BreachInterval {}) - drop_ns(SfxNumber.value(SfxType<DropClock21> {}))
+}
+@derive(Copy) priv struct EndFade {}
+impl Cadence<Dec<Dec<Dec<D1,D1>,D5>,D0>> for EndFade {}
+priv fn duration<T:Cadence<N>,N:SfxNumber>(_kind:T) -> u64 {
+    ntsc(SfxNumber.value(SfxType<N> {}))
+}
+priv fn turn_ns() -> u64 { duration(IdleRow {}) }
+
+// Duration ratios relative to the Altirra trace. See tools/timing/README.md.
+@derive(Copy,Eq) pub enum Speed { A, B, C, Altirra }
+@derive(Copy) priv struct BranchCost {}
+@derive(Copy) priv struct LoopCost {}
+@derive(Copy) priv struct MixedCost {}
+@derive(Copy) priv struct SieveCost {}
+@derive(Copy) priv struct MeasuredBasic {}
+priv trait RowScale<Factor,Divisor> {}
+impl RowScale<Dec<D7,D7>,Dec<D2,D1>> for BranchCost {}
+impl RowScale<Dec<Dec<D1,D4>,D5>,Dec<D3,D1>> for LoopCost {}
+impl RowScale<Dec<D9,D1>,Dec<D3,D5>> for MixedCost {}
+impl RowScale<Dec<Dec<D3,D1>,D5>,Dec<Dec<D1,D9>,D7>> for SieveCost {}
+impl RowScale<D1,D1> for MeasuredBasic {}
+priv fn row_span<K:RowScale<A,B>,A:SfxNumber,B:SfxNumber>(_k:K,span:u64) -> u64 {
+    span*SfxNumber.value(SfxType<A> {})/SfxNumber.value(SfxType<B> {})
+}
+priv fn play_span(speed:Speed,cue:Cue,span:u64) -> u64 {
+    match speed {
+        .A => if cue_policy(cue).scale { row_span(BranchCost {},span) } else { row_span(LoopCost {},span) }
+        .B => row_span(MixedCost {},span)
+        .C => row_span(SieveCost {},span)
+        .Altirra => row_span(MeasuredBasic {},span)
+    }
+}

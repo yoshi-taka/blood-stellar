@@ -1,0 +1,134 @@
+namespace stellar;
+
+// OpenAL copies the samples into its own buffers. No callback, audio thread
+// or borrowed Blood memory survives a call across this boundary.
+pub extern service AudioHost {
+    @target(os: "linux", os: "macos") fn open(path: std.ffi.CStr, flags: i32) -> u64 = "dlopen"
+    @target(os: "linux", os: "macos") fn symbol(lib: u64, name: std.ffi.CStr) -> u64 = "dlsym"
+    @target(os: "linux", os: "macos") fn close(lib: u64) -> i32 = "dlclose"
+    @target(os: "windows") fn load(path: std.ffi.CStr, reserved: u64, flags: u32) -> u64 = "LoadLibraryExA"
+    @target(os: "windows") fn proc(lib: u64, name: std.ffi.CStr) -> u64 = "GetProcAddress"
+    @target(os: "windows") fn free(lib: u64) -> i32 = "FreeLibrary"
+    @indirect fn device(fp: u64, name: u64) -> u64
+    @indirect fn context(fp: u64, dev: u64, attrs: u64) -> u64
+    @indirect fn bind(fp: u64, handle: u64) -> u8
+    @indirect fn destroy(fp: u64, ctx: u64)
+    @indirect fn gen(fp: u64, count: i32, mut id: u32)
+    @indirect fn upload(fp: u64, id: u32, format: i32, @ptr pcm: [i16], bytes: i32, rate: i32)
+    @indirect fn attach(fp: u64, id: u32, key: i32, value: i32)
+    @indirect fn control(fp: u64, id: u32)
+    @indirect fn error(fp: u64) -> i32
+}
+
+priv fn library() -> u64 needs { AudioHost } {
+    if std.os.target_os() == 2u8 {
+        // LOAD_LIBRARY_SEARCH_SYSTEM32: never search the working directory.
+        return AudioHost.load(c"OpenAL32.dll",0,0x800)
+    }
+    if std.os.target_os() == 1u8 {
+        return AudioHost.open(c"/System/Library/Frameworks/OpenAL.framework/OpenAL",2)
+    }
+    AudioHost.open(c"libopenal.so.1",2)
+}
+priv fn lookup(lib: u64, name: std.ffi.CStr) -> u64 needs { AudioHost } {
+    if std.os.target_os() == 2u8 { return AudioHost.proc(lib,name) }
+    AudioHost.symbol(lib,name)
+}
+pub struct Audio {
+    lib: u64 = 0, dev: u64 = 0, ctx: u64 = 0
+    close_device: u64 = 0, current: u64 = 0, destroy: u64 = 0
+    play: u64 = 0, stop: u64 = 0
+    sources: Vec<u32> = []
+}
+pub fn Audio.close(a: Audio) needs { AudioHost } {
+    if a.ctx != 0 {
+        let _ = AudioHost.bind(a.current,0)
+        AudioHost.destroy(a.destroy,a.ctx)
+    }
+    if a.dev != 0 { let _ = AudioHost.bind(a.close_device,a.dev) }
+    if a.lib != 0 {
+        if std.os.target_os() == 2u8 { let _ = AudioHost.free(a.lib) }
+        else { let _ = AudioHost.close(a.lib) }
+    }
+}
+
+priv fn sweep(start_hz: u64, end_hz: u64, ms: u64, volume: f64) -> Vec<i16> {
+    let from_hz = start_hz.to_f64()
+    let to_hz = end_hz.to_f64()
+    let count = ms * 22050 / 1000
+    let samples = Vec.with_capacity<i16>(count)
+    let phase: f64 = 0.0
+    for i in 0..count {
+        let t = i.to_f64() / count.to_f64()
+        phase += (from_hz + (to_hz - from_hz) * t) / 22050.0
+        if phase >= 1.0 { phase -= 1.0 }
+        let attack = if i < 50 { i.to_f64() / 50.0 } else { 1.0 }
+        let amp = 3200.0 * volume * (1.0 - t) * attack
+        samples.push((if phase < 0.5 { amp } else { -amp }).to_i16())
+    }
+    samples
+}
+pub fn samples(cue: Cue) -> Vec<i16> {
+    match cue {
+        .Intro => sweep(90,1600,600,0.55)
+        .Step => sweep(460,210,36,0.2)
+        .Fire => sweep(1600,110,210,0.55)
+        .Hit => sweep(210,1850,240,0.65)
+        .Lost => sweep(1250,52,670,0.65)
+        .Bonus => sweep(160,2250,1100,0.65)
+        .End => sweep(250,30,1200,0.85)
+        .Quiet => []
+    }
+}
+priv fn cues() -> Vec<Cue> { [.Intro,.Step,.Fire,.Hit,.Lost,.Bonus,.End] }
+priv fn init(mut a: Audio) -> bool needs { AudioHost } {
+    let lib = library()
+    if lib == 0 { return false }
+    a.lib = lib
+    let open = lookup(lib,c"alcOpenDevice")
+    let create = lookup(lib,c"alcCreateContext")
+    a.close_device = lookup(lib,c"alcCloseDevice")
+    a.current = lookup(lib,c"alcMakeContextCurrent")
+    a.destroy = lookup(lib,c"alcDestroyContext")
+    let gen_buffer = lookup(lib,c"alGenBuffers")
+    let gen_source = lookup(lib,c"alGenSources")
+    let upload = lookup(lib,c"alBufferData")
+    let attach = lookup(lib,c"alSourcei")
+    let error = lookup(lib,c"alGetError")
+    a.play = lookup(lib,c"alSourcePlay")
+    a.stop = lookup(lib,c"alSourceStop")
+    for fp in [open,create,a.close_device,a.current,a.destroy,gen_buffer,gen_source,upload,attach,error,a.play,a.stop] {
+        if fp == 0 { return false }
+    }
+    a.dev = AudioHost.device(open,0)
+    if a.dev == 0 { return false }
+    a.ctx = AudioHost.context(create,a.dev,0)
+    if a.ctx == 0 || AudioHost.bind(a.current,a.ctx) == 0 { return false }
+    for cue in cues() {
+        let pcm = samples(cue)
+        let buffer = 0u32
+        let source = 0u32
+        AudioHost.gen(gen_buffer,1,mut buffer)
+        AudioHost.gen(gen_source,1,mut source)
+        AudioHost.upload(upload,buffer,0x1101,pcm.view_of(),pcm.len().to_i32()*2,22050)
+        AudioHost.attach(attach,source,0x1009,buffer.to_i32())
+        if AudioHost.error(error) != 0 { return false }
+        a.sources.push(source)
+    }
+    true
+}
+pub fn Audio.open() -> Audio needs { AudioHost } {
+    let a = Audio {}
+    if init(mut a) { return move a }
+    a.close()
+    Audio {}
+}
+pub fn Audio.available(a: Audio) -> bool { a.ctx != 0 }
+pub fn Audio.sound(a: Audio, cue: Cue) needs { AudioHost } {
+    if !a.available() { return }
+    let order = cues()
+    for i in 0..a.sources.len() {
+        if cue is .Quiet { AudioHost.control(a.stop,a.sources[i]) }
+        else if cue == order[i] { AudioHost.control(a.play,a.sources[i]) }
+    }
+}

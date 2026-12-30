@@ -1,0 +1,156 @@
+namespace stellar;
+
+// Decimal naturals keep preset parameters in the types. Reading a number
+// reifies its digits; it does not need to know which cue selected it.
+@derive(Copy) priv struct SfxType<T> {}
+@derive(Copy) priv struct D0 {}
+@derive(Copy) priv struct D1 {}
+@derive(Copy) priv struct D2 {}
+@derive(Copy) priv struct D3 {}
+@derive(Copy) priv struct D4 {}
+@derive(Copy) priv struct D5 {}
+@derive(Copy) priv struct D6 {}
+@derive(Copy) priv struct D7 {}
+@derive(Copy) priv struct D8 {}
+@derive(Copy) priv struct D9 {}
+@derive(Copy) priv struct Dec<H,L> {}
+
+priv trait SfxNumber { fn value(_n: SfxType<Self>) -> u64 }
+impl SfxNumber for D0 { fn value(_n: SfxType<D0>) -> u64 { 0 } }
+impl SfxNumber for D1 { fn value(_n: SfxType<D1>) -> u64 { 1 } }
+impl SfxNumber for D2 { fn value(_n: SfxType<D2>) -> u64 { 2 } }
+impl SfxNumber for D3 { fn value(_n: SfxType<D3>) -> u64 { 3 } }
+impl SfxNumber for D4 { fn value(_n: SfxType<D4>) -> u64 { 4 } }
+impl SfxNumber for D5 { fn value(_n: SfxType<D5>) -> u64 { 5 } }
+impl SfxNumber for D6 { fn value(_n: SfxType<D6>) -> u64 { 6 } }
+impl SfxNumber for D7 { fn value(_n: SfxType<D7>) -> u64 { 7 } }
+impl SfxNumber for D8 { fn value(_n: SfxType<D8>) -> u64 { 8 } }
+impl SfxNumber for D9 { fn value(_n: SfxType<D9>) -> u64 { 9 } }
+impl<H: SfxNumber,L: SfxNumber> SfxNumber for Dec<H,L> {
+    fn value(_n: SfxType<Dec<H,L>>) -> u64 {
+        SfxNumber.value(SfxType<H> {}) * 10 + SfxNumber.value(SfxType<L> {})
+    }
+}
+
+@derive(Copy) priv struct SfxIntro {}
+@derive(Copy) priv struct SfxStep {}
+@derive(Copy) priv struct SfxFire {}
+@derive(Copy) priv struct SfxHit {}
+@derive(Copy) priv struct SfxExplosion {}
+@derive(Copy) priv struct SfxLost {}
+@derive(Copy) priv struct SfxLastDrop {}
+@derive(Copy) priv struct SfxBonus {}
+@derive(Copy) priv struct SfxEnd {}
+@derive(Copy) priv struct SfxQuiet {}
+
+// A cue selects a recipe. Sweep parameters are start/end Hz, duration in
+// milliseconds, and gain as a percentage, in that order.
+@derive(Copy) priv struct SfxSweep<From,To,Ms,Gain> {}
+@derive(Copy) priv struct SfxSilence {}
+priv trait SfxPreset<Recipe> {}
+impl SfxPreset<SfxSweep<
+    Dec<D9,D0>, Dec<Dec<Dec<D1,D6>,D0>,D0>, Dec<Dec<D6,D0>,D0>, Dec<D5,D5>
+>> for SfxIntro {}
+impl SfxPreset<SfxSweep<
+    Dec<Dec<D4,D6>,D0>, Dec<Dec<D2,D1>,D0>, Dec<D3,D6>, Dec<D2,D0>
+>> for SfxStep {}
+impl SfxPreset<SfxSweep<
+    Dec<Dec<Dec<D1,D6>,D0>,D0>, Dec<Dec<D1,D1>,D0>, Dec<Dec<D2,D1>,D0>, Dec<D5,D5>
+>> for SfxFire {}
+impl SfxPreset<SfxSweep<
+    Dec<Dec<D2,D1>,D0>, Dec<Dec<Dec<D1,D8>,D5>,D0>, Dec<Dec<D2,D4>,D0>, Dec<D6,D5>
+>> for SfxHit {}
+impl SfxPreset<SfxSweep<
+    Dec<Dec<D1,D6>,D0>, Dec<Dec<Dec<D2,D2>,D5>,D0>, Dec<Dec<Dec<D1,D1>,D0>,D0>, Dec<D6,D5>
+>> for SfxBonus {}
+impl SfxPreset<SfxSweep<
+    Dec<Dec<D2,D5>,D0>, Dec<D3,D0>, Dec<Dec<Dec<D1,D2>,D0>,D0>, Dec<D8,D5>
+>> for SfxEnd {}
+impl SfxPreset<SfxSilence> for SfxQuiet {}
+
+// Compile the recipe into a voice with independently selected oscillator,
+// frequency curve, envelope, and duration types. The sweep shares a
+// 50-sample linear attack and a signed PCM peak scale of 3200.
+@derive(Copy) priv struct SfxVoice<Wave,Pitch,Envelope,Ms> {}
+@derive(Copy) priv struct SfxSquare {}
+@derive(Copy) priv struct SfxGlide<From,To> {}
+@derive(Copy) priv struct SfxAttackDecay<Attack,Peak,Gain> {}
+priv trait SfxCompile<Voice> {}
+impl SfxCompile<SfxSilence> for SfxSilence {}
+impl<From,To,Ms,Gain> SfxCompile<
+    SfxVoice<SfxSquare,SfxGlide<From,To>,SfxAttackDecay<Dec<D5,D0>,Dec<Dec<Dec<D3,D2>,D0>,D0>,Gain>,Ms>
+> for SfxSweep<From,To,Ms,Gain> {}
+
+@derive(Copy) priv enum SfxOscillator { Square }
+@derive(Copy) priv enum SfxPitchCurve { Linear { from_hz: f64, to_hz: f64 } }
+@derive(Copy) priv enum SfxEnvelopeCurve { LinearAttackDecay { attack_samples: u64, amplitude: f64 } }
+@derive(Copy) priv struct SfxDescription {
+    oscillator: SfxOscillator
+    pitch: SfxPitchCurve
+    envelope: SfxEnvelopeCurve
+    duration_ms: u64
+}
+
+priv trait DescribeWave { fn describe(_wave: SfxType<Self>) -> SfxOscillator }
+impl DescribeWave for SfxSquare {
+    fn describe(_wave: SfxType<SfxSquare>) -> SfxOscillator { .Square }
+}
+
+priv trait DescribePitch { fn describe(_pitch: SfxType<Self>) -> SfxPitchCurve }
+impl<From: SfxNumber,To: SfxNumber> DescribePitch for SfxGlide<From,To> {
+    fn describe(_pitch: SfxType<SfxGlide<From,To>>) -> SfxPitchCurve {
+        .Linear {
+            from_hz: SfxNumber.value(SfxType<From> {}).to_f64()
+            to_hz: SfxNumber.value(SfxType<To> {}).to_f64()
+        }
+    }
+}
+
+priv trait DescribeEnvelope { fn describe(_env: SfxType<Self>) -> SfxEnvelopeCurve }
+impl<Attack: SfxNumber,Peak: SfxNumber,Gain: SfxNumber> DescribeEnvelope for SfxAttackDecay<Attack,Peak,Gain> {
+    fn describe(_env: SfxType<SfxAttackDecay<Attack,Peak,Gain>>) -> SfxEnvelopeCurve {
+        let peak = SfxNumber.value(SfxType<Peak> {}).to_f64()
+        let gain = SfxNumber.value(SfxType<Gain> {}).to_f64() / gain_scale(SweepEnvelope {})
+        .LinearAttackDecay { attack_samples: SfxNumber.value(SfxType<Attack> {}), amplitude: peak * gain }
+    }
+}
+
+priv enum SfxProgram { Silent, Sweep(SfxDescription), Pokey(Vec<PokeyStage>) }
+priv trait DescribeSfx { fn describe(_voice: SfxType<Self>) -> SfxProgram }
+impl DescribeSfx for SfxSilence {
+    fn describe(_voice: SfxType<SfxSilence>) -> SfxProgram { .Silent }
+}
+impl<Wave: DescribeWave,Pitch: DescribePitch,Envelope: DescribeEnvelope,Ms: SfxNumber> DescribeSfx for SfxVoice<Wave,Pitch,Envelope,Ms> {
+    fn describe(_voice: SfxType<SfxVoice<Wave,Pitch,Envelope,Ms>>) -> SfxProgram {
+        .Sweep(SfxDescription {
+            oscillator: DescribeWave.describe(SfxType<Wave> {})
+            pitch: DescribePitch.describe(SfxType<Pitch> {})
+            envelope: DescribeEnvelope.describe(SfxType<Envelope> {})
+            duration_ms: SfxNumber.value(SfxType<Ms> {})
+        })
+    }
+}
+
+priv fn compile_sfx<C: SfxPreset<Recipe>,Recipe: SfxCompile<Voice>,Voice>(_cue: SfxType<C>) -> SfxType<Voice> {
+    SfxType<Voice> {}
+}
+
+priv fn describe_sfx<C: SfxPreset<Recipe>,Recipe: SfxCompile<Voice>,Voice: DescribeSfx>(cue: SfxType<C>) -> SfxProgram {
+    DescribeSfx.describe(compile_sfx(cue))
+}
+
+priv fn sfx_description(cue: Cue) -> SfxProgram {
+    match cue {
+        .Quiet => describe_sfx(SfxType<SfxQuiet> {})
+        .Intro => describe_sfx(SfxType<SfxIntro> {})
+        .Step => describe_sfx(SfxType<SfxStep> {})
+        .Fire => describe_sfx(SfxType<SfxFire> {})
+        .Hit => describe_sfx(SfxType<SfxHit> {})
+        .Explosion => describe_sfx(SfxType<SfxExplosion> {})
+        .Lost => describe_sfx(SfxType<SfxLost> {})
+        .LastDrop => describe_sfx(SfxType<SfxLastDrop> {})
+        .Bonus => describe_sfx(SfxType<SfxBonus> {})
+        .Human => describe_sfx(SfxType<SfxHuman> {})
+        .End => describe_sfx(SfxType<SfxEnd> {})
+    }
+}

@@ -1,0 +1,4 @@
+namespace ast_probe;
+priv fn sample(values:Vec<u64>,i:u64) -> str {
+    "if fake[0] + 1 ${if i < 2 { values[i+1] } else { i*3 }}"
+}

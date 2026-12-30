@@ -1,0 +1,192 @@
+namespace stellar;
+
+@derive(Copy) priv struct ArenaGrid {}
+priv trait GridRule<Width,Height,Last> {}
+impl GridRule<Dec<D2,D1>,Dec<D2,D3>,Dec<D2,D2>> for ArenaGrid {}
+priv fn dimensions<T:GridRule<W,H,L>,W:SfxNumber,H:SfxNumber,L:SfxNumber>(_t:T) -> (u64,u64,u64) {
+    (SfxNumber.value(SfxType<W> {}),SfxNumber.value(SfxType<H> {}),SfxNumber.value(SfxType<L> {}))
+}
+
+@derive(Copy,Eq) pub enum Ink { Enemy, Retreat, Spawn, Gun, Beam, Score }
+@derive(Copy,Eq) pub struct Cell { col: u64, row: u64, ink: Ink }
+
+// Wire names and runtime enum values meet only at the codec boundary.
+priv trait InkRule<Paint> {}
+priv trait WireName { fn token(_t:Panel<Self>) -> str }
+priv trait PaintValue { fn ink(_t:Panel<Self>) -> Ink }
+@derive(Copy) priv struct InkEnemy {}
+@derive(Copy) priv struct InkRetreat {}
+@derive(Copy) priv struct InkSpawn {}
+@derive(Copy) priv struct InkGun {}
+@derive(Copy) priv struct InkBeam {}
+@derive(Copy) priv struct InkScore {}
+impl WireName for InkEnemy { fn token(_t:Panel<InkEnemy>) -> str { "InkEnemy" } }
+impl WireName for InkRetreat { fn token(_t:Panel<InkRetreat>) -> str { "InkRetreat" } }
+impl WireName for InkSpawn { fn token(_t:Panel<InkSpawn>) -> str { "InkSpawn" } }
+impl WireName for InkGun { fn token(_t:Panel<InkGun>) -> str { "InkGun" } }
+impl WireName for InkBeam { fn token(_t:Panel<InkBeam>) -> str { "InkBeam" } }
+impl WireName for InkScore { fn token(_t:Panel<InkScore>) -> str { "InkScore" } }
+impl InkRule<EnemyPaint> for InkEnemy {}
+impl InkRule<RetreatPaint> for InkRetreat {}
+impl InkRule<SpawnPaint> for InkSpawn {}
+impl InkRule<GunPaint> for InkGun {}
+impl InkRule<BeamPaint> for InkBeam {}
+impl InkRule<ScorePaint> for InkScore {}
+impl PaintValue for EnemyPaint { fn ink(_t:Panel<EnemyPaint>) -> Ink { .Enemy } }
+impl PaintValue for RetreatPaint { fn ink(_t:Panel<RetreatPaint>) -> Ink { .Retreat } }
+impl PaintValue for SpawnPaint { fn ink(_t:Panel<SpawnPaint>) -> Ink { .Spawn } }
+impl PaintValue for GunPaint { fn ink(_t:Panel<GunPaint>) -> Ink { .Gun } }
+impl PaintValue for BeamPaint { fn ink(_t:Panel<BeamPaint>) -> Ink { .Beam } }
+impl PaintValue for ScorePaint { fn ink(_t:Panel<ScorePaint>) -> Ink { .Score } }
+priv fn read_ink<I:WireName+InkRule<P>,P:PaintValue>(_i:I,name:str) -> Option<Ink> {
+    if name == WireName.token(Panel<I> {}) { return .Some(PaintValue.ink(Panel<P> {})) }
+    .None
+}
+
+@derive(Copy) priv struct WireTag {}
+@derive(Copy) priv struct WireRaster {}
+@derive(Copy) priv struct WireCons {}
+@derive(Copy) priv struct WireRow {}
+@derive(Copy) priv struct WirePair {}
+@derive(Copy) priv struct WirePixel {}
+@derive(Copy) priv struct WireEnd {}
+@derive(Copy) priv struct WireGunRow {}
+impl WireName for WireEnd { fn token(_t:Panel<WireEnd>) -> str { "NoRows" } }
+impl WireName for WireGunRow { fn token(_t:Panel<WireGunRow>) -> str { "GunRow" } }
+priv trait RasterSyntax<Tag,Image,Cons,Row,Pair,Pixel,End,Bottom> {}
+impl RasterSyntax<WireTag,WireRaster,WireCons,WireRow,WirePair,WirePixel,WireEnd,WireGunRow> for ArenaGrid {}
+impl WireName for WireTag { fn token(_t:Panel<WireTag>) -> str { "Tag<" } }
+impl WireName for WireRaster { fn token(_t:Panel<WireRaster>) -> str { "Raster<" } }
+impl WireName for WireCons { fn token(_t:Panel<WireCons>) -> str { "RowCons<" } }
+impl WireName for WireRow { fn token(_t:Panel<WireRow>) -> str { "Row<" } }
+impl WireName for WirePair { fn token(_t:Panel<WirePair>) -> str { "TwoPx<" } }
+impl WireName for WirePixel { fn token(_t:Panel<WirePixel>) -> str { "Px<" } }
+priv trait WireArity<N> {}
+impl WireArity<D1> for WireTag {}
+impl WireArity<D1> for WireRaster {}
+impl WireArity<D2> for WireCons {}
+impl WireArity<D2> for WireRow {}
+impl WireArity<D2> for WirePair {}
+impl WireArity<D2> for WirePixel {}
+priv fn wire_fields<T:WireName+WireArity<N>,N:SfxNumber>(_t:Panel<T>,text:str) -> Option<Vec<str>> {
+    let n = SfxNumber.value(SfxType<N> {})
+    let fields = arguments(text,WireName.token(Panel<T> {}),n)
+    if fields.len() != n { return .None }
+    .Some(move fields)
+}
+
+@derive(Copy) priv struct Increasing {}
+priv trait RasterOrder<Rows,Columns,Minimum> {}
+impl RasterOrder<Increasing,Increasing,D1> for ArenaGrid {}
+priv trait AxisOrder { fn valid(_t:Panel<Self>,a:u64,b:u64) -> bool }
+impl AxisOrder for Increasing {
+    fn valid(_t:Panel<Increasing>,a:u64,b:u64) -> bool { a < b }
+}
+priv fn decode_cell<P:WireName+WireArity<D2>>(px:Panel<P>,text: str, row: u64) -> Option<Cell> {
+    let pair = wire_fields(px,text) ?? return .None
+    let .Some(col) = number(pair[0]) else { return .None }
+    let (width,_height,_last) = dimensions(ArenaGrid {})
+    if col >= width { return .None }
+    let name = pair[1]
+    let ink = read_ink(InkEnemy {},name) ?? read_ink(InkRetreat {},name) ??
+        read_ink(InkSpawn {},name) ?? read_ink(InkGun {},name) ??
+        read_ink(InkBeam {},name) ?? read_ink(InkScore {},name) ?? return .None
+    .Some(Cell { col, row, ink })
+}
+
+priv fn decode_pixels(text: str) -> Option<Vec<Cell>> {
+    decode_rows(ArenaGrid {},text)
+}
+priv fn decode_rows<T:RasterOrder<R,C,M> + RasterSyntax<A,B,L,H,F,P,E,G>,R:AxisOrder,C:AxisOrder,M:SfxNumber,
+    A:WireName+WireArity<D1>,B:WireName+WireArity<D1>,L:WireName+WireArity<D2>,H:WireName+WireArity<D2>,
+    F:WireName+WireArity<D2>,P:WireName+WireArity<D2>,E:WireName,G:WireName>(_t:T,input:str) -> Option<Vec<Cell>> {
+    let tag = wire_fields(Panel<A> {},input) ?? return .None
+    let raster = wire_fields(Panel<B> {},tag[0]) ?? return .None
+    let (_width,height,last) = dimensions(ArenaGrid {})
+    let cells: Vec<Cell> = []
+    let tail = raster[0].clone()
+    while tail != WireName.token(Panel<E> {}) {
+        let rows = wire_fields(Panel<L> {},tail) ?? return .None
+        let row = wire_fields(Panel<H> {},rows[0]) ?? return .None
+        let y = if row[0] == WireName.token(Panel<G> {}) { last } else { number(row[0]) ?? return .None }
+        if y >= height { return .None }
+        if cells.len() > 0 && !AxisOrder.valid(Panel<R> {},cells[cells.len()-1].row,y) { return .None }
+        if row[1].starts_with(WireName.token(Panel<F> {})) {
+            let pair = wire_fields(Panel<F> {},row[1]) ?? return .None
+            let left = decode_cell(Panel<P> {},pair[0],y) ?? return .None
+            let right = decode_cell(Panel<P> {},pair[1],y) ?? return .None
+            if !AxisOrder.valid(Panel<C> {},left.col,right.col) { return .None }
+            cells.push(left)
+            cells.push(right)
+        } else {
+            cells.push(decode_cell(Panel<P> {},row[1],y) ?? return .None)
+        }
+        tail = rows[1].clone()
+    }
+    if cells.len() < SfxNumber.value(SfxType<M> {}) { return .None }
+    .Some(move cells)
+}
+
+priv fn parse_output(text: str) -> Option<CheckedFrame> {
+    if text.starts_with("Film<") {
+        let film = arguments(text,"Film<",2)
+        if film.len() != 2 { return .None }
+        if film[0].starts_with("Still<") { return decode_output(film[1],film[0]) }
+        let reel = decode_motion(film[0]) ?? return .None
+        let .Some(frame) = decode_output(film[1],reel.mode) else { return .None }
+        frame.snap.animation = reel.frames
+        return .Some(move frame)
+    }
+    decode_output(text,"Base")
+}
+// The generator specializes Rasterize to the two supported row shapes.
+// Only the canonical wire constructor distinguishes Z from Odd/Even.
+priv trait RasterWitness<Layout> {}
+@derive(Copy) priv struct GunOnly<G> {}
+@derive(Copy) priv struct FieldRows<X,Zero,Positive,G> {}
+@derive(Copy) priv struct ExactColumn {}
+@derive(Copy) priv struct ClipAt<Limit,Equal,Greater> {}
+priv trait ProjectColumn { fn column(_t:Panel<Self>,x:u64) -> Option<str> }
+impl ProjectColumn for ExactColumn {
+    fn column(_t:Panel<ExactColumn>,x:u64) -> Option<str> { board_column(x) }
+}
+impl<L:SfxNumber,E:SfxNumber,H:SfxNumber> ProjectColumn for ClipAt<L,E,H> {
+    fn column(_t:Panel<ClipAt<L,E,H>>,x:u64) -> Option<str> {
+        let limit = SfxNumber.value(SfxType<L> {})
+        if x < limit { return board_column(x) }
+        if x == limit { return .Some(wire_nat(SfxNumber.value(SfxType<E> {}))) }
+        .Some(wire_nat(SfxNumber.value(SfxType<H> {})))
+    }
+}
+priv trait ProjectRows { fn rows(_t:Panel<Self>,b:Snapshot) -> Option<str> }
+priv fn gun_tail<G:WireName>(_t:Panel<G>,b:Snapshot) -> Option<str> {
+    let gx = board_column(b.gun) ?? return .None
+    let ink = WireName.token(Panel<G> {})
+    .Some("RowCons<Row<GunRow,Px<$gx,$ink>>,NoRows>")
+}
+impl<G:WireName> ProjectRows for GunOnly<G> {
+    fn rows(_t:Panel<GunOnly<G>>,b:Snapshot) -> Option<str> { gun_tail(Panel<G> {},b) }
+}
+impl<X:ProjectColumn,Z:WireName,N:WireName,G:WireName> ProjectRows for FieldRows<X,Z,N,G> {
+    fn rows(_t:Panel<FieldRows<X,Z,N,G>>,b:Snapshot) -> Option<str> {
+        let tail = gun_tail(Panel<G> {},b) ?? return .None
+        let ex = ProjectColumn.column(Panel<X> {},b.x) ?? return .None
+        let ink = if b.row_type == "Z" { WireName.token(Panel<Z> {}) } else { WireName.token(Panel<N> {}) }
+        .Some("RowCons<Row<${b.row_type},Px<$ex,$ink>>,$tail>")
+    }
+}
+priv fn project_raster<T:RasterWitness<R>,R:ProjectRows>(_t:T,b:Snapshot) -> Option<str> {
+    let rows = ProjectRows.rows(Panel<R> {},b) ?? return .None
+    .Some("Tag<Raster<$rows>>")
+}
+priv fn decode_output(text: str, mode:str) -> Option<CheckedFrame> {
+    let pair = arguments(text,"Output<",3)
+    if pair.len() != 3 { return .None }
+    let .Some(p) = parse_state_type(pair[0]) else { return .None }
+    let expected = expected_raster(p.snap) ?? return .None
+    if pair[1] != expected { return .None }
+    p.snap.pixels = decode_pixels(pair[1]) ?? return .None
+    if !decode_signal(mode,pair[2],mut p.snap) { return .None }
+    if (p.snap.page is .Over) != pair[0].starts_with("Tag<Finished<") { return .None }
+    .Some(move p)
+}

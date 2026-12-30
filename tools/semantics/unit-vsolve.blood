@@ -1,0 +1,138 @@
+priv fn vsolve_fault(log:Vec<(u64,Vec<u64>)>, fault:u64, site:u64) -> bool {
+    if fault != site { return false }
+    for entry in log { if entry.0 == site { return false } }
+    true
+}
+priv fn vsolve_job(job:Obligation) -> Vec<u64> {
+    [job.receiver,job.head,job.ticket]
+}
+priv fn vsolve_lookup(value:Option<Vec<u64>>) -> Vec<u64> {
+    let .Some(ids) = value else { return [0] }
+    let values:Vec<u64> = [1]
+    for id in ids { values.push(id) }
+    values
+}
+priv fn vsolve_ids(ids:[u64]) -> Vec<u64> {
+    let values:Vec<u64> = []
+    for id in ids { values.push(id) }
+    values
+}
+priv fn vsolve_bounds(bounds:[Obligation]) -> Vec<u64> {
+    let values:Vec<u64> = []
+    for bound in bounds {
+        values.push(bound.receiver)
+        values.push(bound.head)
+        values.push(bound.ticket)
+    }
+    values
+}
+priv fn vsolve_plan(plan:Plan) -> Vec<u64> {
+    [plan.receiver,plan.head,plan.nodes.len(),plan.bounds.len()]
+}
+priv fn vsolve_input() -> ArenaTypes {
+    ArenaTypes {
+        nodes:[Pattern { name:"" },Pattern { name:"Parent",args:[2] },
+            Pattern { name:"Atom" },Pattern { name:"Outer" }],
+        bases:[0,0,0,0],links:[1,1,2,3],
+        work:[Obligation { receiver:0,head:3 }]
+    }
+}
+priv fn vsolve_arena(a:ArenaTypes) -> (Vec<str>,Vec<u64>,Vec<Vec<u64>>,Vec<Vec<u64>>) {
+    let nodes:Vec<str> = []
+    for i in 0..a.nodes.len() {
+        let node = a.nodes[i]
+        let description = "${a.bases[i]}:${node.name}"
+        for arg in node.args { description.push(":$arg") }
+        nodes.push(description)
+    }
+    let work:Vec<Vec<u64>> = []
+    for job in a.work { work.push(vsolve_job(job)) }
+    let proof:Vec<Vec<u64>> = []
+    for step in a.proof { proof.push([step.rule,step.receiver,step.head,step.first]) }
+    (nodes,a.links.clone(),work,proof)
+}
+priv fn vsolve_expected_arena() -> (Vec<str>,Vec<u64>,Vec<Vec<u64>>,Vec<Vec<u64>>) {
+    (["0:","0:Parent:2","0:Atom","0:Outer","4:","4:Parent:0","4:Outer","4:Need","8:Atom","8:Need"],
+        [1,1,2,3,2,5,6,7,8,9],[[0,3,0],[4,7,1]],[[0,0,3,1],[1,4,7,2]])
+}
+priv fn vsolve_check_fault(rules:Rules, wanted:Vec<(u64,Vec<u64>)>, index:u64,
+    changed:(u64,Vec<u64>), ok:bool) {
+    let a = vsolve_input()
+    let log:Vec<(u64,Vec<u64>)> = []
+    assert vsolve_solve(mut log,changed.0,rules,mut a) == ok
+    assert log.len() > index && log[index] == changed && changed != wanted[index]
+    for j in 0..index { assert log[j] == wanted[j] }
+    assert (ok && vsolve_arena(a) == vsolve_expected_arena()) == (changed.0 == 84)
+}
+test "write evidence vsolve obligations and plan selection" {
+    let grammar = Grammar {}
+    assert parse_clauses(mut grammar,"impl<T: Need> Outer for Parent<T> {}\nimpl Need for Atom {}\n")
+    let rules = compile_rules(grammar) ?? { assert false; return }
+    let original = vsolve_input()
+    assert solve(rules,mut original)
+    assert vsolve_arena(original) == vsolve_expected_arena()
+
+    let a = vsolve_input()
+    let log:Vec<(u64,Vec<u64>)> = []
+    let wanted:Vec<(u64,Vec<u64>)> = [
+        VSOLVE_RECORDS
+    ]
+    assert vsolve_solve(mut log,0,rules,mut a)
+    assert log == wanted && vsolve_arena(a) == vsolve_arena(original)
+VSOLVE_FAULTS
+}
+priv fn vsolve_terms() -> ArenaTypes {
+    ArenaTypes {
+        nodes:[Pattern { name:"" },Pattern { name:"Atom" },
+            Pattern { name:"Other" },Pattern { name:"Parent",args:[1] }],
+        bases:[0,0,0,0],links:[0,1,2,3]
+    }
+}
+test "write evidence vsolve matching and type output" {
+    let a = vsolve_terms()
+    let p = Plan { nodes:[Pattern { name:"Other" }] }
+    assert !fits(a,1,p,0)
+    for fault in [0u64,9,11] {
+        let log:Vec<(u64,Vec<u64>)> = []
+        assert vsolve_fits(mut log,fault,a,1,p,0) == (fault != 0)
+        let wanted:Vec<(u64,Vec<u64>)> = if fault == 9 { [(9u64,[1u64])] }
+            else { [(9u64,[0u64]),(11u64,[if fault == 11 { 1u64 } else { 0u64 }])] }
+        assert log == wanted
+    }
+
+    for right_variable in [false,true] {
+        let left = if right_variable { 1u64 } else { 0u64 }
+        let right = 1-left
+        let original = vsolve_terms()
+        assert unify(mut original,left,right,0)
+        assert original.links == [1,1,2,3]
+        let site = if right_variable { 40u64 } else { 21u64 }
+        for fault in [0u64,site] {
+            let linked = vsolve_terms()
+            let log:Vec<(u64,Vec<u64>)> = []
+            assert vsolve_unify(mut log,fault,mut linked,left,right,0) == (fault == 0)
+            assert linked.links == if fault == 0 { [1,1,2,3] } else { [0,1,2,3] }
+            let value = if fault == 0 { 1u64 } else { 0u64 }
+            if right_variable {
+                assert log == [(21u64,[0u64]),(40u64,[value])]
+            } else {
+                if fault == 0 { assert log == [(21u64,[value])] }
+                else { assert log == [(21u64,[value]),(40u64,[0u64])] }
+            }
+        }
+    }
+
+    let original = ""
+    assert write_type(a,3,mut original,0)
+    assert original == "Parent<Atom>"
+    for fault in [0u64,20] {
+        let text = ""
+        let log:Vec<(u64,Vec<u64>)> = []
+        assert vsolve_write_type(mut log,fault,a,3,mut text,0) == (fault == 0)
+        if fault == 0 {
+            assert text == original && log == [(20u64,[0u64])]
+        } else {
+            assert text == "" && log == [(20u64,[1u64])]
+        }
+    }
+}

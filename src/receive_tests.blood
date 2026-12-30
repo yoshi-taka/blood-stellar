@@ -1,0 +1,35 @@
+namespace stellar;
+
+test "reply chunks enforce the inclusive LF budget before append" {
+    let frame = std.bytes.Bytes.new()
+    let chunk = std.bytes.Bytes.new()
+    for _i in 0u64..65535u64 { chunk.push_byte(65) }
+    assert append_reply(mut frame,chunk)
+    chunk.clear()
+    chunk.push_byte(66)
+    chunk.push_byte(10)
+    assert !append_reply(mut frame,chunk)
+    assert frame.len() == 65535 && frame.byte(65534) == 65
+    chunk.clear()
+    chunk.push_byte(10)
+    assert append_reply(mut frame,chunk)
+    assert frame.len() == 65536 && frame.byte(65535) == 10
+    assert !append_reply(mut frame,chunk) && frame.len() == 65536
+    frame.clear()
+    chunk.clear()
+    for _i in 0u64..65536u64 { chunk.push_byte(32) }
+    chunk.push_byte(10)
+    assert !append_reply(mut frame,chunk) && frame.len() == 0
+}
+
+test "reply byte alphabet and embedded terminators" {
+    for x in 0u64..256u64 {
+        let frame = std.bytes.Bytes.new()
+        let chunk = std.bytes.Bytes.new()
+        chunk.push_byte(x.to_u8())
+        chunk.push_byte(10)
+        let printable = x >= 32 && x <= 126
+        assert append_reply(mut frame,chunk) == printable
+        assert frame.len() == if printable { 2u64 } else { 0u64 }
+    }
+}

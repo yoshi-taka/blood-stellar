@@ -1,0 +1,84 @@
+namespace stellar;
+
+// Built beside a temporary copy of src/. The release worker supplies
+// every board. Advance the real presentation clock at 30 Hz offline.
+pub fn main() -> u8 fails { std.sys.IoError } {
+    provide { std.sys.Host,ui.WindowHost } {
+        let td = std.r#test.TempDir.with_prefix("stellar-film-")?
+        defer std.r#test.TempDir.close_quiet(move td)
+        prepare_game(td)?
+        let cmd = std.sys.command("./stellar")
+        std.sys.arg(mut cmd,"--library-worker")
+        std.sys.arg(mut cmd,td.path())
+        let child = std.sys.spawn_io(cmd,std.sys.SpawnOptions.piped())?
+        defer std.sys.IoChild.abort(move child)
+        let r = ui.app.Runner.open_headless<u64,TypedMsg>()
+        defer r.close()
+        let s = TypedApp { page:.Playing,speed:.A,direct:true }
+        typed_shell(s,mut r.sh)
+        r.reconcile_windows()
+        let h = r.window_handle(1)
+        let sounds = cues()
+        for i in 0..sounds.len() {
+            let pcm = ""
+            for v in samples(sounds[i]) { pcm.push("$v\n") }
+            std.sys.write_text("pcm$i",pcm)?
+        }
+        let checkpoint = ""
+        let log = ""
+        let last:Option<Snapshot> = .None
+        let jobs = std.sync.Channel.new<TypedMsg>(1)
+        let results = std.sync.Channel.new<Option<Snapshot>>(1)
+        defer std.sync.Channel.release(move jobs)
+        defer std.sync.Channel.release(move results)
+        for i in 0u64..360u64 {
+            let now = 1+i*1_000_000_000/30
+            if i == 0 || i == 180 {
+                if s.release is .Some(_) { return 10 }
+                child.write_all("6")?
+                let line = receive_line(mut child)? ?? return 2
+                let boot = read_receipt("",encode_request(Restart {}),line) ?? return 3
+                checkpoint = boot.state
+                s.board = .Some(boot.snap)
+                s.deadline = now
+            }
+            if i == 25 {
+                let _ = drive(mut s,.Focused(true),now,jobs,results)
+                let _ = drive(mut s,.Press(4),now,jobs,results)
+            }
+            if i == 67 { let _ = drive(mut s,.Release(4),now,jobs,results) }
+            if i == 195 { let _ = drive(mut s,.Press(32),now,jobs,results) }
+            if i == 196 { let _ = drive(mut s,.Release(32),now,jobs,results) }
+            if i == 25 || i == 66 || i == 195 {
+                let key = sampled_input(s.held,s.pending)
+                s.pending = .Wait
+                if key != (if i == 195 { TypedMsg.LeftFire } else { TypedMsg.Fire }) { return 11 }
+                if s.release is .Some(_) || now < s.deadline { return 4 }
+                child.write_all(if key is .LeftFire { "4" } else { "3" })?
+                let line = receive_line(mut child)? ?? return 5
+                let request = request_for(key) ?? return 6
+                let frame = read_receipt(checkpoint,request,line) ?? return 7
+                checkpoint = frame.state
+                log.push("result $i ${frame.snap.event} ${frame.snap.score}\n")
+                s.release = .Some(frame.snap)
+                s.exposure = 0
+                s.film_speed = s.speed
+                s.deadline = now
+            }
+            let cue = project_film(mut s,now)
+            for j in 0..sounds.len() {
+                if cue == sounds[j] { log.push("sound $i $j\n") }
+            }
+            if s.board == last { continue }
+            last = s.board.clone()
+            r.invalidate(1)
+            r.wake_now()
+            if !r.next(mut s,typed_shell,typed_draw,|mut _app,move _msg,mut _cmd| {}) { return 8 }
+            let path = ui.engine.shell_bytes("frame$i.png")
+            if ui.WindowHost.screenshot(h,path.view_of()) != 1 { return 9 }
+            log.push("frame $i\n")
+        }
+        std.sys.write_text("events",log)?
+        0
+    }
+}

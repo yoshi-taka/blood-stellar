@@ -1,0 +1,180 @@
+namespace arcade;
+
+// Type-level 21 x 23 cell raster of the arena painted in src/window.blood.
+//
+// The canvas is 504 x 506 pixels; window.blood places sprites on 24 px
+// horizontal and 22 px vertical strides, with centres
+//   x_screen = 12 + (X - 9) * 24,  y_screen = 11 + Y * 22.
+// Hence the arena is exactly 21 columns (0..20) by 23 rows (0..22), and every
+// enemy, gun or beam bar fits inside one cell:
+//   enemy / gun columns = Board X - 9 (11..28 -> 2..19);
+//   enemy rows = Y (0..20);
+//   beam column = gun column; see film.blood for its exposure stack;
+//   gun row = screen row 22 (GunRow).
+//
+// Output shape (all arguments are in namespace arcade):
+//   Tag<Raster<RowCons<Row<Y, Pixels>, ..., RowCons<Row<Y2, Pixels2>, NoRows>>>>
+//   Pixels = Px<Column, Ink> for one cell, or TwoPx<Px<left>,Px<right>> for
+//            two cells on the same row, ordered left to right.
+// Every row or cell not listed is blank. Rows are
+// sorted top to bottom.  Coordinates are ordinary binary naturals from
+// numbers.blood; GunRow names row 22.
+//
+// Inks are the RGB constants used by src/window.blood:
+//   InkEnemy   = 0xff925e  falling invader (Walk/Miss/Hit/Clear, Y > 0)
+//   InkRetreat = 0xff4764  retreating invader (Lost, Y > 0)
+//   InkSpawn   = 0xffd67e  inbound/new invader at Y = 0 (typed_view overlay)
+//   InkGun     = 0x59eece  player gun, always at row 22
+//   InkBeam    = 0xffe890  beam on a Miss frame (beam column = gun column)
+//
+// Frame rules mirrored from paint() and typed_view.blood:
+//   Walk / Hit / Clear : enemy at (X-9, Y), gun at (Gun-9, 22)
+//   Miss               : enemy and gun remain after the beam disappears
+//   Lost               : enemy at (X-9, Y) red when Y > 0, else inbound,
+//                        plus the gun
+//   Over               : game-over panel; only the gun cell is kept.
+//
+// Example diagnostic helper (put in the calling definition; Blood
+// prints the full found type only when every constructor it uses is named
+// somewhere in scope, and _names is the idiom src/bridge.blood uses):
+//   let _names = Tag<Raster<RowCons<
+//       Row<Odd<Z>, Px<Even<Odd<Z>>, InkEnemy>>,
+//       RowCons<Row<GunRow, TwoPx<Px<Z, InkSpawn>, Px<Odd<Z>, InkBeam>>>,
+//       RowCons<Row<Z, Px<Z, InkRetreat>>,
+//       RowCons<Row<Z, Px<Z, InkGun>>, NoRows>>>>>> {}
+//   let _r: Reveal = raster(screen(t))
+// For example, Press<Start<Origin>,Left,Fire> gives the found type
+//   Tag<Raster<RowCons<Row<Z, Px<Even<Even<Odd<Z>>>, InkSpawn>>,
+//       RowCons<Row<GunRow, Px<Odd<Even<Odd<Z>>>, InkGun>>, NoRows>>>>
+// Decoding: row 0 has the new spawn at column 4 (x = 13, since 13 - 9 = 4,
+// and binary 4 is Even<Even<Odd<Z>>>); row 22 (GunRow) has the gun at
+// column 5 (gun = 14, 14 - 9 = 5); all 21*23 - 2 other cells are blank.
+//
+// Decoding a raster:
+//   Raster<RowCons<Row<Y, Cells>, Rest>>  -- nonblank row Y, top to bottom
+//   NoRows                               -- no more nonblank rows
+//   Px<Column, Ink>                      -- one filled cell
+//   TwoPx<Px<X1,Ink1>, Px<X2,Ink2>>      -- two filled cells, X1 < X2
+// Column is Board coordinate minus 9; Column 0 is the leftmost arena cell.
+// Y is Board Y directly (0 is the top cell); GunRow is row 22.  Every row
+// and cell not present is blank.
+
+@derive(Copy) pub struct InkEnemy {}
+@derive(Copy) pub struct InkRetreat {}
+@derive(Copy) pub struct InkSpawn {}
+@derive(Copy) pub struct InkGun {}
+@derive(Copy) pub struct InkBeam {}
+
+@derive(Copy) pub struct Px<X,Ink> {}
+@derive(Copy) pub struct TwoPx<A,B> {}
+@derive(Copy) pub struct Row<Y,Cells> {}
+@derive(Copy) pub struct NoRows {}
+@derive(Copy) pub struct RowCons<Head,Tail> {}
+@derive(Copy) pub struct Raster<Rows> {}
+@derive(Copy) pub struct GunRow {}
+
+// EQ for Z, GT for any nonzero canonical natural.
+pub trait NonZero<O> {}
+impl NonZero<EQ> for Z {}
+impl<N> NonZero<GT> for Even<N> {}
+impl<N> NonZero<GT> for Odd<N> {}
+
+// A breach increments X unless X is exactly 27. Clip any overflow at
+// the rightmost cell without changing the next board's logical coordinate.
+pub trait Clip<X,O> {}
+impl<X: Column<O>,O> Clip<X,O> for LT {}
+impl<X> Clip<X,Even<Even<Odd<Even<Odd<Z>>>>>> for EQ {}
+impl<X> Clip<X,Even<Even<Odd<Even<Odd<Z>>>>>> for GT {}
+
+// Screen column X - 9 for board columns 9..29.
+pub trait Column<O> {}
+impl Column<Z> for Odd<Even<Even<Odd<Z>>>> {}
+impl Column<Odd<Z>> for Even<Odd<Even<Odd<Z>>>> {}
+impl Column<Even<Odd<Z>>> for Odd<Odd<Even<Odd<Z>>>> {}
+impl Column<Odd<Odd<Z>>> for Even<Even<Odd<Odd<Z>>>> {}
+impl Column<Even<Even<Odd<Z>>>> for Odd<Even<Odd<Odd<Z>>>> {}
+impl Column<Odd<Even<Odd<Z>>>> for Even<Odd<Odd<Odd<Z>>>> {}
+impl Column<Even<Odd<Odd<Z>>>> for Odd<Odd<Odd<Odd<Z>>>> {}
+impl Column<Odd<Odd<Odd<Z>>>> for Even<Even<Even<Even<Odd<Z>>>>> {}
+impl Column<Even<Even<Even<Odd<Z>>>>> for Odd<Even<Even<Even<Odd<Z>>>>> {}
+impl Column<Odd<Even<Even<Odd<Z>>>>> for Even<Odd<Even<Even<Odd<Z>>>>> {}
+impl Column<Even<Odd<Even<Odd<Z>>>>> for Odd<Odd<Even<Even<Odd<Z>>>>> {}
+impl Column<Odd<Odd<Even<Odd<Z>>>>> for Even<Even<Odd<Even<Odd<Z>>>>> {}
+impl Column<Even<Even<Odd<Odd<Z>>>>> for Odd<Even<Odd<Even<Odd<Z>>>>> {}
+impl Column<Odd<Even<Odd<Odd<Z>>>>> for Even<Odd<Odd<Even<Odd<Z>>>>> {}
+impl Column<Even<Odd<Odd<Odd<Z>>>>> for Odd<Odd<Odd<Even<Odd<Z>>>>> {}
+impl Column<Odd<Odd<Odd<Odd<Z>>>>> for Even<Even<Even<Odd<Odd<Z>>>>> {}
+impl Column<Even<Even<Even<Even<Odd<Z>>>>>> for Odd<Even<Even<Odd<Odd<Z>>>>> {}
+impl Column<Odd<Even<Even<Even<Odd<Z>>>>>> for Even<Odd<Even<Odd<Odd<Z>>>>> {}
+impl Column<Even<Odd<Even<Even<Odd<Z>>>>>> for Odd<Odd<Even<Odd<Odd<Z>>>>> {}
+impl Column<Odd<Odd<Even<Even<Odd<Z>>>>>> for Even<Even<Odd<Odd<Odd<Z>>>>> {}
+impl Column<Even<Even<Odd<Even<Odd<Z>>>>>> for Odd<Even<Odd<Odd<Odd<Z>>>>> {}
+
+// Sort two cells on one row. On the unreachable equal-column case the second
+// (beam) cell wins, matching paint() drawing the beam last.
+pub trait OrderCells<X1,P1,X2,P2,O> {}
+impl<X1,P1,X2,P2> OrderCells<X1,P1,X2,P2,TwoPx<Px<X1,P1>,Px<X2,P2>>> for LT {}
+impl<X1,P1,X2,P2> OrderCells<X1,P1,X2,P2,Px<X1,P2>> for EQ {}
+impl<X1,P1,X2,P2> OrderCells<X1,P1,X2,P2,TwoPx<Px<X2,P2>,Px<X1,P1>>> for GT {}
+
+pub trait Rasterize<Via,O> {}
+pub fn raster<F: Rasterize<Via1,O>, O,Via1>(_s: Tag<F>) -> Tag<O> { Tag<O> {} }
+
+// Walk: fall, or the first inbound enemy when Y = 0.
+impl<
+    X: Cmp<Via1,Odd<Even<Odd<Odd<Odd<Z>>>>>,Order>,Order: Clip<X,Ex>,
+    Gun: Column<Gx>,
+    Y: NonZero<YZ>,
+    YZ: Pick<InkEnemy, InkSpawn, InkEnemy, Ink>,
+    Shots, Hits, Quota, Humans, Wave, Score, Ex, Gx, Ink,Via1> Rasterize<(Order,YZ,Via1),Raster<RowCons<
+    Row<Y, Px<Ex, Ink>>,
+    RowCons<Row<GunRow, Px<Gx, InkGun>>, NoRows>
+>>> for Frame<Board<Gun,X,Y,Shots,Hits,Quota,Humans,Wave,Score>, Walk> {}
+
+// Hit: Board X/Y is the next wave spawn, normally Y = 0 (Spawn ink).
+impl<
+    X: Column<Ex>,
+    Gun: Column<Gx>,
+    Y: NonZero<YZ>,
+    YZ: Pick<InkEnemy, InkSpawn, InkEnemy, Ink>,
+    Shots, Hits, Quota, Humans, Wave, Score, Ex, Gx, Ink> Rasterize<YZ,Raster<RowCons<
+    Row<Y, Px<Ex, Ink>>,
+    RowCons<Row<GunRow, Px<Gx, InkGun>>, NoRows>
+>>> for Frame<Board<Gun,X,Y,Shots,Hits,Quota,Humans,Wave,Score>, Hit> {}
+
+// Clear: next wave spawn at Y = 0.
+impl<
+    X: Column<Ex>,
+    Gun: Column<Gx>,
+    Y: NonZero<YZ>,
+    YZ: Pick<InkEnemy, InkSpawn, InkEnemy, Ink>,
+    Shots, Hits, Quota, Humans, Wave, Score, Ex, Gx, Ink> Rasterize<YZ,Raster<RowCons<
+    Row<Y, Px<Ex, Ink>>,
+    RowCons<Row<GunRow, Px<Gx, InkGun>>, NoRows>
+>>> for Frame<Board<Gun,X,Y,Shots,Hits,Quota,Humans,Wave,Score>, Clear> {}
+
+// Lost: retreating invader is red; a spawn at Y = 0 is inbound.
+impl<
+    X: Cmp<Via1,Odd<Even<Odd<Odd<Odd<Z>>>>>,Order>,Order: Clip<X,Ex>,
+    Gun: Column<Gx>,
+    Y: NonZero<YZ>,
+    YZ: Pick<InkRetreat, InkSpawn, InkRetreat, Ink>,
+    Shots, Hits, Quota, Humans, Wave, Score, Ex, Gx, Ink,Via1> Rasterize<(Order,YZ,Via1),Raster<RowCons<
+    Row<Y, Px<Ex, Ink>>,
+    RowCons<Row<GunRow, Px<Gx, InkGun>>, NoRows>
+>>> for Frame<Board<Gun,X,Y,Shots,Hits,Quota,Humans,Wave,Score>, Lost> {}
+
+// Miss: after the final exposure, clear the beam without moving the enemy.
+impl<
+    X: Cmp<Via1,Odd<Even<Odd<Odd<Odd<Z>>>>>,Order>,Order: Clip<X,Ex>,
+    Gun: Column<Gx>,
+    Y,Shots, Hits, Quota, Humans, Wave, Score, Ex,Gx,Via1>
+    Rasterize<(Order,Via1),Raster<RowCons<Row<Y,Px<Ex,InkEnemy>>,
+        RowCons<Row<GunRow,Px<Gx,InkGun>>,NoRows>>>>
+    for Frame<Board<Gun,X,Y,Shots,Hits,Quota,Humans,Wave,Score>, Miss> {}
+
+// Over: the game-over panel hides the arena enemy and beam; keep the gun.
+impl<
+    Gun: Column<Gx>,
+    X, Y, Shots, Hits, Quota, Humans, Wave, Score, Gx> Rasterize<Z,Raster<RowCons<Row<GunRow, Px<Gx, InkGun>>, NoRows>>>
+    for Frame<Board<Gun,X,Y,Shots,Hits,Quota,Humans,Wave,Score>, Over> {}

@@ -1,0 +1,482 @@
+namespace stellar;
+
+test "wire inks at every arena coordinate and all ordered ink pairs" {
+    let names = ["InkEnemy","InkRetreat","InkSpawn","InkGun","InkBeam","InkScore"]
+    let inks = [Ink.Enemy,Ink.Retreat,Ink.Spawn,Ink.Gun,Ink.Beam,Ink.Score]
+    // Literal binary naturals, independent of the game's wire encoder.
+    let nums = ["Z","Odd<Z>","Even<Odd<Z>>","Odd<Odd<Z>>","Even<Even<Odd<Z>>>","Odd<Even<Odd<Z>>>",
+        "Even<Odd<Odd<Z>>>","Odd<Odd<Odd<Z>>>","Even<Even<Even<Odd<Z>>>>","Odd<Even<Even<Odd<Z>>>>",
+        "Even<Odd<Even<Odd<Z>>>>","Odd<Odd<Even<Odd<Z>>>>","Even<Even<Odd<Odd<Z>>>>","Odd<Even<Odd<Odd<Z>>>>",
+        "Even<Odd<Odd<Odd<Z>>>>","Odd<Odd<Odd<Odd<Z>>>>","Even<Even<Even<Even<Odd<Z>>>>>","Odd<Even<Even<Even<Odd<Z>>>>>",
+        "Even<Odd<Even<Even<Odd<Z>>>>>","Odd<Odd<Even<Even<Odd<Z>>>>>","Even<Even<Odd<Even<Odd<Z>>>>>",
+        "Odd<Even<Odd<Even<Odd<Z>>>>>","GunRow"]
+    for i in 0u64..6u64 {
+        for row in 0u64..23u64 {
+            for col in 0u64..21u64 {
+                let text = "Tag<Raster<RowCons<Row<${nums[row]},Px<${nums[col]},${names[i]}>>,NoRows>>>"
+                let cells = decode_pixels(text) ?? []
+                assert cells.len() == 1 && cells[0] == Cell { col,row,ink:inks[i] }
+                assert digit_ink(cells[0].ink) == (i == 5)
+            }
+        }
+        for j in 0u64..6u64 {
+            let a = "Px<Z,${names[i]}>"
+            let b = "Px<Odd<Z>,${names[j]}>"
+            let cells = decode_pixels("Tag<Raster<RowCons<Row<Z,TwoPx<$a,$b>>,NoRows>>>") ?? []
+            assert cells.len() == 2
+            assert cells[0] == Cell { col:0,row:0,ink:inks[i] }
+            assert cells[1] == Cell { col:1,row:0,ink:inks[j] }
+            assert decode_pixels("Tag<Raster<RowCons<Row<Z,TwoPx<$b,$a>>,NoRows>>>") is .None
+            assert decode_pixels("Tag<Raster<RowCons<Row<Z,TwoPx<$a,$a>>,NoRows>>>") is .None
+        }
+    }
+    let px = "Px<Z,InkGun>"
+    for y in ["Z","GunRow"] {
+        assert decode_pixels("Tag<Raster<RowCons<Row<GunRow,$px>,RowCons<Row<$y,$px>,NoRows>>>>") is .None
+    }
+    let good = "Tag<Raster<RowCons<Row<GunRow,$px>,NoRows>>>"
+    for token in ["Tag","Raster","RowCons","Row<","GunRow","Px","InkGun","NoRows"] {
+        assert decode_pixels(good.replace(token,"Invalid")) is .None
+    }
+}
+
+test "packed decimal rows match each independent printed digit before expansion" {
+    let glyphs = ["111101101101111","010110010010111","111001111100111","111001111001111",
+        "101101111001001","111100111001111","111100111101111","111001010010010",
+        "111101111101111","111101111001111"]
+    let masks = digit_masks(DecimalFont {})
+    assert masks.len() == 10
+    for d in 0u64..10u64 {
+        let expected = 0u64
+        for i in 0u64..15u64 {
+            expected = expected*2+glyphs[d].byte(i).to_u64()-48
+        }
+        assert masks[d] == expected
+    }
+}
+
+test "consumed pixels stay off and unselected pixels survive" {
+    // Independent base-two subtraction, including arbitrary overlap.
+    for mask in 0u64..512u64 {
+        for used in 0u64..512u64 {
+            let expected = mask
+            let weight = 1u64
+            for _ in 0..9 {
+                if mask/weight%2 == 1 && used/weight%2 == 1 { expected -= weight }
+                weight = weight*2
+            }
+            let rest = consume_run(CardFont {},mask,used)
+            assert rest == expected
+            assert consume_run(CardFont {},rest,used) == rest
+        }
+    }
+    for i in 0u64..25u64 {
+        let pixel = 1u64 << i
+        assert consume_run(CardFont {},33554431,pixel) == 33554431-pixel
+        assert consume_run(CardFont {},0,pixel) == 0
+    }
+}
+
+test "card and decimal scans visit every cell in printed row order" {
+    for width in [3u64,5] {
+        let expected = if width == 3 { 16384u64 } else { 16777216u64 }
+        let n = 0u64
+        for y in 0u64..5u64 {
+            for x in 0..width {
+                let (r,c,bit) = if width == 3 { glyph_cell(DecimalFont {},n,3) } else { glyph_cell(CardFont {},n,5) }
+                assert r == y && c == x && bit == expected
+                expected = expected/2
+                n += 1
+            }
+        }
+        assert expected == 0
+    }
+}
+
+// Each independent row value uses five columns, with the leftmost worth 16.
+priv fn check_letter<G:Glyph>(_g:G,rows:Vec<u64>) {
+    let mask = Glyph.mask(ArtTag<G> {})
+    assert mask < 33554432 && rows.len() == 5
+    for y in 0u64..5u64 {
+        let weight = 16u64
+        for x in 0u64..5u64 {
+            let on = (mask & glyph_bit(CardFont {},y,x)) != 0
+            assert on == (rows[y]/weight%2 == 1)
+            weight = weight/2
+        }
+    }
+}
+test "wave alphabet and whitespace agree with the reference rows" {
+    check_letter(WaveA {},[14,17,31,17,17])
+    check_letter(WaveB {},[30,17,30,17,30])
+    check_letter(WaveC {},[15,16,16,16,15])
+    check_letter(WaveD {},[30,17,17,17,30])
+    check_letter(WaveE {},[31,16,30,16,31])
+    check_letter(WaveF {},[31,16,30,16,16])
+    check_letter(WaveH {},[17,17,31,17,17])
+    check_letter(WaveK {},[17,18,28,18,17])
+    check_letter(WaveL {},[16,16,16,16,31])
+    check_letter(WaveM {},[17,27,21,17,17])
+    check_letter(WaveN {},[17,25,21,19,17])
+    check_letter(WaveO {},[14,17,17,17,14])
+    check_letter(WaveP {},[30,17,30,16,16])
+    check_letter(WaveR {},[30,17,30,18,17])
+    check_letter(WaveS {},[15,16,14,1,30])
+    check_letter(WaveT {},[31,4,4,4,4])
+    check_letter(WaveU {},[17,17,17,17,14])
+    check_letter(WaveV {},[17,17,17,10,4])
+    check_letter(WaveW {},[17,17,21,27,17])
+    check_letter(WaveSpace {},[0,0,0,0,0])
+}
+
+priv fn check_label<I:LabelStyle>(_i:I,pt:f32,ink:u32) {
+    let (size,face,rgb) = LabelStyle.style(Widget<I> {})
+    assert size == pt && face == 0 && rgb == ink
+}
+test "label styles retain point size face and all RGB channels" {
+    check_label(HudInk {},16.0,0x9dd4ff)
+    check_label(PromptInk {},15.0,0x9dd4ff)
+    check_label(FailedInk {},15.0,0xff6b81)
+    check_label(PausedInk {},15.0,0xffd580)
+    check_label(TypeInk {},13.0,0x65efd5)
+    check_label(HeadingInk {},32.0,0x65efd5)
+    check_label(BodyInk {},16.0,0xe0e6fe)
+}
+
+test "typed overflow skips submission before the canvas drops a triangle" {
+    let c = ui.canvas.Ctx.new(ui.Rect.new(0.0,0.0,504.0,506.0),0)
+    for _ in 0..253 { bar(mut c,10.0,20.0,4.0,4.0,0xffffff) }
+    for i in 0u64..128u64 {
+        let s = ArtStroke { x:10.5,y:20.5,w:(i+1).to_f32(),h:4.25,ink:0xffffff }
+        let v = vertices(CardTriangle {},s)
+        assert v.a.x == 10.5 && v.a.y == 20.5
+        assert v.b.x == 12.5+i.to_f32()*2.0 && v.b.y == 20.5
+        assert v.c.x == 10.5 && v.c.y == 29.0
+        wave_span(CardFont {},mut c,s)
+        assert c.tri_len() == i+1 && c.dropped() == 0
+    }
+    let last = ArtStroke { x:5.0,y:5.0,w:4.0,h:4.0,ink:0xffffff }
+    c.set_clip(ui.Rect.new(1.0,2.0,100.0,100.0))
+    c.set_alpha(0.0)
+    wave_span(CardFont {},mut c,last)
+    assert c.dropped() == 0
+    c.set_alpha(1.0)
+    wave_span(CardFont {},mut c,last)
+    assert c.dropped() == 0 && c.tri_len() == 128 && c.len() == 253
+    assert c.clip.x == 1.0 && c.clip.y == 2.0 && c.clip.w == 100.0 && c.clip.h == 100.0
+    for _ in 0..3 { bar(mut c,12.0,24.0,8.0,4.0,0xffffff) }
+    assert c.len() == 256 && c.dropped() == 0
+    // Control: sending directly to the same full buffer is observable.
+    TriangleAction.submit(ArtTag<ClipSpan> {},mut c,last)
+    assert c.dropped() == 1
+}
+
+test "card span preserves three overlay strokes and restores the clip" {
+    let clip = ui.Rect.new(1.0,1.0,490.0,490.0)
+    let s = ArtStroke { x:10.0,y:20.0,w:16.0,h:4.0,ink:0xffffff }
+    for used in 0u64..257u64 {
+        let c = ui.canvas.Ctx.new(ui.Rect.new(0.0,0.0,504.0,506.0),0)
+        c.set_clip(clip)
+        for _ in 0..used { bar(mut c,10.0,20.0,4.0,4.0,0xffffff) }
+        wave_span(CardFont {},mut c,s)
+        if used < 253 {
+            assert c.len() == used+1 && c.tri_len() == 0
+        } else {
+            assert c.len() == used && c.tri_len() == 1
+        }
+        assert c.clip.x == clip.x && c.clip.y == clip.y && c.clip.w == clip.w && c.clip.h == clip.h
+        assert c.dropped() == 0
+        if used <= 253 {
+            for _ in 0..3 { bar(mut c,12.0,24.0,8.0,4.0,0xffffff) }
+            assert c.dropped() == 0
+        }
+    }
+}
+
+// A row and a column share one bit. Enumerate all 2^9 assignments
+// at every origin, packing via arithmetic independently of glyph_bit.
+test "card run masks match every row and column intersection" {
+    let weights = [16777216u64,8388608,4194304,2097152,1048576,
+        524288,262144,131072,65536,32768,16384,8192,4096,2048,1024,
+        512,256,128,64,32,16,8,4,2,1]
+    let checked = 0u64
+    for y in 0u64..5u64 {
+        for x in 0u64..5u64 {
+            for a in 0u64..32u64 {
+                for v in 0u64..32u64 {
+                    if (a >> x)%2 != (v >> y)%2 { continue }
+                    let bits = 0u64
+                    let right = 0u64
+                    let below = 0u64
+                    let w = 0u64
+                    let h = 0u64
+                    for j in 0u64..5u64 {
+                        if (a >> j)%2 == 1 {
+                            bits += weights[y*5+j]
+                            if j == x+w { right += weights[y*5+j]; w += 1 }
+                        }
+                        if (v >> j)%2 == 1 {
+                            if j != y { bits += weights[j*5+x] }
+                            if j == y+h { below += weights[j*5+x]; h += 1 }
+                        }
+                    }
+                    let runs = measure_runs(CardFont {},bits,y,x)
+                    assert runs.across == right && runs.down == below
+                    assert runs.w == w && runs.h == h
+                    if w > 0 {
+                        let (used,width,height) = merge_run(CardFont {},runs)
+                        if h > w { assert used == below && width == 1 && height == h }
+                        else { assert used == right && width == w && height == 1 }
+                    }
+                    checked += 1
+                }
+            }
+        }
+    }
+    assert checked == 12800
+    for (y,x) in [(5u64,0u64),(0,5),(5,5)] {
+        let empty = measure_runs(CardFont {},33554431,y,x)
+        assert empty.w == 0 && empty.h == 0 && empty.across == 0 && empty.down == 0
+    }
+}
+
+test "card runs use the longer axis and prefer horizontal ties" {
+    for w in 1u64..6u64 {
+        for h in 1u64..6u64 {
+            let (bits,x,y) = merge_run(CardFont {},GlyphRuns { across:31,down:1082401,w,h })
+            if h > w { assert bits == 1082401 && x == 1 && y == h }
+            else { assert bits == 31 && x == w && y == 1 }
+        }
+    }
+}
+
+// Expand to cells and erase the chosen run one cell at a time. Production
+// instead works on packed masks, with the top left pixel at bit 24.
+priv fn reference_runs(value:u64) -> u64 {
+    let cells:Vec<bool> = []
+    for i in 0u64..25u64 { cells.push((value & (1u64 << (24-i))) != 0) }
+    let count = 0u64
+    for i in 0u64..25u64 {
+        if !cells[i] { continue }
+        let right = 0u64
+        let below = 0u64
+        while i%5+right < 5 && cells[i+right] { right += 1 }
+        while i+below*5 < 25 && cells[i+below*5] { below += 1 }
+        if below > right {
+            for j in 0..below { cells[i+j*5] = false }
+        } else {
+            for j in 0..right { cells[i+j] = false }
+        }
+        count += 1
+    }
+    count
+}
+test "all 3 by 3 patterns cross the canvas fallback boundary without losing runs" {
+    for pattern in 0u64..512u64 {
+        let mask = 0u64
+        for i in 0u64..9u64 {
+            if (pattern & (1u64 << i)) != 0 { mask = mask | (1u64 << (24-i/3*5-i%3)) }
+        }
+        let count = reference_runs(mask)
+        let c = ui.canvas.Ctx.new(ui.Rect.new(0.0,0.0,504.0,506.0),0)
+        for _ in 0..252 { bar(mut c,10.0,20.0,4.0,4.0,0xffffff) }
+        wave_line([mask],WaveHeading {},mut c)
+        assert c.len()+c.tri_len() == 252+count && c.dropped() == 0
+        if count > 0 { assert c.len() == 253 && c.tri_len() == count-1 }
+    }
+}
+
+test "card numbers centre each digit and preserve decimal order" {
+    let glyphs = ["111101101101111","010110010010111","111001111100111","111001111001111",
+        "101101111001001","111100111001111","111100111101111","111001010010010",
+        "111101111101111","111101111001111"]
+    // Blood's decimal formatter supplies the expected length and order.
+    // Exercise both sides of every representable power of ten.
+    let cases:Vec<u64> = [9876543210,10000000000000000010,18446744073709551614,18446744073709551615]
+    let power = 1u64
+    for i in 0u64..20u64 {
+        cases.push(power-1)
+        cases.push(power)
+        cases.push(power+1)
+        if i < 19 { power = power*10 }
+    }
+    assert cases.len() == 64
+    for n in cases {
+        let masks:Vec<u64> = [123456]
+        wave_number(mut masks,n)
+        let text = "$n"
+        assert masks.len() == text.len+1 && masks[0] == 123456
+        for i in 0..text.len {
+            let glyph = glyphs[text.byte(i).to_u64()-48]
+            for p in 0u64..25u64 {
+                let x = p%5
+                let on = x != 0 && x != 4 && glyph.byte(p/5*3+x-1) == 49u8
+                assert ((masks[i+1] & (1u64 << (24-p))) != 0) == on
+            }
+        }
+    }
+}
+
+priv struct ArtRecorder { strokes: Vec<ArtStroke> = [] }
+// Observe the real path: three printed zeros have twelve strokes each.
+priv fn digit_ink(ink:Ink) -> bool {
+    let rec = ArtRecorder {}
+    stamp_cell(Cell { col:4,row:1,ink },mut rec,Registers {})
+    rec.strokes.len() == 36
+}
+impl ArtTarget for ArtRecorder {
+    fn stroke(mut target: ArtRecorder, s: ArtStroke) { target.strokes.push(s) }
+}
+
+priv fn assert_stroke(s: ArtStroke, x: f32, y: f32, w: f32, h: f32, ink: u32) {
+    assert s.x == x && s.y == y && s.w == w && s.h == h && s.ink == ink
+}
+
+priv fn reference_color(byte:u64) -> u32 {
+    let hues:Vec<u32> = [0x282828,0x48381c,0x50311b,0x54271f,0x502133,0x46203e,0x36234e,0x282457,
+        0x1d2b59,0x193658,0x153e4a,0x134238,0x204429,0x30451e,0x3b431d,0x47401a]
+    if byte == 0 { return 0x080e1d }
+    let base = hues[byte >> 4]
+    if (byte & 8) == 0 { base } else { base+0x303030 }
+}
+
+test "award border and field strokes retain all 256 shadow register colors" {
+    for byte in 0u64..256u64 {
+        let rec = ArtRecorder {}
+        award_field(Registers { border:255-byte,field:byte },mut rec)
+        assert rec.strokes.len() == 2
+        assert_stroke(rec.strokes[0],0.0,253.0,504.0,506.0,reference_color(255-byte))
+        assert_stroke(rec.strokes[1],4.0,253.0,496.0,498.0,reference_color(byte))
+    }
+}
+
+// Independent row strings for the original three-digit award. Compare
+// unclipped strokes so the negative x coordinates at the left edge count.
+test "award strokes agree for every column and hit height" {
+    let glyphs = ["111101101101111","010110010010111","111001111100111","111001111001111",
+        "101101111001001","111100111001111","111100111101111","111001010010010",
+        "111101111101111","111101111001111"]
+    for row in 1u64..21u64 {
+        for col in 0u64..21u64 {
+            let points = 300-10*row
+            let rec = ArtRecorder {}
+            stamp_cell(Cell { col,row,ink:.Score },mut rec,Registers { points })
+            let index = 0u64
+            let value = points
+            for d in 0u64..3u64 {
+                let mask = glyphs[value%10]
+                value = value/10
+                for i in 0u64..15u64 {
+                    if mask.byte(i) == 49u8 {
+                        assert index < rec.strokes.len()
+                        assert_stroke(rec.strokes[index],(col*24+30+i%3*4).to_f32()-d.to_f32()*24.0,
+                            (row*22+5+i/3*3).to_f32(),4.0,3.0,0xb2b8c7)
+                        index += 1
+                    }
+                }
+            }
+            assert rec.strokes.len() == index
+        }
+    }
+}
+
+test "typed backdrop emits the original sky, 48 stars and rails in draw order" {
+    let rec = ArtRecorder {}
+    stamp_backdrop(mut rec)
+    assert rec.strokes.len() == 51
+    assert_stroke(rec.strokes[0],0.0,253.0,504.0,506.0,0x080e1d)
+    for i in 0u64..48u64 {
+        let x = 18.0 + ((i*173)%462).to_f32()
+        let y = 12.0 + ((i*i*17+i*31)%470).to_f32()
+        assert_stroke(rec.strokes[1+i],x,y,2.0,2.0,0x334569)
+    }
+    assert_stroke(rec.strokes[49],9.0,253.0,4.0,506.0,0x4463a4)
+    assert_stroke(rec.strokes[50],491.0,253.0,4.0,506.0,0x4463a4)
+}
+
+test "the arena partitions 504 by 506 into 483 centered cells" {
+    for row in 0u64..23u64 {
+        for col in 0u64..21u64 {
+            let (x,y,stride) = cell_anchor(ArenaGrid {},col,row)
+            let left = 504*col/21
+            let right = 504*(col+1)/21
+            let top = 506*row/23
+            let bottom = 506*(row+1)/23
+            assert x*2.0 == (left+right).to_f32() && y*2.0 == (top+bottom).to_f32()
+            assert stride == (right-left).to_f32()
+        }
+    }
+}
+
+test "all six inks match independent stroke lists at every arena position" {
+    let sprites:Vec<(Ink,u32,u64)> = [(.Enemy,0xff925e,5),(.Retreat,0xff4764,5),(.Spawn,0xffd67e,6)]
+    for row in 0u64..23u64 {
+        for col in 0u64..21u64 {
+            let x = (24*col).to_f32()
+            let y = (22*row).to_f32()
+            let reg = Registers { points:123 }
+            for (ink,rgb,count) in sprites {
+                let rec = ArtRecorder {}
+                stamp_cell(Cell { col,row,ink },mut rec,reg)
+                assert rec.strokes.len() == count
+                assert_stroke(rec.strokes[0],x+2.0,y+4.0,4.0,5.0,rgb)
+                assert_stroke(rec.strokes[1],x+18.0,y+4.0,4.0,5.0,rgb)
+                assert_stroke(rec.strokes[2],x+2.0,y+8.0,20.0,4.0,rgb)
+                assert_stroke(rec.strokes[3],x+5.0,y+12.0,14.0,4.0,rgb)
+                assert_stroke(rec.strokes[4],x+9.0,y+17.0,6.0,5.0,rgb)
+                if count == 6 { assert_stroke(rec.strokes[5],x+10.0,y+25.0,4.0,4.0,rgb) }
+            }
+            let beam = ArtRecorder {}
+            stamp_cell(Cell { col,row,ink:.Beam },mut beam,reg)
+            assert beam.strokes.len() == 1
+            assert_stroke(beam.strokes[0],x+10.0,y+11.0,4.0,17.0,0xffe890)
+            let gun = ArtRecorder {}
+            stamp_cell(Cell { col,row,ink:.Gun },mut gun,reg)
+            assert gun.strokes.len() == 3
+            assert_stroke(gun.strokes[0],x+2.0,y+16.0,20.0,6.0,0x59eece)
+            assert_stroke(gun.strokes[1],x+5.0,y+11.0,14.0,5.0,0x59eece)
+            assert_stroke(gun.strokes[2],x+10.0,y+4.0,4.0,10.0,0x59eece)
+            let score = ArtRecorder {}
+            stamp_cell(Cell { col,row,ink:.Score },mut score,reg)
+            let printed = ["111001111001111","111001111100111","010110010010111"]
+            let at = 0u64
+            for d in 0u64..3u64 {
+                for i in 0u64..15u64 {
+                    if printed[d].byte(i) == 49u8 {
+                        assert at < score.strokes.len()
+                        assert_stroke(score.strokes[at],x+30.0-24.0*d.to_f32()+(i%3*4).to_f32(),
+                            y+5.0+(i/3*3).to_f32(),4.0,3.0,0xb2b8c7)
+                        at += 1
+                    }
+                }
+            }
+            assert score.strokes.len() == at
+        }
+    }
+}
+
+test "typed sprites preserve every stroke, palette and cell anchor" {
+    let variants: Vec<(Ink,u32)> = [(.Enemy,0xff925e),(.Retreat,0xff4764),(.Spawn,0xffd67e)]
+    for (ink,rgb) in variants {
+        let rec = ArtRecorder {}
+        stamp_cell(Cell { col: 7, row: 9, ink },mut rec,Registers {})
+        assert rec.strokes.len() == (if ink is .Spawn { 6u64 } else { 5u64 })
+        assert_stroke(rec.strokes[0],170.0,202.0,4.0,5.0,rgb)
+        assert_stroke(rec.strokes[1],186.0,202.0,4.0,5.0,rgb)
+        assert_stroke(rec.strokes[2],170.0,206.0,20.0,4.0,rgb)
+        assert_stroke(rec.strokes[3],173.0,210.0,14.0,4.0,rgb)
+        assert_stroke(rec.strokes[4],177.0,215.0,6.0,5.0,rgb)
+        if ink is .Spawn { assert_stroke(rec.strokes[5],178.0,223.0,4.0,4.0,rgb) }
+    }
+    let beam = ArtRecorder {}
+    stamp_cell(Cell { col: 7, row: 9, ink: .Beam },mut beam,Registers {})
+    assert beam.strokes.len() == 1
+    assert_stroke(beam.strokes[0],178.0,209.0,4.0,17.0,0xffe890)
+
+    let gun = ArtRecorder {}
+    stamp_cell(Cell { col: 6, row: 22, ink: .Gun },mut gun,Registers {})
+    assert gun.strokes.len() == 3
+    assert_stroke(gun.strokes[0],146.0,500.0,20.0,6.0,0x59eece)
+    assert_stroke(gun.strokes[1],149.0,495.0,14.0,5.0,0x59eece)
+    assert_stroke(gun.strokes[2],154.0,488.0,4.0,10.0,0x59eece)
+}

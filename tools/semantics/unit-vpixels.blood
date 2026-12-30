@@ -1,0 +1,166 @@
+@derive(Eq) priv enum vpixels_Value {
+    Text(u64,str), Fields(u64,Option<Vec<str>>), Length(u64,u64), Flag(u64,bool),
+    Number(u64,Option<u64>), Pixel(u64,Option<Cell>), Paint(u64,Ink), Column(u64,Option<str>)
+}
+
+priv fn vpixels_seen(log:Vec<vpixels_Value>, want:vpixels_Value) -> bool {
+    for i in 0..log.len() {
+        if log[i] == want { return true }
+    }
+    false
+}
+
+priv fn vpixels_history(log:Vec<vpixels_Value>) -> Vec<vpixels_Value> {
+    let steps:Vec<vpixels_Value> = []
+    for i in 0..log.len() {
+        match log[i] {
+            .Length(86,n) => steps.push(vpixels_Value.Length(86,n))
+            .Length(91,n) => steps.push(vpixels_Value.Length(91,n))
+            .Flag(96,ordered) => steps.push(vpixels_Value.Flag(96,ordered))
+            _ => {}
+        }
+    }
+    steps
+}
+
+test "write evidence vpixels raster values" {
+    let pair = "TwoPx<Px<Z,InkEnemy>,Px<Odd<Z>,InkSpawn>>"
+    let single = "Px<Even<Odd<Z>>,InkGun>"
+    let row1 = "Row<Odd<Z>,$pair>"
+    let row2 = "Row<GunRow,$single>"
+    let rest = "RowCons<$row2,NoRows>"
+    let input = "Tag<Raster<RowCons<$row1,$rest>>>"
+    let left = Cell { col:0,row:1,ink:.Enemy }
+    let right = Cell { col:1,row:1,ink:.Spawn }
+    let gun = Cell { col:2,row:22,ink:.Gun }
+    let expected:Vec<Cell> = [left,right,gun]
+    let production = decode_rows(ArenaGrid {},input)
+    assert production == .Some(expected.clone())
+
+    let log:Vec<vpixels_Value> = []
+    assert vpixels_decode_rows(mut log,0,ArenaGrid {},input) == production
+    assert log == [
+        vpixels_Value.Text(24,"NoRows"),
+        vpixels_Value.Fields(29,.Some([row1,rest])),
+        vpixels_Value.Fields(41,.Some(["Odd<Z>",pair])),
+        vpixels_Value.Text(56,"Odd<Z>"),
+        vpixels_Value.Text(54,"GunRow"),
+        vpixels_Value.Number(59,.Some(1u64)),
+        vpixels_Value.Length(86,0),
+        vpixels_Value.Text(110,"TwoPx<"),
+        vpixels_Value.Flag(112,true),
+        vpixels_Value.Fields(115,.Some(["Px<Z,InkEnemy>","Px<Odd<Z>,InkSpawn>"])),
+        vpixels_Value.Pixel(132,.Some(left)),
+        vpixels_Value.Pixel(150,.Some(right)),
+        vpixels_Value.Flag(168,true),
+        vpixels_Value.Text(24,"NoRows"),
+        vpixels_Value.Fields(29,.Some([row2,"NoRows"])),
+        vpixels_Value.Fields(41,.Some(["GunRow",single])),
+        vpixels_Value.Text(56,"GunRow"),
+        vpixels_Value.Text(54,"GunRow"),
+        vpixels_Value.Length(86,2),
+        vpixels_Value.Length(91,2),
+        vpixels_Value.Flag(96,true),
+        vpixels_Value.Text(110,"TwoPx<"),
+        vpixels_Value.Flag(112,false),
+        vpixels_Value.Pixel(194,.Some(gun)),
+        vpixels_Value.Text(24,"NoRows"),
+        vpixels_Value.Length(216,3),
+        vpixels_Value.Length(218,1),
+    ]
+
+    for fault in [24u64,29,41,54,56,59,96,110,112,115,132,150,168,194,216,218] {
+        let mutated:Vec<vpixels_Value> = []
+        let found = vpixels_decode_rows(mut mutated,fault,ArenaGrid {},input)
+        let record = match fault {
+            24 => vpixels_Value.Text(24,"InvalidEnd"),
+            29 | 41 | 115 => vpixels_Value.Fields(fault,.None),
+            54 => vpixels_Value.Text(54,"NotGunRow"),
+            56 => vpixels_Value.Text(56,"NotRow"),
+            59 => vpixels_Value.Number(59,.Some(3u64)),
+            96 | 112 | 168 => vpixels_Value.Flag(fault,false),
+            110 => vpixels_Value.Text(110,"NotPair<"),
+            132 | 150 | 194 => vpixels_Value.Pixel(fault,.None),
+            216 => vpixels_Value.Length(216,0),
+            _ => vpixels_Value.Length(218,4),
+        }
+        // Site 112 also yields false on a normal single row; the first
+        // pair-row call is the one changed by its fault.
+        if fault == 112 { assert mutated.len() == 10 && mutated[8] == record }
+        else { assert vpixels_seen(mutated,record) && !vpixels_seen(log,record) }
+        if fault == 59 {
+            assert found == .Some([Cell { col:0,row:3,ink:.Enemy },Cell { col:1,row:3,ink:.Spawn },gun])
+        } else { assert found is .None }
+        assert found != production
+    }
+}
+
+test "write evidence vpixels row history" {
+    // The third row repeats row 2. Either skipping the comparison or
+    // comparing to the first row instead of the previous one admits it.
+    let a = "Row<Odd<Z>,Px<Z,InkEnemy>>"
+    let b = "Row<Even<Odd<Z>>,Px<Odd<Z>,InkSpawn>>"
+    let c = "Row<Even<Odd<Z>>,Px<Even<Odd<Z>>,InkBeam>>"
+    let input = "Tag<Raster<RowCons<$a,RowCons<$b,RowCons<$c,NoRows>>>>>"
+    assert decode_rows(ArenaGrid {},input) is .None
+    let log:Vec<vpixels_Value> = []
+    assert vpixels_decode_rows(mut log,0,ArenaGrid {},input) is .None
+    assert vpixels_history(log) == [
+        vpixels_Value.Length(86,0),
+        vpixels_Value.Length(86,1),vpixels_Value.Length(91,1),vpixels_Value.Flag(96,true),
+        vpixels_Value.Length(86,2),vpixels_Value.Length(91,2),vpixels_Value.Flag(96,false),
+    ]
+    let admitted:Vec<Cell> = [
+        Cell { col:0,row:1,ink:.Enemy },
+        Cell { col:1,row:2,ink:.Spawn },
+        Cell { col:2,row:2,ink:.Beam },
+    ]
+    let skipped:Vec<vpixels_Value> = []
+    assert vpixels_decode_rows(mut skipped,86,ArenaGrid {},input) == .Some(admitted.clone())
+    assert vpixels_history(skipped) == [vpixels_Value.Length(86,0),vpixels_Value.Length(86,0),vpixels_Value.Length(86,0)]
+    let earlier:Vec<vpixels_Value> = []
+    assert vpixels_decode_rows(mut earlier,91,ArenaGrid {},input) == .Some(admitted)
+    assert vpixels_history(earlier) == [
+        vpixels_Value.Length(86,0),
+        vpixels_Value.Length(86,1),vpixels_Value.Length(91,1),vpixels_Value.Flag(96,true),
+        vpixels_Value.Length(86,2),vpixels_Value.Length(91,1),vpixels_Value.Flag(96,true),
+    ]
+}
+
+test "write evidence vpixels wire leaves" {
+    let paint:Vec<vpixels_Value> = []
+    assert read_ink(InkGun {},"InkGun") == .Some(Ink.Gun)
+    assert vpixels_read_ink(mut paint,0,InkGun {},"InkGun") == .Some(Ink.Gun)
+    assert paint == [vpixels_Value.Paint(5,.Gun)]
+    let bad_paint:Vec<vpixels_Value> = []
+    assert vpixels_read_ink(mut bad_paint,5,InkGun {},"InkGun") == .Some(Ink.Score)
+    assert bad_paint == [vpixels_Value.Paint(5,.Score)]
+    let no_paint:Vec<vpixels_Value> = []
+    assert read_ink(InkGun {},"InkBeam") is .None
+    assert vpixels_read_ink(mut no_paint,0,InkGun {},"InkBeam") is .None && no_paint.is_empty()
+
+    let gun = Snapshot { event:"Walk",gun:10,x:0,y:0,shots:0,hits:0,quota:0,humans:0,wave:0,score:0 }
+    let token = Panel<InkGun> {}
+    let text = "RowCons<Row<GunRow,Px<Odd<Z>,InkGun>>,NoRows>"
+    assert gun_tail(token,gun) == .Some(text.clone())
+    let tail:Vec<vpixels_Value> = []
+    assert vpixels_gun_tail(mut tail,0,token,gun) == .Some(text)
+    assert tail == [vpixels_Value.Column(1,.Some("Odd<Z>")),vpixels_Value.Text(7,"InkGun")]
+    let column:Vec<vpixels_Value> = []
+    assert vpixels_gun_tail(mut column,1,token,gun) == .Some("RowCons<Row<GunRow,Px<Z,InkGun>>,NoRows>")
+    assert column == [vpixels_Value.Column(1,.Some("Z")),vpixels_Value.Text(7,"InkGun")]
+    let ink:Vec<vpixels_Value> = []
+    assert vpixels_gun_tail(mut ink,7,token,gun) == .Some("RowCons<Row<GunRow,Px<Odd<Z>,InkBeam>>,NoRows>")
+    assert ink == [vpixels_Value.Column(1,.Some("Odd<Z>")),vpixels_Value.Text(7,"InkBeam")]
+
+    let row = Panel<WireRow> {}
+    let input = "Row<Odd<Z>,Px<Z,InkBeam>>"
+    let fields:Vec<str> = ["Odd<Z>","Px<Z,InkBeam>"]
+    assert wire_fields(row,input) == .Some(fields.clone())
+    let arity:Vec<vpixels_Value> = []
+    assert vpixels_wire_fields(mut arity,0,row,input) == .Some(fields)
+    assert arity == [vpixels_Value.Length(10,2)]
+    let short:Vec<vpixels_Value> = []
+    assert vpixels_wire_fields(mut short,10,row,input) is .None
+    assert short == [vpixels_Value.Length(10,1)]
+}

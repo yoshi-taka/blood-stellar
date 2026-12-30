@@ -1,0 +1,37 @@
+namespace arcade;
+
+// The receipt and the unwrapped query must infer exactly the same output.
+priv fn confirm<Q,O>(_receipt:Receipt<Q,O>,_answer:Tag<O>) -> Verify<Q,O> { Verify<Q,O> {} }
+priv fn turn<S>(_state:Tag<S>) -> Input<Tag<S>,Left,Fire> { Input<Tag<S>,Left,Fire> {} }
+
+// Edit this input history and run `blood check` in typed/.
+pub fn main() {
+    let game = infer(Tag<Press<Press<Start<Origin>,Left,Wait>,Right,Fire>> {})
+    let result = output(game)
+    let _view = result
+    let drawn = prepare(game)
+    let _branches = pack(
+        film(drawn,Tag<Stay> {},Tag<Wait> {}),
+        film(drawn,Tag<Left> {},Tag<Wait> {}),
+        film(drawn,Tag<Right> {},Tag<Wait> {}),
+        film(drawn,Tag<Stay> {},Tag<Fire> {}),
+        film(drawn,Tag<Left> {},Tag<Fire> {}),
+        film(drawn,Tag<Right> {},Tag<Fire> {}))
+
+    let boot = Boot<Start<Origin>> {}
+    let _boot: Tag<Verified> = evaluate(confirm(receipt(boot),evaluate(boot)))
+    let opening = infer(Tag<Start<Origin>> {})
+    let query = turn(opening)
+    let _turn: Tag<Verified> = evaluate(confirm(receipt(query),evaluate(query)))
+    let _pixels = raster(screen(advance(opening,Tag<Left> {},Tag<Fire> {})))
+
+    // A separate opening: left + fire hits at row one for 290 points.
+    // Check the entire inferred frame, including the next spawn and quota.
+    let first = screen(infer(Tag<Press<Start<Origin>,Left,Fire>> {}))
+    let _hit: Tag<Frame<Board<
+        Even<Odd<Odd<Odd<Z>>>>, Odd<Even<Odd<Odd<Z>>>>, Z,
+        Odd<Z>, Odd<Z>, Even<Odd<Even<Odd<Z>>>>,
+        Even<Odd<Even<Odd<Z>>>>, Odd<Z>,
+        Even<Odd<Even<Even<Even<Odd<Even<Even<Odd<Z>>>>>>>>>
+    >,Hit>> = first
+}

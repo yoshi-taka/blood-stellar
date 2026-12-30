@@ -1,0 +1,49 @@
+namespace stellar;
+
+priv fn observe(gate:std.sync.WaitFlag, value:u64) -> u64 {
+    assert gate.wait_timeout(5_000_000_000)
+    if std.tasks.scope_cancelled() { value+1 } else { value }
+}
+
+pub fn main() -> u8 {
+    provide { std.sys.Host, std.tasks.PoolTasks } {
+        let gate = std.sync.WaitFlag.new()
+        let cancel = std.os.args().contains("--cancel")
+        let late = std.os.args().contains("--late")
+        defer { gate.close(); std.sys.Stdio.eprintln("closed") }
+        scope {
+            let outer = std.tasks.scope_token()
+            let spare = fork { observe(gate,20) }
+            scope {
+                let inner = std.tasks.scope_token()
+                let task = fork { observe(gate,10) }
+                let other = fork { observe(gate,30) }
+                let a = task.id()
+                let b = other.id()
+                assert a != b && !task.is_finished() && !other.is_finished() && !spare.is_finished()
+                assert !outer.is_cancelled() && !inner.is_cancelled()
+                if cancel && !late { inner.cancel() }
+                gate.notify_all()
+                if late {
+                    let start = std.perf.now_ns()
+                    while !task.is_finished() || !other.is_finished() || !spare.is_finished() {
+                        assert std.perf.now_ns()-start < 5_000_000_000
+                    }
+                    std.sys.Stdio.eprintln("published")
+                    inner.cancel()
+                }
+                assert inner.is_cancelled() == cancel && !outer.is_cancelled()
+                let cancelled = std.tasks.scope_cancelled()
+                std.sys.Stdio.eprintln("parent:$cancelled")
+                let first = std.tasks.Task.join_ok(move task)
+                std.sys.Stdio.eprintln("first:$first")
+                let next = std.tasks.Task.join_ok(move other)
+                std.sys.Stdio.eprintln("next:$next")
+            }
+            assert std.tasks.scope_watches(outer) && !outer.is_cancelled()
+            let second = std.tasks.Task.join_ok(move spare)
+            std.sys.Stdio.eprintln("second:$second")
+        }
+    }
+    0
+}

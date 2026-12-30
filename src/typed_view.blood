@@ -1,0 +1,151 @@
+namespace stellar;
+
+@derive(Copy) priv struct SkyLayer {}
+@derive(Copy) priv struct AwardLayer {}
+@derive(Copy) priv struct CellLayer {}
+@derive(Copy) priv struct CardLayer {}
+@derive(Copy) priv struct EmptyArena {}
+priv trait LayerOrder<Layers> {}
+impl LayerOrder<SkyLayer> for EmptyArena {}
+impl LayerOrder<ArtThen<SkyLayer,CellLayer>> for DrawField {}
+impl LayerOrder<ArtThen<SkyLayer,ArtThen<AwardLayer,CellLayer>>> for DrawAward {}
+impl LayerOrder<CardLayer> for DrawCard {}
+priv trait ArenaLayer { fn render(_t:Panel<Self>,s:TypedApp,mut c:ui.canvas.Ctx) }
+impl<A:ArenaLayer,B:ArenaLayer> ArenaLayer for ArtThen<A,B> {
+    fn render(_t:Panel<ArtThen<A,B>>,s:TypedApp,mut c:ui.canvas.Ctx) {
+        ArenaLayer.render(Panel<A> {},s,mut c)
+        ArenaLayer.render(Panel<B> {},s,mut c)
+    }
+}
+impl ArenaLayer for SkyLayer {
+    fn render(_t:Panel<SkyLayer>,_s:TypedApp,mut c:ui.canvas.Ctx) { backdrop(mut c) }
+}
+impl ArenaLayer for AwardLayer {
+    fn render(_t:Panel<AwardLayer>,s:TypedApp,mut c:ui.canvas.Ctx) {
+        if s.board is .Some(b) { award_field(b.palette,mut c) }
+    }
+}
+impl ArenaLayer for CardLayer {
+    fn render(_t:Panel<CardLayer>,s:TypedApp,mut c:ui.canvas.Ctx) {
+        if s.board is .Some(b) { paint_wave_card(b.card,b.completed,b.bonus,mut c) }
+    }
+}
+impl ArenaLayer for CellLayer {
+    fn render(_t:Panel<CellLayer>,s:TypedApp,mut c:ui.canvas.Ctx) {
+        let .Some(b) = s.board else { return }
+        for px in b.pixels {
+            stamp_cell(px,mut c,b.palette)
+        }
+    }
+}
+priv fn render_layers<K:LayerOrder<L>,L:ArenaLayer>(_k:K,s:TypedApp,mut c:ui.canvas.Ctx) {
+    ArenaLayer.render(Panel<L> {},s,mut c)
+}
+priv fn tv_arena(s: TypedApp, mut c: ui.canvas.Ctx) {
+    let .Some(b) = s.board else { render_layers(EmptyArena {},s,mut c); return }
+    match scene_for(b.card,b.palette.points) {
+        .Card => render_layers(DrawCard {},s,mut c)
+        .Field => render_layers(DrawField {},s,mut c)
+        .Award => render_layers(DrawAward {},s,mut c)
+    }
+}
+@derive(Copy) priv struct PauseGold {}
+@derive(Copy) priv struct FailureRed {}
+@derive(Copy) priv struct LogoBlue {}
+@derive(Copy) priv struct LogoOrange {}
+impl ArtPaint for PauseGold { fn rgb(_tag:ArtTag<PauseGold>) -> u32 { 0xffd580 } }
+impl ArtPaint for FailureRed { fn rgb(_tag:ArtTag<FailureRed>) -> u32 { 0xff4764 } }
+impl ArtPaint for LogoBlue { fn rgb(_tag:ArtTag<LogoBlue>) -> u32 { 0x45688c } }
+impl ArtPaint for LogoOrange { fn rgb(_tag:ArtTag<LogoOrange>) -> u32 { 0xff925e } }
+@derive(Copy) priv struct Badge<X> {}
+impl<X:ArtValue,T:ArtTarget> ArtShape<T> for Badge<X> {
+    fn stamp(_tag:ArtTag<Badge<X>>,mut target:T,x:f32,y:f32,ink:u32) {
+        ArtShape.stamp(ArtTag<EnemyShape> {},mut target,x+ArtValue.value(ArtTag<X> {}),y,ink)
+    }
+}
+priv fn tv_pause(mut c: ui.canvas.Ctx) {
+    ArtScene.emit(ArtTag<ArtLayer<PauseGold,ArtThen<
+        ArtBar<ArtDec3<ArtD2,ArtD2,ArtD4>,ArtDec3<ArtD2,ArtD5,ArtD3>,ArtDec<ArtD1,ArtD4>,ArtDec<ArtD4,ArtD8>>,
+        ArtBar<ArtDec3<ArtD2,ArtD6,ArtD6>,ArtDec3<ArtD2,ArtD5,ArtD3>,ArtDec<ArtD1,ArtD4>,ArtDec<ArtD4,ArtD8>>
+    >>> {},mut c,0.0,0.0)
+}
+priv fn tv_failed(mut c: ui.canvas.Ctx) {
+    ArtScene.emit(ArtTag<ArtLayer<FailureRed,ArtBar<ArtD0,ArtD2,ArtDec3<ArtD5,ArtD0,ArtD4>,ArtD4>>> {},mut c,0.0,0.0)
+}
+priv fn tv_logo(mut c: ui.canvas.Ctx) {
+    ArtScene.emit(ArtTag<ArtThen<
+        ArtLayer<LogoBlue,ArtThen<Badge<ArtDec<ArtD2,ArtD0>>,Badge<ArtDec3<ArtD1,ArtD2,ArtD4>>>>,
+        ArtLayer<LogoOrange,Badge<ArtDec<ArtD7,ArtD2>>>
+    >> {},mut c,0.0,14.0)
+}
+
+priv fn tv_bind(mut v: ui.View<TypedMsg>, enter: TypedMsg, space: TypedMsg) {
+    v.key(.Enter,ui.Mods {},enter)
+    v.key(.Space,ui.Mods {},space)
+    v.key(.Char { ch: 49 },ui.Mods {},TypedMsg.SetSpeed(.A))
+    v.key(.Char { ch: 50 },ui.Mods {},TypedMsg.SetSpeed(.B))
+    v.key(.Char { ch: 51 },ui.Mods {},TypedMsg.SetSpeed(.C))
+    v.key(.Left,ui.Mods {},TypedMsg.Left)
+    v.key(.Right,ui.Mods {},TypedMsg.Right)
+    v.key(.Char { ch: 97 },ui.Mods {},TypedMsg.Left)
+    v.key(.Char { ch: 100 },ui.Mods {},TypedMsg.Right)
+    v.key(.Char { ch: 122 },ui.Mods {},TypedMsg.LeftFire)
+    v.key(.Char { ch: 99 },ui.Mods {},TypedMsg.RightFire)
+    v.key(.Char { ch: 112 },ui.Mods {},TypedMsg.Pause)
+    v.key(.Char { ch: 110 },ui.Mods {},TypedMsg.New)
+    v.key(.Char { ch: 109 },ui.Mods {},TypedMsg.Mute)
+    v.key(.Char { ch: 113 },ui.Mods {},TypedMsg.Quit)
+}
+
+priv fn control_bit(key:ui.KeyIn) -> u8 {
+    match key {
+        .Left => 1, .Right => 2, .Space => 4
+        .Char { ch:97 } => 8, .Char { ch:100 } => 16
+        .Char { ch:122 } => 32, .Char { ch:99 } => 64
+        _ => 0
+    }
+}
+priv fn control_event(move e:ui.InputEvent,playing:bool) -> ui.Reply<TypedMsg> {
+    match move e.kind {
+        .Key { key,repeat } => {
+            let bit = control_bit(key)
+            if bit == 0 { return .Pass }
+            if repeat { return .Take }
+            if !playing { return .Pass }
+            .Send(.Press(bit))
+        }
+        .KeyUp { key } => {
+            let bit = control_bit(key)
+            if bit == 0 { return .Pass }
+            .Send(.Release(bit))
+        }
+        .Text { text } => {
+            if !playing { return .Pass }
+            match text {
+                "a" | "A" => .Send(.Press(8))
+                "d" | "D" => .Send(.Press(16))
+                "z" | "Z" => .Send(.Press(32))
+                "c" | "C" => .Send(.Press(64))
+                _ => .Pass
+            }
+        }
+        .Blur => .Send(.Blur)
+        _ => .Pass
+    }
+}
+pub fn typed_draw(_id: u64, s: TypedApp, mut v: ui.View<TypedMsg>) {
+    match s.page {
+        .Title => draw_panel(Panel<TitleCard> {},s,mut v)
+        .Help => draw_panel(Panel<Directions> {},s,mut v)
+        .Intro => draw_panel(Panel<Ready> {},s,mut v)
+        .Playing => draw_panel(Panel<Arena> {},s,mut v)
+        .Paused => draw_panel(Panel<Frozen> {},s,mut v)
+        .Over => draw_panel(Panel<FinalScore> {},s,mut v)
+    }
+    // The 0.0.28 Linux shell has no key-up events. Keep its repeat
+    // bindings rather than latching a key that can never be released.
+    if std.os.target_os() != 0u8 {
+        let playing = s.page is .Playing | .Intro
+        v.on_input(|move e| control_event(move e,playing))
+    }
+}

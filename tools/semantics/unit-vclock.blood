@@ -1,0 +1,236 @@
+priv fn vclock_sample(op:SampleOp) -> str {
+    match op { .Keep => "keep", .Drop => "drop", .Send => "send" }
+}
+
+priv fn vclock_message(msg:TypedMsg) -> str {
+    match msg { .Clock => "clock", .Sample(token) => "sample:$token", _ => "other" }
+}
+
+priv fn vclock_reply(op:ReplyOp) -> str {
+    match op { .Reject => "reject", .Install => "install", .Launch => "launch", .Restart => "restart" }
+}
+
+priv fn vclock_tick(op:TickOp) -> str {
+    match op {
+        .Wait => "wait"
+        .Fail => "fail"
+        .Enter => "enter"
+        .Send => "send"
+        .Project => "project"
+        .Read(missing,valid) => "${vclock_reply(missing)}/${vclock_reply(valid)}"
+    }
+}
+
+priv fn vclock_pair(pair:TimedOp) -> str {
+    "${vclock_tick(pair.early)},${vclock_tick(pair.due)}"
+}
+
+priv fn vclock_command(cmd:Command) -> str {
+    match cmd {
+        .Check(p) => "${vclock_pair(p.board)};${vclock_pair(p.film)};${vclock_pair(p.waiting)};${vclock_pair(p.draining)};${p.on_failure}"
+        .Skip => "skip"
+        .Timer => "timer"
+        _ => "other"
+    }
+}
+
+priv fn vclock_policy(p:CuePolicy) -> str {
+    "${p.scale},${p.sample},${p.empty},${p.animated}"
+}
+
+priv fn vclock_detect(mut earned:Vec<str>,site:str,want:str,changed:Vec<(str,str)>) {
+    let count = 0u64
+    for row in changed {
+        let (label,value) = row
+        if label == site {
+            assert value != want
+            count += 1
+        }
+    }
+    assert count == 1
+    earned.push(site.clone())
+}
+
+priv fn vclock_sample_cases(mut earned:Vec<str>,mut s:TypedApp) {
+    for token in [89u64,90u64] {
+        let current = token == 90
+        let want = if current { "send" } else { "keep" }
+        let site = if current { "sample_op:7" } else { "sample_op:12" }
+        let log:Vec<(str,str)> = []
+        assert vclock_sample(sample_op(s,token,89)) == want
+        assert vclock_sample(vclock_sample_op(mut log,"",s,token,89)) == want
+        assert log == [(site.clone(),want.clone())]
+        let altered:Vec<(str,str)> = []
+        assert vclock_sample(vclock_sample_op(mut altered,site,s,token,89)) != want
+        vclock_detect(mut earned,site,want,altered)
+    }
+    for scenario in 0u64..3u64 {
+        s.direct = scenario != 1
+        let now = if scenario == 0 { 90u64 } else { 89u64 }
+        let want = if scenario == 2 { "send" } else { "drop" }
+        let expected:Vec<(str,str)> = if scenario == 0 { [("sample_row:4","drop")] }
+            else if scenario == 1 { [("sample_row:7","false"),("sample_row:10","drop")] }
+            else { [("sample_row:7","true"),("sample_row:13","send")] }
+        let log:Vec<(str,str)> = []
+        assert vclock_sample(sample_row(CurrentSample {},s,now)) == want
+        assert vclock_sample(vclock_sample_row(mut log,"",CurrentSample {},s,now)) == want
+        assert log == expected
+        for row in expected {
+            let (site,value) = row
+            let altered:Vec<(str,str)> = []
+            assert vclock_sample(vclock_sample_row(mut altered,site,CurrentSample {},s,now)) != want
+            vclock_detect(mut earned,site,value,altered)
+        }
+    }
+}
+
+priv fn vclock_ready_cases(mut earned:Vec<str>,mut s:TypedApp) {
+    let expected = [
+        ("sample_ready:6","clock"),
+        ("sample_ready:10","wait,send;wait,project;reject/launch,reject/launch;fail,fail;false"),
+        ("sample_ready:16","send"),
+    ]
+    let log:Vec<(str,str)> = []
+    assert sample_ready(s)
+    assert vclock_sample_ready(mut log,"",s) && log == expected
+    for row in expected {
+        let (site,value) = row
+        let altered:Vec<(str,str)> = []
+        assert !vclock_sample_ready(mut altered,site,s)
+        vclock_detect(mut earned,site,value,altered)
+    }
+    s.failed = true
+    let blocked:Vec<(str,str)> = []
+    assert !sample_ready(s)
+    assert !vclock_sample_ready(mut blocked,"",s)
+    assert blocked == [("sample_ready:6","clock"),("sample_ready:10","skip")]
+    s.direct = false
+    let disabled:Vec<(str,str)> = []
+    assert !sample_ready(s)
+    assert !vclock_sample_ready(mut disabled,"",s) && disabled.is_empty()
+    s.failed = false
+    s.direct = true
+}
+
+priv fn vclock_timer_case(mut earned:Vec<str>) {
+    let site = "timer_message:2"
+    let log:Vec<(str,str)> = []
+    assert timer_message(InputWindow {},42) == .Sample(42)
+    assert vclock_timer_message(mut log,"",InputWindow {},42) == .Sample(42)
+    assert log == [(site.clone(),"sample:42")]
+    let altered:Vec<(str,str)> = []
+    assert vclock_timer_message(mut altered,site,InputWindow {},42) == .Sample(43)
+    vclock_detect(mut earned,site,"sample:42",altered)
+}
+
+priv fn vclock_reply_cases(mut earned:Vec<str>,frame:Snapshot) {
+    let s = TypedApp { direct:true,speed:.B,deadline:1000 }
+    let now = 200_001_000u64
+    let want = 72_001_000u64
+    let expected = [
+        ("reply_time:3","200001000"),("reply_time:13","true,true,true,false"),
+        ("reply_time:16","true"),("reply_time:23","128000000"),
+        ("reply_time:35","true"),("reply_time:41","72001000"),
+    ]
+    let timed = frame.clone()
+    timed.delay_ns = 49_230_770
+    let next:Option<Snapshot> = .Some(timed)
+    let log:Vec<(str,str)> = []
+    assert reply_time(s,next,now) == want
+    assert vclock_reply_time(mut log,"",s,next,now) == want && log == expected
+    for row in expected {
+        let (site,value) = row
+        let altered:Vec<(str,str)> = []
+        assert vclock_reply_time(mut altered,site,s,next,now) != want
+        vclock_detect(mut earned,site,value,altered)
+    }
+    let missing:Vec<(str,str)> = []
+    assert reply_time(s,.None,now) == now
+    assert vclock_reply_time(mut missing,"",s,.None,now) == now
+    assert missing == [("reply_time:3","200001000")]
+}
+
+priv fn vclock_slots_cases(mut earned:Vec<str>) {
+    let witness = Panel<KeepSlots<RefreshPeriod,D1>> {}
+    let period = 10_000_000_000_000u64/599227
+    let due = 1000u64
+    let now = due+3*period+13
+    let want = due+2*period
+    let expected = [
+        ("OriginTime_for_KeepSlots_RefreshPeriod_F#0:6","$period"),
+        ("OriginTime_for_KeepSlots_RefreshPeriod_F#0:15","1"),
+    ]
+    let log:Vec<(str,str)> = []
+    assert OriginTime.base(witness,due,now) == want
+    assert corrected(DisplayClock {},due,now) == want+period
+    assert vclock_keep_slots(mut log,"",witness,due,now) == want && log == expected
+    for row in expected {
+        let (site,value) = row
+        let altered:Vec<(str,str)> = []
+        assert vclock_keep_slots(mut altered,site,witness,due,now) != want
+        vclock_detect(mut earned,site,value,altered)
+    }
+    let unset:Vec<(str,str)> = []
+    assert OriginTime.base(witness,0,now) == now
+    assert vclock_keep_slots(mut unset,"",witness,0,now) == now && unset.is_empty()
+}
+
+priv fn vclock_tick_cases(mut earned:Vec<str>,mut s:TypedApp) {
+    let plan = TickPlan {
+        board:TimedOp { early:.Wait,due:.Send },
+        film:TimedOp { early:.Wait,due:.Project },
+        waiting:TimedOp { early:.Read(.Reject,.Launch),due:.Read(.Reject,.Launch) },
+        draining:TimedOp { early:.Fail,due:.Fail },on_failure:false
+    }
+    let site = "observe_tick:39"
+    let early:Vec<(str,str)> = []
+    assert observe_tick(plan,s,59) is .Wait
+    assert vclock_observe_tick(mut early,"",plan,s,59) is .Wait
+    assert early == [(site.clone(),"wait")]
+    let due:Vec<(str,str)> = []
+    assert observe_tick(plan,s,60) is .Send
+    assert vclock_observe_tick(mut due,"",plan,s,60) is .Send
+    assert due == [(site.clone(),"send")]
+    let altered:Vec<(str,str)> = []
+    assert vclock_observe_tick(mut altered,site,plan,s,60) is .Wait
+    vclock_detect(mut earned,site,"send",altered)
+    s.board = .None
+    let missing:Vec<(str,str)> = []
+    assert observe_tick(plan,s,60) is .Fail
+    assert vclock_observe_tick(mut missing,"",plan,s,60) is .Fail
+    assert missing.is_empty()
+}
+
+priv fn vclock_span_cases(mut earned:Vec<str>) {
+    for estimated in [true,false] {
+        let site = if estimated { "play_span:6" } else { "play_span:10" }
+        let speed = if estimated { Speed.A } else { Speed.Altirra }
+        let want = if estimated { 25u64 } else { 7u64 }
+        let log:Vec<(str,str)> = []
+        assert play_span(speed,.Step,7) == want
+        assert vclock_play_span(mut log,"",speed,.Step,7) == want
+        assert log == [(site.clone(),"$want")]
+        let altered:Vec<(str,str)> = []
+        assert vclock_play_span(mut altered,site,speed,.Step,7) != want
+        vclock_detect(mut earned,site,"$want",altered)
+    }
+}
+
+test "write evidence vclock value sites" {
+    let frame = Snapshot { event:"Walk",gun:15,x:13,y:1,shots:0,hits:0,quota:10,humans:10,wave:1,score:0 }
+    let s = TypedApp { direct:true,sampling:true,page:.Playing,deadline:60,refresh:90,board:.Some(frame.clone()) }
+    let earned:Vec<str> = []
+    vclock_sample_cases(mut earned,mut s)
+    vclock_ready_cases(mut earned,mut s)
+    vclock_timer_case(mut earned)
+    vclock_reply_cases(mut earned,frame)
+    vclock_slots_cases(mut earned)
+    vclock_tick_cases(mut earned,mut s)
+    vclock_span_cases(mut earned)
+    // Readiness has two fixtures whose faults both exercise the same predicate.
+    for site in VCLOCK_EXPECTED_SITES {
+        let reached = false
+        for label in earned { if label == site { reached = true } }
+        assert reached
+    }
+}

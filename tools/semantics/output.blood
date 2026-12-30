@@ -1,0 +1,376 @@
+namespace stellar;
+
+priv fn line_write(st:ui.engine.StrokeInst,x:f32,y:f32,w:f32,h:f32,rgb:u32) {
+    let a = std.simd.f32x4.to_array(st.ctrl)
+    let b = std.simd.f32x4.to_array(st.end_w)
+    assert a[0] == x && a[1] == y && b[0] == x+w && b[1] == y && b[2]*2.0 == h
+    let ink = std.simd.f16x4.to_array(st.ink)
+    let expected = ui.Color.from_rgb(rgb,1.0)
+    assert ink[0] == expected.r.to_f16() && ink[1] == expected.g.to_f16() && ink[2] == expected.b.to_f16() && ink[3].to_f32() == 1.0
+}
+priv fn triangle_write(tri:ui.engine.TriInst,x:f32,y:f32,u:f32,v:f32,p:f32,q:f32,rgb:u32) {
+    let a = std.simd.f32x2.to_array(tri.a)
+    let b = std.simd.f32x2.to_array(tri.b)
+    let c = std.simd.f32x2.to_array(tri.c)
+    assert a[0] == x && a[1] == y && b[0] == u && b[1] == v && c[0] == p && c[1] == q
+    let ink = std.simd.f16x4.to_array(tri.ink_a)
+    let expected = ui.Color.from_rgb(rgb,1.0)
+    assert ink[0] == expected.r.to_f16() && ink[1] == expected.g.to_f16() && ink[2] == expected.b.to_f16()
+}
+test "semantic matrix canvas writes" {
+    canvas_cases(0)
+}
+priv fn canvas_cases(variant:u64) {
+    for mode in 0u64..3u64 {
+        for col in 0u64..21u64 {
+            let b = specimen(1)
+            b.pixels = [Cell { col,row:7,ink:.Beam },Cell { col,row:21,ink:.Gun }]
+            if mode == 2 { b.palette.points = 100 }
+            let s = TypedApp { page:.Playing,board:if mode == 0 { .None } else { .Some(b.clone()) } }
+            let v = ui.View.new<TypedMsg>(128,590.0,718.0)
+            typed_draw(1,s,mut v)
+            let strokes = v.decl.strokes
+            // One-based index of the removed stroke, zero for a complete frame.
+            let drop = if col != 0 { 0u64 }
+                else if mode == 0 && variant == 1 { 51u64 }
+                else if mode == 1 && variant == 2 { 55u64 }
+                else if mode == 2 && variant == 3 { 57u64 }
+                else if mode == 1 && variant == 4 { 52u64 }
+                else if mode == 2 && variant == 5 { 53u64 }
+                else { 0u64 }
+            let missing = if drop == 0 { 0u64 } else { 1u64 }
+            assert strokes.len()+missing == if mode == 0 { 51u64 } else if mode == 1 { 55u64 } else { 57u64 }
+            line_write(strokes[0],0.0,253.0,504.0,506.0,0x080e1d)
+            for i in 0u64..48u64 {
+                line_write(strokes[i+1],18.0+(i*173%462).to_f32(),12.0+((17*i*i+31*i)%470).to_f32(),2.0,2.0,0x334569)
+            }
+            line_write(strokes[49],9.0,253.0,4.0,506.0,0x4463a4)
+            if drop != 51 { line_write(strokes[50],491.0,253.0,4.0,506.0,0x4463a4) }
+            if mode == 0 { continue }
+            if mode == 2 {
+                line_write(strokes[51],0.0,253.0,504.0,506.0,0x282828)
+                if drop != 53 { line_write(strokes[52],4.0,253.0,496.0,498.0,0x080e1d) }
+            }
+            let x = (24*col).to_f32()
+            let at = if mode == 1 { 51u64 } else if drop == 53 { 52u64 } else { 53u64 }
+            if drop != 52 { line_write(strokes[at],x+10.0,165.0,4.0,17.0,0xffe890) }
+            let gun = if drop == 52 { at } else { at+1 }
+            line_write(strokes[gun],x+2.0,478.0,20.0,6.0,0x59eece)
+            line_write(strokes[gun+1],x+5.0,473.0,14.0,5.0,0x59eece)
+            if drop != 55 && drop != 57 { line_write(strokes[gun+2],x+10.0,466.0,4.0,10.0,0x59eece) }
+        }
+    }
+    let card_index = 9u64
+    for card in [WaveCard.Blank,.Title,.Reward,.Human,.Reset] {
+        let b = specimen(1)
+        b.card = card
+        b.completed = 1
+        b.bonus = 100
+        b.palette.points = 290
+        let v = ui.View.new<TypedMsg>(128,590.0,718.0)
+        typed_draw(1,TypedApp { page:.Playing,board:.Some(b.clone()) },mut v)
+        let ink = if card == .Reset { 0x080e1du32 } else { 0xf3f0e7u32 }
+        card_index += 1
+        let first = variant == 15 && card_index == 10
+        let last = variant == card_index || (variant == 16 && card_index == 10)
+        assert v.decl.tris.len() == if first || last { 1u64 } else { 2u64 }
+        if !first { triangle_write(v.decl.tris[0].tri,0.0,0.0,504.0,0.0,0.0,506.0,ink) }
+        if !last { triangle_write(v.decl.tris[if first { 0u64 } else { 1u64 }].tri,0.0,506.0,504.0,0.0,504.0,506.0,ink) }
+        let bands = 0u64
+        for st in v.decl.strokes {
+            let pos = std.simd.f32x4.to_array(st.ctrl)
+            let y = pos[1]
+            if y >= 175.0 && y <= 195.0 { bands = bands | 1 }
+            else if y >= 215.0 && y <= 235.0 { bands = bands | 2 }
+            else if y >= 271.0 && y <= 291.0 { bands = bands | 4 }
+            else if y >= 311.0 && y <= 331.0 { bands = bands | 8 }
+            else { assert false }
+        }
+        assert bands == if card == .Human { 15u64 } else if card == .Reward { 7u64 } else if card == .Title { 3u64 } else { 0u64 }
+    }
+    for used in [252u64,253,254,255,256] {
+        let v = ui.View.new<TypedMsg>(128,590.0,718.0)
+        v.canvas("test",ui.Size { w:504.0,h:506.0 }) { mut c,_ =>
+            for _i in 0u64..used { bar(mut c,2.0,3.0,4.0,5.0,0xffffff) }
+            for _i in 0u64..130u64 {
+                wave_span(CardFont {},mut c,ArtStroke { x:10.0,y:12.0,w:5.0,h:3.0,ink:0x112233 })
+            }
+            assert c.dropped() == 0 && c.clip == ui.Rect.zero()
+        }
+        assert v.decl.tris.len() == 128
+        assert v.decl.strokes.len() == if used == 252 { 253u64 } else { used }
+        let index = 0u64
+        for t in v.decl.tris {
+            let x = if variant == 17 && index == 0 && used == 252 { 11.0 } else { 10.0 }
+            assert t.clip == ui.Rect.new(x,12.0,5.0,3.0)
+            index += 1
+            triangle_write(t.tri,10.0,12.0,20.0,12.0,10.0,18.0,0x112233)
+        }
+    }
+}
+
+priv fn panel_case(page:Page,board:bool,muted:bool,failed:bool,variant:u64) {
+    let snap = specimen(10)
+    snap.row_type = "Row13"
+    let s = TypedApp { page,muted,failed,title_seconds:12,board:if board { .Some(snap.clone()) } else { .None } }
+    let v = ui.View.new<TypedMsg>(128,590.0,718.0)
+    typed_draw(1,s,mut v)
+    let arena = page == .Playing || page == .Paused
+    let labels:Vec<str> = []
+    let actions:Vec<TypedMsg> = []
+    let gaps:Vec<f32> = [8.0]
+    let hud = if board { "SCORE 19    WAVE 18    GUN 11" } else { "SCORE 0    WAVE -    GUN -" }
+    hud.push("     ALTIRRA · FASTEST")
+    if muted { hud.push("   MUTED") }
+    labels.push(move hud)
+    let status = ""
+    if arena {
+        if board {
+            labels.push("Frame<Board<11,12,13,14,15,16,17,18,19>, fixture>")
+            labels.push("Enemy row 13  =  Row13")
+        }
+        status = if page == .Paused { "PAUSED   /   P to resume" }
+            else if board { "case10HUMANS 17       SHOTS 14/75       HITS 15/16" } else { "Press N to start" }
+        gaps.push(8.0)
+        gaps.push(7.0)
+    } else {
+        gaps.push(19.0)
+        if page == .Title { gaps.push(8.0) }
+        gaps.push(9.0)
+        if page == .Title {
+            labels.push("STELLAR DEFENSE")
+            labels.push("Mike Colvin    /    ANTIC    /    1983")
+            labels.push("[1] A  Easy / Slow")
+            labels.push("[2] B  Normal / Medium")
+            labels.push("[3] C  Hard / Fast")
+            for speed in [Speed.A,.B,.C] { actions.push(.SetSpeed(speed)) }
+            labels.push("Blood Types    /    Auto-start in 12s")
+            labels.push("Start  [Enter]")
+            labels.push("Directions  [Space]")
+            actions.push(.Start)
+            actions.push(.Help)
+            status = "Enter  Start       Space  Directions"
+        } else if page == .Help {
+            labels.push("DIRECTIONS")
+            labels.push("Move with Left / Right or A / D. Fire with Space.")
+            labels.push("Invaders keep moving. Press P to pause.")
+            labels.push("Stop each invader before it reaches the last row.")
+            labels.push("75 shots per wave. Early hits earn more points.")
+            labels.push("Each breach costs one human, even if you dodge.")
+            labels.push("Clear the wave for a bonus and an extra human.")
+            labels.push("Start  [Space]")
+            actions.push(.Start)
+            status = "Enter / Space  Start       New [N]"
+        } else if page == .Intro {
+            labels.push("STELLAR DEFENSE")
+            labels.push("GET READY")
+            status = "Preparing the first wave…"
+        } else {
+            labels.push("GAME OVER")
+            labels.push(if board { "Score  19       Wave  18" } else { "Score  0       Wave  1" })
+            labels.push("Play again  [Space]")
+            actions.push(.Start)
+            status = "Enter / Space  Play again"
+        }
+    }
+    if failed { status = "TYPE CHECK FAILED   /   Check the typed folder" }
+    if arena {
+        labels.push(status.clone())
+        labels.push("< [A]")
+        labels.push("Fire [Space]")
+        labels.push("Wait [Enter]")
+        labels.push("> [D]")
+        labels.push(if page == .Playing { "Pause [P]" } else { "Resume [P]" })
+        labels.push("Left+Fire [Z]")
+        labels.push("Right+Fire [C]")
+        for key in [TypedMsg.Left,.Fire,.Wait,.Right,.Pause,.LeftFire,.RightFire] { actions.push(key) }
+    }
+    labels.push("New [N]")
+    labels.push(if muted { "Unmute [M]" } else { "Mute [M]" })
+    labels.push("Quit [Q]")
+    for key in [TypedMsg.New,.Mute,.Quit] { actions.push(key) }
+    if !arena { labels.push(status.clone()) }
+    let words = 0u64
+    let buttons = 0u64
+    let boxes = 0u64
+    let canvases = 0u64
+    for i in 0u64..v.decl.kind.len() {
+        let n = v.decl.text_len[i].to_u64()
+        if n > 0 {
+            let word = labels[words]
+            assert n == word.len
+            for j in 0u64..n { assert v.decl.bytes[v.decl.text_at[i].to_u64()+j] == word.byte(j) }
+            if v.decl.msg[i] is .Some(index) {
+                assert v.msgs[index.to_u64()] == actions[buttons]
+                buttons += 1
+            } else {
+                let pt = if words == 0 && variant == 30 { 17.0 } else if words == 0 { 16.0 } else if word == status { 15.0 }
+                    else if arena { 13.0 } else if words == 1 { 32.0 } else { 16.0 }
+                assert v.decl.font[i].size_pt == pt && v.decl.font[i].face == 0
+            }
+            words += 1
+        }
+        if v.decl.gap[i] > 0.0 {
+            let box = if boxes == 0 { 31u64 } else if arena { 33+boxes } else { 31+boxes }
+            assert v.decl.pad[i].specified == (variant == box)
+            assert v.decl.gap[i] == gaps[boxes]
+            if boxes == 0 { assert v.decl.h[i] is .Fill }
+            else if !arena && boxes == 1 { assert v.decl.h[i] is .Fixed(h) && h == 506.0 }
+            else { assert v.decl.w[i] is .Hug }
+            boxes += 1
+        }
+        if v.decl.w[i] is .Fixed(w) && v.decl.h[i] is .Fixed(h) {
+            assert w == if arena { 504.0 } else { 144.0 }
+            assert h == if arena { 506.0 } else { 28.0 }
+            canvases += 1
+        }
+    }
+    assert canvases == 1 && boxes == gaps.len() && words == labels.len() && buttons == actions.len()
+}
+test "semantic matrix panel tree" {
+    panels(0)
+}
+priv fn panels(variant:u64) {
+    for page in [Page.Title,.Help,.Intro,.Playing,.Paused,.Over] {
+        for mask in 0u64..8u64 {
+            let changed = mask == 0 && ((page == .Title && variant <= 33) || (page == .Playing && variant >= 34))
+            panel_case(page,mask%2 == 1,mask/2%2 == 1,mask >= 4,if changed { variant } else { 0u64 })
+        }
+    }
+}
+
+priv struct SoundLog {
+    os:u8, fail_at:u64, events:Vec<str> = [], slot:u64 = 0, symbols:u64 = 0
+}
+priv fn mock_open(mut h:SoundLog,path:str,flags:i32) -> u64 {
+    assert flags == 2
+    h.events.push(path.clone())
+    if h.fail_at == 1 { 0 } else { 100 }
+}
+priv fn mock_load(mut h:SoundLog,path:str,reserved:u64,flags:u32) -> u64 {
+    assert reserved == 0 && flags == 2048 && h.os == 2
+    mock_open(mut h,path,2)
+}
+priv fn mock_symbol(mut h:SoundLog,lib:u64,name:str) -> u64 {
+    assert lib == 100
+    h.events.push(name.clone())
+    h.symbols += 1
+    if h.fail_at == h.symbols+1 { 0 } else { h.symbols }
+}
+priv fn mock_proc(mut h:SoundLog,lib:u64,name:str) -> u64 {
+    assert h.os == 2
+    h.events.push("proc")
+    mock_symbol(mut h,lib,name)
+}
+priv fn mock_close(mut h:SoundLog,lib:u64) -> i32 {
+    assert lib == 100 && h.os != 2
+    h.events.push("close")
+    0
+}
+priv fn mock_free(mut h:SoundLog,lib:u64) -> i32 {
+    assert lib == 100 && h.os == 2
+    h.events.push("free")
+    1
+}
+priv fn mock_device(mut h:SoundLog,fp:u64,name:u64) -> u64 {
+    assert fp == 1 && name == 0
+    h.events.push("device")
+    if h.fail_at == 14 { 0 } else { 200 }
+}
+priv fn mock_context(mut h:SoundLog,fp:u64,dev:u64,attrs:u64) -> u64 {
+    assert fp == 2 && dev == 200 && attrs == 0
+    h.events.push("context")
+    if h.fail_at == 15 { 0 } else { 300 }
+}
+priv fn mock_bind(mut h:SoundLog,fp:u64,id:u64) -> u8 {
+    h.events.push("bind:$fp:$id")
+    if h.fail_at == 16 && id == 300 { 0 } else { 1 }
+}
+priv fn mock_destroy(mut h:SoundLog,fp:u64,id:u64) {
+    assert fp == 5 && id == 300
+    h.events.push("destroy")
+}
+priv fn mock_gen(mut h:SoundLog,fp:u64,count:i32,mut id:u32) {
+    assert count == 1
+    h.events.push("gen:$fp")
+    id = (fp*100+h.slot).to_u32()
+}
+priv fn mock_upload(mut h:SoundLog,fp:u64,id:u32,format:i32,pcm:[i16],bytes:i32,rate:i32) {
+    let lengths = [13230u64,793,4630,5292,17415,24255,26460,5996,6595,4670]
+    assert fp == 8 && id == (600+h.slot).to_u32() && format == 4353
+    assert rate == 22050 && pcm.len() == lengths[h.slot] && bytes == lengths[h.slot].to_i32()*2
+    h.events.push("upload:$id")
+}
+priv fn mock_attach(mut h:SoundLog,fp:u64,id:u32,key:i32,value:i32) {
+    assert fp == 9 && key == 4105 && value == (600+h.slot).to_i32()
+    h.events.push("attach:$id")
+}
+priv fn mock_error(mut h:SoundLog,fp:u64) -> i32 {
+    assert fp == 10
+    h.slot += 1
+    h.events.push("error")
+    if h.fail_at == h.slot+16 { 1 } else { 0 }
+}
+priv fn mock_control(mut h:SoundLog,fp:u64,id:u32) { h.events.push("control:$fp:$id") }
+test "semantic matrix audio device" {
+    let paths = ["libopenal.so.1","/System/Library/Frameworks/OpenAL.framework/OpenAL","OpenAL32.dll"]
+    let bank:Vec<Cue> = [.Intro,.Step,.Fire,.Hit,.Lost,.Bonus,.End,.Explosion,.LastDrop,.Human]
+    assert cues() == bank && samples(.Quiet).is_empty()
+    for cue in [Cue.Quiet,.Intro,.Step,.Fire,.Hit,.Lost,.Bonus,.End,.Explosion,.LastDrop,.Human] {
+        for muted in [false,true] {
+            for toggle in [false,true] {
+                let (after,out) = sound_step(muted,toggle,cue)
+                assert after == (muted != toggle)
+                if muted { assert out is .None }
+                else if toggle { assert out == .Some(.Quiet) }
+                else if cue == .Quiet { assert out is .None }
+                else { assert out == .Some(cue) }
+            }
+        }
+    }
+    for os in 0u64..3u64 {
+        for fault in 0u64..27u64 {
+            let h = SoundLog { os:os.to_u8(),fail_at:fault }
+            let a = Audio {}
+            let ok = probe_init(mut h,mut a)
+            assert ok == (fault == 0)
+            let expected:Vec<str> = [paths[os].clone()]
+            let stop = if fault == 0 { 27u64 } else { fault }
+            if stop > 1 {
+                for symbol in ["alcOpenDevice","alcCreateContext","alcCloseDevice","alcMakeContextCurrent",
+                    "alcDestroyContext","alGenBuffers","alGenSources","alBufferData","alSourcei",
+                    "alGetError","alSourcePlay","alSourceStop"] {
+                    if os == 2 { expected.push("proc") }
+                    expected.push(symbol.clone())
+                }
+            }
+            if stop >= 14 { expected.push("device") }
+            if stop >= 15 { expected.push("context") }
+            if stop >= 16 { expected.push("bind:4:300") }
+            let ids:Vec<u32> = []
+            for i in 0u64..10u64 {
+                if stop < 17+i { break }
+                expected.push("gen:6")
+                expected.push("gen:7")
+                expected.push("upload:${600+i}")
+                expected.push("attach:${700+i}")
+                expected.push("error")
+                if stop > 17+i { ids.push((700+i).to_u32()) }
+            }
+            assert a.sources == ids
+            if ok {
+                for i in 0u64..10u64 {
+                    probe_sound(mut h,a,bank[i])
+                    expected.push("control:11:${700+i}")
+                }
+                probe_sound(mut h,a,.Quiet)
+                for i in 0u64..10u64 { expected.push("control:12:${700+i}") }
+            }
+            probe_close(mut h,a)
+            if stop >= 16 { expected.push("bind:4:0"); expected.push("destroy") }
+            if stop >= 15 { expected.push("bind:3:200") }
+            if stop > 1 { expected.push(if os == 2 { "free" } else { "close" }) }
+            assert h.events == expected
+        }
+    }
+}

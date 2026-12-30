@@ -1,0 +1,87 @@
+namespace stellar;
+
+test "semantic matrix pipe boundaries" {
+    provide { std.sys.Host } {
+        let td = std.r#test.TempDir.with_prefix("stellar-pipe-")?
+        defer std.r#test.TempDir.close_quiet(move td)
+        prepare_game(td)?
+        let rules = load_rules(td.path()) ?? { assert false; return }
+        let driver = "DRIVER_PATH"
+        std.sys.write_text(td.join("scenario")?,"startup")?
+        let startup = launch_driver(driver,td.path())?
+        defer std.sys.IoChild.abort(move startup)
+        let ready = std.bytes.Bytes.with_capacity(16)
+        while ready.len() < 6 {
+            assert startup.read_stdout_within(mut ready,5_000_000_000)? > 0
+        }
+        assert ready.to_str()? == "ready\n"
+        for traced in [true,false] {
+        for mode in ["recover","split","malformed","full","key","state","eof","partial","invalid","limit","timeout"] {
+            std.sys.write_text(td.join("scenario")?,mode)?
+            let jobs = std.sync.Channel.new<TypedMsg>(4)
+            let results = std.sync.Channel.new<Option<Snapshot>>(4)
+            defer std.sync.Channel.release(move jobs)
+            defer std.sync.Channel.release(move results)
+            let first = if mode == "key" { TypedMsg.Quit } else if mode == "state" { TypedMsg.Left } else { TypedMsg.New }
+            assert jobs.try_send(first).is_ok()
+            if mode == "recover" {
+                for key in [TypedMsg.New,.Right,.Left] { assert jobs.try_send(key).is_ok() }
+            }
+            if mode == "full" {
+                for _i in 0u64..4u64 { assert results.try_send(.None).is_ok() }
+            }
+            jobs.close()
+            let log:Vec<str> = []
+            let ok = try {
+                if traced { trace_pipe(mut log,driver,td.path(),rules.clone(),jobs,results)? }
+                else { direct_turns(driver,td.path(),rules.clone(),jobs,results)? }
+            } catch {
+                std.sys.IoError { kind, .. } => { assert kind is .TimedOut; log.push("timeout"); false }
+            }
+            let expected:Vec<str> = []
+            let replies:Vec<str> = []
+            if mode == "key" || mode == "state" { assert !ok }
+            else {
+                expected.push("sent")
+                if mode == "timeout" { assert !ok }
+                else if mode == "partial" || mode == "eof" { assert !ok; expected.push("eof") }
+                else if mode == "invalid" { assert !ok; expected.push("encoding") }
+                else if mode == "limit" { assert !ok; expected.push("limit") }
+                else {
+                    assert ok
+                    expected.push("line")
+                    if mode == "malformed" {
+                        for item in ["reject","same","cache:0"] { expected.push(item.clone()) }
+                        replies.push("reject")
+                    } else {
+                        for item in ["accept","changed","cache:1"] { expected.push(item.clone()) }
+                        if mode == "full" {
+                            expected.push("full")
+                            for _i in 0u64..4u64 { replies.push("reject") }
+                        } else { replies.push("boot") }
+                        if mode == "recover" {
+                            for item in ["accept","same","cache:1","sent","line","reject","same","cache:1",
+                                "sent","line","accept","changed","cache:2"] { expected.push(item.clone()) }
+                            for item in ["boot","reject","left"] { replies.push(item.clone()) }
+                        }
+                    }
+                }
+            }
+            expected.push("abort")
+            if mode == "timeout" { expected.push("timeout") }
+            if traced { assert log == expected }
+            else if mode == "timeout" { assert log == ["timeout"] }
+            else { assert log.is_empty() }
+            for kind in replies {
+                let .Ok(value) = results.try_recv() else { assert false; return }
+                if kind == "reject" { assert value is .None }
+                else {
+                    let .Some(b) = value else { assert false; return }
+                    assert [b.gun,b.x,b.y,b.shots,b.hits,b.quota,b.humans,b.wave,b.score] == expected_pipe(kind == "left")
+                }
+            }
+            assert results.try_recv() is .Err(.Empty)
+        }
+        }
+    }
+}

@@ -1,0 +1,45 @@
+namespace stellar;
+
+// Signal declarations are generated from typed/forecast.blood. Only
+// individual wire symbols have a device-specific interpretation here.
+@derive(Copy) priv struct SignalKey<Event,Mode> {}
+priv trait Settlement<PageType,Sound,Clock> {}
+priv trait SignalPage { fn page(_p:Panel<Self>) -> Page }
+priv trait SignalSound { fn cue(_s:Panel<Self>) -> Cue }
+priv trait SignalClock { fn delay(_c:Panel<Self>) -> u64 }
+@derive(Copy) priv struct ForecastSix {}
+@derive(Copy) priv struct NoForecast {}
+priv trait ForecastRule<Mode> {}
+impl ForecastRule<ForecastSix> for WireContinue {}
+impl ForecastRule<NoForecast> for WireFinal {}
+priv trait ForecastMode { fn enabled(_m:Panel<Self>) -> bool }
+impl ForecastMode for ForecastSix { fn enabled(_m:Panel<ForecastSix>) -> bool { true } }
+impl ForecastMode for NoForecast { fn enabled(_m:Panel<NoForecast>) -> bool { false } }
+
+impl SignalPage for WireContinue {
+    fn page(_p:Panel<WireContinue>) -> Page { Present.page(Panel<Arena> {}) }
+}
+impl SignalPage for WireFinal {
+    fn page(_p:Panel<WireFinal>) -> Page { destination(Edge<Arena,Defeat> {}) }
+}
+impl SignalSound for WireStepSound { fn cue(_s:Panel<WireStepSound>) -> Cue { .Step } }
+impl SignalSound for WireSilence { fn cue(_s:Panel<WireSilence>) -> Cue { .Quiet } }
+impl SignalSound for WireEndSound { fn cue(_s:Panel<WireEndSound>) -> Cue { .End } }
+impl SignalClock for WirePulse { fn delay(_c:Panel<WirePulse>) -> u64 { turn_ns() } }
+impl SignalClock for WireSteered { fn delay(_c:Panel<WireSteered>) -> u64 { duration(SteeredRow {}) } }
+impl SignalClock for WireAfterShot { fn delay(_c:Panel<WireAfterShot>) -> u64 { miss_recovery() } }
+impl SignalClock for WireAfterHit { fn delay(_c:Panel<WireAfterHit>) -> u64 { hit_recovery() } }
+impl SignalClock for WireAfterEscape { fn delay(_c:Panel<WireAfterEscape>) -> u64 { after_escape() } }
+impl SignalClock for WireIntermission { fn delay(_c:Panel<WireIntermission>) -> u64 { wave_recovery() } }
+impl SignalClock for WireHalt { fn delay(_c:Panel<WireHalt>) -> u64 { duration(EndFade {}) } }
+
+priv trait EventKey<E> {}
+impl<E,M> EventKey<E> for SignalKey<E,M> {}
+priv fn settle<K:Settlement<P,S,C> + EventKey<E>,P:SignalPage + ForecastRule<M>,M:ForecastMode,S:SignalSound,C:SignalClock,
+    E:HudEvent<W>,W:BannerText>(_key:K,mut snap:Snapshot) {
+    snap.banner = BannerText.text(Widget<W> {})
+    snap.page = SignalPage.page(Panel<P> {})
+    snap.predict = ForecastMode.enabled(Panel<M> {})
+    snap.cue = SignalSound.cue(Panel<S> {})
+    snap.delay_ns = SignalClock.delay(Panel<C> {})
+}

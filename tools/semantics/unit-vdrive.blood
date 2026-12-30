@@ -1,0 +1,153 @@
+@derive(Copy)
+priv enum vdrive_entry { Drive, Begin, Submit }
+
+priv struct vdrive_step {
+    entry: vdrive_entry = .Drive
+    key: TypedMsg = .Clock
+    reply: Option<Option<Snapshot>> = .None
+    full: bool = false
+}
+
+priv fn vdrive_same(a:TypedApp,b:TypedApp) -> bool {
+    a.page == b.page && a.deadline == b.deadline && a.pending == b.pending &&
+        a.flight == b.flight && a.failed == b.failed && a.board == b.board &&
+        a.release == b.release && a.exposure == b.exposure && a.sampling == b.sampling &&
+        a.refresh == b.refresh && a.pause_at == b.pause_at && a.direct == b.direct &&
+        a.estimated == b.estimated && a.muted == b.muted
+}
+
+priv fn vdrive_run(input:TypedApp,step:vdrive_step,want:TypedApp,cue:Cue,
+    sent:Option<TypedMsg>,fault:Option<u64>,mut log:Vec<u64>) -> bool {
+    let jobs = std.sync.Channel.new<TypedMsg>(1)
+    let results = std.sync.Channel.new<Option<Snapshot>>(1)
+    defer std.sync.Channel.release(move jobs)
+    defer std.sync.Channel.release(move results)
+    if step.full { assert jobs.try_send(.Left).is_ok() }
+    if step.reply is .Some(reply) { assert results.try_send(reply.clone()).is_ok() }
+    let app = input.clone()
+    let actual = if fault is .Some(id) {
+        match step.entry {
+            .Drive => vdrive_drive(mut log,id,mut app,step.key,100,jobs,results)
+            .Begin => vdrive_begin_typed(mut log,id,mut app,jobs,100,step.key)
+            .Submit => { vdrive_submit(mut log,id,mut app,jobs,step.key); Cue.Quiet }
+        }
+    } else {
+        match step.entry {
+            .Drive => drive(mut app,step.key,100,jobs,results)
+            .Begin => begin_typed(mut app,jobs,100,step.key)
+            .Submit => { submit(mut app,jobs,step.key); Cue.Quiet }
+        }
+    }
+    let queued = jobs.try_recv()
+    let job_ok = if sent is .Some(key) {
+        queued is .Ok(actual_key) && actual_key == key && jobs.try_recv() is .Err(.Empty)
+    } else { queued is .Err(.Empty) }
+    let reply_ok = results.try_recv() is .Err(.Empty)
+    actual == cue && vdrive_same(app,want) && job_ok && reply_ok
+}
+
+priv fn vdrive_case(mut earned:Vec<u64>,input:TypedApp,step:vdrive_step,want:TypedApp,
+    cue:Cue,sent:Option<TypedMsg>,sites:Vec<u64>,faults:Vec<u64>) {
+    let log:Vec<u64> = []
+    assert vdrive_run(input,step,want,cue,sent,.None,mut log) && log.is_empty()
+    assert vdrive_run(input,step,want,cue,sent,.Some(0),mut log) && log == sites
+    for id in faults {
+        assert sites.contains(id)
+        let changed:Vec<u64> = []
+        assert !vdrive_run(input,step,want,cue,sent,.Some(id),mut changed)
+        assert changed.contains(id)
+        earned.push(id)
+    }
+}
+
+// NTSC conversion for the independently specified schedule below.
+priv fn vdrive_ticks(ticks:u64) -> u64 { ticks*100_000_000_000/599227 }
+
+test "write evidence vdrive begin" {
+    let before = TypedApp { page:.Help,deadline:900,pending:.Fire,failed:true,sampling:true }
+    let after = TypedApp { page:.Intro,deadline:100+vdrive_ticks(5750)-vdrive_ticks(227),flight:.Waiting }
+    let earned:Vec<u64> = []
+    let sites:Vec<u64> = [5,23,30]
+    vdrive_case(mut earned,before,vdrive_step { entry:.Begin,key:.Start },after,.Intro,.Some(.New),sites,sites)
+    for site in [VDRIVE_SITES_begin_typed] { assert earned.contains(site) }
+}
+
+test "write evidence vdrive submit" {
+    let before = TypedApp { page:.Playing,pending:.Right,failed:true }
+    let sent = before.clone()
+    sent.flight = .Waiting
+    sent.failed = false
+    let earned:Vec<u64> = []
+    vdrive_case(mut earned,before,vdrive_step { entry:.Submit,key:.Fire },sent,.Quiet,.Some(.Fire),[2,3,5],[2,3,5])
+    let full = sent.clone()
+    vdrive_case(mut earned,full,vdrive_step { entry:.Submit,key:.Fire,full:true },before,.Quiet,.Some(.Left),[2,3,7],[7])
+    for site in [VDRIVE_SITES_submit] { assert earned.contains(site) }
+}
+
+test "write evidence vdrive timer input and worker values" {
+    let earned:Vec<u64> = []
+    let title = TypedApp {}
+    let help = title.clone()
+    help.page = .Help
+    vdrive_case(mut earned,title,vdrive_step { key:.Help },help,.Quiet,.None,[42,45,47,64],[42,47,64])
+    let armed = title.clone()
+    armed.deadline = 100+vdrive_ticks(175900)
+    vdrive_case(mut earned,title,vdrive_step {},armed,.Quiet,.None,[42,45,47,76],[45,76])
+
+    let board = Snapshot { event:"turn",gun:1,x:2,y:3,shots:4,hits:5,
+        quota:6,humans:7,wave:8,score:44 }
+    let arena = TypedApp { page:.Playing,board:.Some(board.clone()),deadline:100,
+        pending:.Right,direct:true,sampling:true,refresh:200,pause_at:20 }
+    let frozen = arena.clone()
+    frozen.page = .Paused
+    frozen.sampling = false
+    frozen.pending = .Wait
+    frozen.pause_at = 100
+    vdrive_case(mut earned,arena,vdrive_step { key:.Pause },frozen,.Quiet,.None,[42,45,47,97],[97])
+    let paused = arena.clone()
+    paused.page = .Paused
+    paused.sampling = false
+    let resumed = paused.clone()
+    resumed.page = .Playing
+    resumed.pending = .Wait
+    resumed.deadline = 180
+    vdrive_case(mut earned,paused,vdrive_step { key:.Pause },resumed,.Quiet,.None,[42,45,47,116],[116])
+    let keyed = arena.clone()
+    keyed.pending = .RightFire
+    vdrive_case(mut earned,arena,vdrive_step { key:.Fire },keyed,.Quiet,.None,[42,45,47,136],[136])
+
+    let sampled = arena.clone()
+    sampled.sampling = false
+    sampled.pending = .Wait
+    sampled.flight = .Waiting
+    vdrive_case(mut earned,arena,vdrive_step { key:.Sample(200) },sampled,.Quiet,.Some(.Right),
+        [9,34,42,45,47,152,310],[9,34,152,310])
+
+    let drain = TypedApp { page:.Intro,flight:.Draining,deadline:100 }
+    let restarted = drain.clone()
+    restarted.flight = .Waiting
+    vdrive_case(mut earned,drain,vdrive_step { reply:.Some(.None) },restarted,.Quiet,.Some(.New),
+        [42,45,47,152,160,198],[160,198])
+
+    let intro = TypedApp { page:.Intro,flight:.Waiting,deadline:100 }
+    let entered = TypedApp { page:.Playing,board:.Some(board.clone()),
+        deadline:100+vdrive_ticks(227)-vdrive_ticks(100) }
+    vdrive_case(mut earned,intro,vdrive_step { reply:.Some(.Some(board.clone())) },entered,.Quiet,.None,
+        [42,45,47,152,160,255,299,304],[255,299,304])
+
+    let waiting = arena.clone()
+    waiting.flight = .Waiting
+    let final = board.clone()
+    final.event = "end"
+    final.page = .Over
+    final.cue = .End
+    final.score = 45
+    final.delay_ns = 31
+    let projected = arena.clone()
+    projected.page = .Over
+    projected.board = .Some(final.clone())
+    projected.deadline = 131
+    vdrive_case(mut earned,waiting,vdrive_step { reply:.Some(.Some(final)) },projected,.End,.None,
+        [42,45,47,152,160,261,273],[261,273])
+    for site in [VDRIVE_SITES_drive] { assert earned.contains(site) }
+}

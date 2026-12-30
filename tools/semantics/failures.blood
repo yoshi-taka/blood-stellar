@@ -1,0 +1,122 @@
+priv fn watch_receipt(mut log:Vec<str>,fault:u64,compiler:str,dir:str,request:EncodedRequest,source:str)
+    -> Option<str> needs { std.sys.Fs, std.sys.Process } fails { std.sys.IoError } {
+    let receipt = stock_receipt(if fault == 22 { "$dir/absent" } else { compiler },dir,request,source)?
+    log.push(if receipt is .Some(_) { "receipt" } else { "rejected" })
+    receipt
+}
+test "write evidence compiler edges" {
+    provide { std.sys.Host } {
+        let td = std.r#test.TempDir.with_prefix("stellar-edges-")?
+        defer std.r#test.TempDir.close_quiet(move td)
+        let dir = td.path()
+        let echo = "/bin/echo"
+        let want = "check main.blood --json --all-errors --db $dir/.check-db\n"
+        let steps:Vec<str> = ["written","check","main.blood","--json","--all-errors","--db","$dir/.check-db",dir.clone(),"180000000000"]
+        let done = steps.clone()
+        done.push("ran")
+        assert compiler_check(echo,dir,"original",0)? == .Some(want.clone())
+        assert std.sys.Fs.read_text(td.join("main.blood")?)? == "original"
+        for fault in [0u64,4,46,35,42,44] {
+            let log:Vec<str> = []
+            let out = try { watch_compiler_check(mut log,fault,echo,dir,"src",0)? } catch {
+                std.sys.IoError { .. } => { log.push("error"); Option<str>.None }
+            }
+            assert (log == done && out == .Some(want.clone())) == (fault == 0)
+            if fault == 4 { assert log == ["error"] }
+            else if fault == 46 {
+                let expected = steps.clone()
+                expected.push("error")
+                assert log == expected
+            } else if fault != 0 {
+                let at = if fault == 35 { 1u64 } else if fault == 42 { 7u64 } else { 8u64 }
+                assert log.len() == done.len() && log[at] != done[at]
+            }
+        }
+        for missing in [true,false] {
+            let path = if missing { "$dir/absent" } else { dir.clone() }
+            let exe = if missing { echo } else { "$dir/absent" }
+            let failed = try { let _ = compiler_check(exe,path,"error",0)?; false } catch { std.sys.IoError { .. } => true }
+            assert failed
+            let log:Vec<str> = []
+            let bad = try { let _ = watch_compiler_check(mut log,0,exe,path,"error",0)?; false } catch { std.sys.IoError { .. } => true }
+            assert bad
+            if missing { assert log.is_empty() } else { assert log == steps }
+            assert std.sys.Fs.read_text(td.join("main.blood")?)? == if missing { "src" } else { "error" }
+        }
+        let valid = "{\"diagnostics\":[\"[check] rejected type_mismatch: expected `arcade.StateReveal`, found `arcade.Test`\"]}"
+        for text in [valid.clone(),"{","{\"diagnostics\":[1]}","{\"diagnostics\":[]}"] {
+            let log:Vec<str> = []
+            let expected:Option<str> = if text == valid { .Some("Test") } else { .None }
+            assert reported_type(text) == expected
+            assert watch_reported_type(mut log,0,text) == expected
+            assert log == [if text == "{" || text.contains("[1]") { "bad" } else { "decoded" }]
+        }
+        let altered:Vec<str> = []
+        assert watch_reported_type(mut altered,1,valid) is .None && altered == ["bad"]
+    }
+}
+test "write evidence rules and worker edges" {
+    provide { std.sys.Host } {
+        let td = std.r#test.TempDir.with_prefix("stellar-edges-")?
+        defer std.r#test.TempDir.close_quiet(move td)
+        let dir = td.path()
+        for path in [dir.clone(),"INVALID_RULE_DIR"] {
+            let log:Vec<str> = []
+            assert load_rules(path) is .None
+            assert watch_load_rules(mut log,0,path) is .None
+            assert log == [if path == dir { "io:numbers.blood" } else { "encoding:numbers.blood" }]
+        }
+        prepare_game(td)?
+        let ok:Vec<str> = []
+        assert watch_load_rules(mut ok,0,dir) is .Some(_)
+        assert ok == ["read:numbers.blood","read:random.blood","read:game.blood","read:engine.blood",
+            "read:forecast.blood","read:raster.blood","read:film.blood"]
+        let broken:Vec<str> = []
+        assert watch_load_rules(mut broken,27,dir) is .None && broken.len() == 7 && broken[6] == "io:film.blood"
+        for i in 0u64..6u64 { assert broken[i] == ok[i] }
+        let rules = load_rules(dir) ?? { assert false; return }
+        for exe in ["/bin/echo","$dir/absent"] {
+            let tape = CompilerTape { rules:rules.clone() }
+            assert stock_turn(exe,dir,mut tape,.New) is .None
+            assert tape.state == "" && tape.answers.len() == 0
+            for fault in [0u64,22] {
+                let log:Vec<str> = []
+                assert watch_stock_turn(mut log,fault,exe,dir,mut tape,.New) is .None
+                assert log == [if fault == 22 || exe != "/bin/echo" { "io" } else { "rejected" }]
+                assert tape.state == "" && tape.answers.len() == 0
+            }
+        }
+        let verified = CompilerTape { rules:rules.clone() }
+        let receipt_log:Vec<str> = []
+        assert watch_stock_turn(mut receipt_log,22,"STOCK_CLI",dir,mut verified,.New) is .None
+        assert receipt_log == ["io"] && verified.state == "" && verified.answers.len() == 0
+        let first = watch_stock_turn(mut receipt_log,0,"STOCK_CLI",dir,mut verified,.New) ?? { assert false; return }
+        assert first.score == 0 && first.wave == 1 && verified.answers.len() == 1
+        assert receipt_log == ["io","receipt"]
+        assert watch_stock_turn(mut receipt_log,0,"$dir/absent",dir,mut verified,.New) == .Some(first.clone())
+        assert receipt_log == ["io","receipt"]
+        for stock in [true,false] {
+            let mode = if stock { Engine.Stock } else { Engine.Resident }
+            let id = if stock { 17u64 } else { 75u64 }
+            for fault in [999u64,0,id,id+1] {
+                let jobs = std.sync.Channel.new<TypedMsg>(1)
+                let results = std.sync.Channel.new<Option<Snapshot>>(1)
+                defer std.sync.Channel.release(move jobs)
+                defer std.sync.Channel.release(move results)
+                assert jobs.try_send(.Quit).is_ok()
+                jobs.close()
+                let log:Vec<str> = []
+                if fault == 999 { worker(mode,"","",dir,jobs,results) }
+                else {
+                    watch_worker(mut log,fault,mode,"","",dir,jobs,results)
+                    assert log == ["$id:received","$id:closed"]
+                }
+                let reply = results.try_recv()
+                if fault == id { assert reply is .Err(.Empty) }
+                else { assert reply is .Ok(.None) }
+                if fault == id+1 { assert results.try_recv() is .Err(.Closed) }
+                else { assert results.try_recv() is .Err(.Empty) }
+            }
+        }
+    }
+}

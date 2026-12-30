@@ -1,0 +1,444 @@
+namespace stellar;
+
+@derive(Copy,Eq) pub enum WaveCard { None, Blank, Title, Reward, Human, Reset }
+
+// Five columns and five rows, packed top-left to bottom-right.
+@derive(Copy) priv struct WaveA {}
+@derive(Copy) priv struct WaveB {}
+@derive(Copy) priv struct WaveC {}
+@derive(Copy) priv struct WaveD {}
+@derive(Copy) priv struct WaveE {}
+@derive(Copy) priv struct WaveF {}
+@derive(Copy) priv struct WaveH {}
+@derive(Copy) priv struct WaveK {}
+@derive(Copy) priv struct WaveL {}
+@derive(Copy) priv struct WaveM {}
+@derive(Copy) priv struct WaveN {}
+@derive(Copy) priv struct WaveO {}
+@derive(Copy) priv struct WaveP {}
+@derive(Copy) priv struct WaveR {}
+@derive(Copy) priv struct WaveS {}
+@derive(Copy) priv struct WaveT {}
+@derive(Copy) priv struct WaveU {}
+@derive(Copy) priv struct WaveV {}
+@derive(Copy) priv struct WaveW {}
+
+impl GlyphRows<D5,Dec<D1,D4>,Dec<D1,D7>,Dec<D3,D1>,Dec<D1,D7>,Dec<D1,D7>> for WaveA {}
+impl GlyphRows<D5,Dec<D3,D0>,Dec<D1,D7>,Dec<D3,D0>,Dec<D1,D7>,Dec<D3,D0>> for WaveB {}
+impl GlyphRows<D5,Dec<D1,D5>,Dec<D1,D6>,Dec<D1,D6>,Dec<D1,D6>,Dec<D1,D5>> for WaveC {}
+impl GlyphRows<D5,Dec<D3,D0>,Dec<D1,D7>,Dec<D1,D7>,Dec<D1,D7>,Dec<D3,D0>> for WaveD {}
+impl GlyphRows<D5,Dec<D3,D1>,Dec<D1,D6>,Dec<D3,D0>,Dec<D1,D6>,Dec<D3,D1>> for WaveE {}
+impl GlyphRows<D5,Dec<D3,D1>,Dec<D1,D6>,Dec<D3,D0>,Dec<D1,D6>,Dec<D1,D6>> for WaveF {}
+impl GlyphRows<D5,Dec<D1,D7>,Dec<D1,D7>,Dec<D3,D1>,Dec<D1,D7>,Dec<D1,D7>> for WaveH {}
+impl GlyphRows<D5,Dec<D1,D7>,Dec<D1,D8>,Dec<D2,D8>,Dec<D1,D8>,Dec<D1,D7>> for WaveK {}
+impl GlyphRows<D5,Dec<D1,D6>,Dec<D1,D6>,Dec<D1,D6>,Dec<D1,D6>,Dec<D3,D1>> for WaveL {}
+impl GlyphRows<D5,Dec<D1,D7>,Dec<D2,D7>,Dec<D2,D1>,Dec<D1,D7>,Dec<D1,D7>> for WaveM {}
+impl GlyphRows<D5,Dec<D1,D7>,Dec<D2,D5>,Dec<D2,D1>,Dec<D1,D9>,Dec<D1,D7>> for WaveN {}
+impl GlyphRows<D5,Dec<D1,D4>,Dec<D1,D7>,Dec<D1,D7>,Dec<D1,D7>,Dec<D1,D4>> for WaveO {}
+impl GlyphRows<D5,Dec<D3,D0>,Dec<D1,D7>,Dec<D3,D0>,Dec<D1,D6>,Dec<D1,D6>> for WaveP {}
+impl GlyphRows<D5,Dec<D3,D0>,Dec<D1,D7>,Dec<D3,D0>,Dec<D1,D8>,Dec<D1,D7>> for WaveR {}
+impl GlyphRows<D5,Dec<D1,D5>,Dec<D1,D6>,Dec<D1,D4>,D1,Dec<D3,D0>> for WaveS {}
+impl GlyphRows<D5,Dec<D3,D1>,D4,D4,D4,D4> for WaveT {}
+impl GlyphRows<D5,Dec<D1,D7>,Dec<D1,D7>,Dec<D1,D7>,Dec<D1,D7>,Dec<D1,D4>> for WaveU {}
+impl GlyphRows<D5,Dec<D1,D7>,Dec<D1,D7>,Dec<D1,D7>,Dec<D1,D0>,D4> for WaveV {}
+impl GlyphRows<D5,Dec<D1,D7>,Dec<D1,D7>,Dec<D2,D1>,Dec<D2,D7>,Dec<D1,D7>> for WaveW {}
+impl Glyph for WaveA { fn mask(t:ArtTag<WaveA>) -> u64 { pack_rows(t) } }
+impl Glyph for WaveB { fn mask(t:ArtTag<WaveB>) -> u64 { pack_rows(t) } }
+impl Glyph for WaveC { fn mask(t:ArtTag<WaveC>) -> u64 { pack_rows(t) } }
+impl Glyph for WaveD { fn mask(t:ArtTag<WaveD>) -> u64 { pack_rows(t) } }
+impl Glyph for WaveE { fn mask(t:ArtTag<WaveE>) -> u64 { pack_rows(t) } }
+impl Glyph for WaveF { fn mask(t:ArtTag<WaveF>) -> u64 { pack_rows(t) } }
+impl Glyph for WaveH { fn mask(t:ArtTag<WaveH>) -> u64 { pack_rows(t) } }
+impl Glyph for WaveK { fn mask(t:ArtTag<WaveK>) -> u64 { pack_rows(t) } }
+impl Glyph for WaveL { fn mask(t:ArtTag<WaveL>) -> u64 { pack_rows(t) } }
+impl Glyph for WaveM { fn mask(t:ArtTag<WaveM>) -> u64 { pack_rows(t) } }
+impl Glyph for WaveN { fn mask(t:ArtTag<WaveN>) -> u64 { pack_rows(t) } }
+impl Glyph for WaveO { fn mask(t:ArtTag<WaveO>) -> u64 { pack_rows(t) } }
+impl Glyph for WaveP { fn mask(t:ArtTag<WaveP>) -> u64 { pack_rows(t) } }
+impl Glyph for WaveR { fn mask(t:ArtTag<WaveR>) -> u64 { pack_rows(t) } }
+impl Glyph for WaveS { fn mask(t:ArtTag<WaveS>) -> u64 { pack_rows(t) } }
+impl Glyph for WaveT { fn mask(t:ArtTag<WaveT>) -> u64 { pack_rows(t) } }
+impl Glyph for WaveU { fn mask(t:ArtTag<WaveU>) -> u64 { pack_rows(t) } }
+impl Glyph for WaveV { fn mask(t:ArtTag<WaveV>) -> u64 { pack_rows(t) } }
+impl Glyph for WaveW { fn mask(t:ArtTag<WaveW>) -> u64 { pack_rows(t) } }
+
+priv trait CardGrid<Width,Rows,DigitWidth,Inset,Radix> {}
+impl CardGrid<D5,D5,D3,D1,Dec<D1,D0>> for CardFont {}
+@derive(Copy) priv struct RowFirst {}
+@derive(Copy) priv struct HighBitFirst {}
+priv trait ScanRule<Order,Packing,TopBit,Across,Down> {}
+impl ScanRule<RowFirst,HighBitFirst,Dec<D2,D4>,D1,D5> for CardFont {}
+impl ScanRule<RowFirst,HighBitFirst,Dec<D1,D4>,D1,D3> for DecimalFont {}
+priv trait CellOrder { fn position(_t:ArtTag<Self>,n:u64,width:u64) -> (u64,u64) }
+impl CellOrder for RowFirst {
+    fn position(_t:ArtTag<RowFirst>,n:u64,width:u64) -> (u64,u64) { (n/width,n%width) }
+}
+priv trait BitOrder { fn mask_at(_t:ArtTag<Self>,top:u64,offset:u64) -> u64 }
+impl BitOrder for HighBitFirst {
+    fn mask_at(_t:ArtTag<HighBitFirst>,top:u64,offset:u64) -> u64 { 1u64 << (top-offset) }
+}
+priv fn glyph_bit<T:ScanRule<O,P,H,X,Y>,O,P:BitOrder,H:SfxNumber,X:SfxNumber,Y:SfxNumber>(
+    _font:T,row:u64,col:u64) -> u64 {
+    let offset = row*SfxNumber.value(SfxType<Y> {})+col*SfxNumber.value(SfxType<X> {})
+    BitOrder.mask_at(ArtTag<P> {},SfxNumber.value(SfxType<H> {}),offset)
+}
+priv fn glyph_cell<T:ScanRule<O,P,H,X,Y>,O:CellOrder,P:BitOrder,H:SfxNumber,X:SfxNumber,Y:SfxNumber>(
+    font:T,n:u64,width:u64) -> (u64,u64,u64) {
+    let (row,col) = CellOrder.position(ArtTag<O> {},n,width)
+    (row,col,glyph_bit(font,row,col))
+}
+priv fn card_grid<T:CardGrid<W,R,D,I,B>,W:SfxNumber,R:SfxNumber,D:SfxNumber,I:SfxNumber,B:SfxNumber>(
+    _t:T) -> (u64,u64,u64,u64,u64) {
+    (SfxNumber.value(SfxType<W> {}),SfxNumber.value(SfxType<R> {}),SfxNumber.value(SfxType<D> {}),
+        SfxNumber.value(SfxType<I> {}),SfxNumber.value(SfxType<B> {}))
+}
+// Floor(u64.MAX / 10^19) = 1. Nineteen quotient steps and one
+// terminal digit suffice without ever constructing 10^20.
+@derive(Copy) priv struct DigitSlot<Next> {}
+@derive(Copy) priv struct LastDigit {}
+@derive(Copy) priv struct StopDigits {}
+@derive(Copy) priv struct HigherFirst {}
+priv trait NumberRule<Base,Plan> {}
+impl NumberRule<Dec<D1,D0>,
+    DigitSlot<DigitSlot<DigitSlot<DigitSlot<DigitSlot<
+    DigitSlot<DigitSlot<DigitSlot<DigitSlot<DigitSlot<
+    DigitSlot<DigitSlot<DigitSlot<DigitSlot<DigitSlot<
+    DigitSlot<DigitSlot<DigitSlot<DigitSlot<LastDigit>>>>>>>>>>>>>>>>>>>> for CardFont {}
+priv trait DigitRule<NoQuotient,Positive> {}
+impl DigitRule<StopDigits,HigherFirst> for CardFont {}
+priv trait DigitPlan {
+    fn write(_t:ArtTag<Self>,mut masks:Vec<u64>,digits:Vec<u64>,value:u64,base:u64)
+}
+priv trait DigitAdvance<Next> {
+    fn prefix(_t:ArtTag<Self>,next:ArtTag<Next>,mut masks:Vec<u64>,digits:Vec<u64>,q:u64,base:u64)
+}
+impl<N> DigitAdvance<N> for StopDigits {
+    fn prefix(_t:ArtTag<StopDigits>,_next:ArtTag<N>,mut _masks:Vec<u64>,_digits:Vec<u64>,_q:u64,_base:u64) {}
+}
+impl<N:DigitPlan> DigitAdvance<N> for HigherFirst {
+    fn prefix(_t:ArtTag<HigherFirst>,next:ArtTag<N>,mut masks:Vec<u64>,digits:Vec<u64>,q:u64,base:u64) {
+        DigitPlan.write(next,mut masks,digits,q,base)
+    }
+}
+priv fn card_digit(mut masks:Vec<u64>,digit:u64) {
+    let (_,rows,columns,inset,_) = card_grid(CardFont {})
+    let bits = 0u64
+    for n in 0u64..rows*columns {
+        let (row,col,bit) = glyph_cell(DecimalFont {},n,columns)
+        if (digit & bit) != 0 { bits = bits | glyph_bit(CardFont {},row,col+inset) }
+    }
+    masks.push(bits)
+}
+priv fn digit_step<F:DigitRule<Z,P>,N,Z:DigitAdvance<N>,P:DigitAdvance<N>>(
+    _font:F,next:ArtTag<N>,mut masks:Vec<u64>,digits:Vec<u64>,value:u64,base:u64) {
+    let q = value/base
+    if q == 0 { DigitAdvance.prefix(ArtTag<Z> {},next,mut masks,digits,q,base) }
+    else { DigitAdvance.prefix(ArtTag<P> {},next,mut masks,digits,q,base) }
+    card_digit(mut masks,digits[value%base])
+}
+impl<N:DigitPlan> DigitPlan for DigitSlot<N> {
+    fn write(_t:ArtTag<DigitSlot<N>>,mut masks:Vec<u64>,digits:Vec<u64>,value:u64,base:u64) {
+        digit_step(CardFont {},ArtTag<N> {},mut masks,digits,value,base)
+    }
+}
+impl DigitPlan for LastDigit {
+    fn write(_t:ArtTag<LastDigit>,mut masks:Vec<u64>,digits:Vec<u64>,value:u64,_base:u64) {
+        card_digit(mut masks,digits[value])
+    }
+}
+priv fn card_number<F:CardGrid<W,H,D,I,B> + NumberRule<B,P>,W,H,D,I,B:SfxNumber,P:DigitPlan>(
+    _font:F,mut masks:Vec<u64>,value:u64) {
+    DigitPlan.write(ArtTag<P> {},mut masks,digit_masks(DecimalFont {}),value,SfxNumber.value(SfxType<B> {}))
+}
+priv fn wave_number(mut masks:Vec<u64>,value:u64) {
+    card_number(CardFont {},mut masks,value)
+}
+
+// The last three line slots belong to the pause and failure overlays.
+@derive(Copy) priv struct CardStroke {}
+@derive(Copy) priv struct CardTriangle {}
+priv trait SpanRule<Reserved,Spare,AtLimit,Beyond> {}
+impl SpanRule<D3,CardStroke,CardTriangle,CardTriangle> for CardFont {}
+priv trait CardAlignment<Offset,Divisor,Trailing> {}
+impl CardAlignment<D1,D2,D1> for CardFont {}
+priv fn card_alignment<T:CardAlignment<A,B,C>,A:SfxNumber,B:SfxNumber,C:SfxNumber>(_t:T) -> (f32,f32) {
+    (SfxNumber.value(SfxType<A> {}).to_f32()/SfxNumber.value(SfxType<B> {}).to_f32(),
+        SfxNumber.value(SfxType<C> {}).to_f32())
+}
+priv trait SpanPath { fn emit(_t:ArtTag<Self>,mut c:ui.canvas.Ctx,s:ArtStroke) }
+impl SpanPath for CardStroke {
+    fn emit(_t:ArtTag<CardStroke>,mut c:ui.canvas.Ctx,s:ArtStroke) {
+        let (center,_) = card_alignment(CardFont {})
+        bar(mut c,s.x,s.y+s.h*center,s.w,s.h,s.ink)
+    }
+}
+priv trait TriangleRule<Ax,Ay,Bx,By,Cx,Cy> {}
+impl TriangleRule<D0,D0,D2,D0,D0,D2> for CardTriangle {}
+@derive(Copy) priv struct SpanVertices { a:ui.canvas.Pt,b:ui.canvas.Pt,c:ui.canvas.Pt }
+priv fn vertices<T:TriangleRule<A,B,C,D,E,F>,A:SfxNumber,B:SfxNumber,C:SfxNumber,D:SfxNumber,E:SfxNumber,F:SfxNumber>(
+    _t:T,s:ArtStroke) -> SpanVertices {
+    SpanVertices {
+        a:ui.canvas.Pt.new(s.x+SfxNumber.value(SfxType<A> {}).to_f32()*s.w,s.y+SfxNumber.value(SfxType<B> {}).to_f32()*s.h)
+        b:ui.canvas.Pt.new(s.x+SfxNumber.value(SfxType<C> {}).to_f32()*s.w,s.y+SfxNumber.value(SfxType<D> {}).to_f32()*s.h)
+        c:ui.canvas.Pt.new(s.x+SfxNumber.value(SfxType<E> {}).to_f32()*s.w,s.y+SfxNumber.value(SfxType<F> {}).to_f32()*s.h)
+    }
+}
+@derive(Copy) priv struct ClipSpan {}
+@derive(Copy) priv struct SkipSpan {}
+priv trait CapacityRule<Available,Full> {}
+impl CapacityRule<ClipSpan,SkipSpan> for CardTriangle {}
+priv trait TriangleAction { fn submit(_t:ArtTag<Self>,mut c:ui.canvas.Ctx,s:ArtStroke) }
+impl TriangleAction for ClipSpan {
+    fn submit(_t:ArtTag<ClipSpan>,mut c:ui.canvas.Ctx,s:ArtStroke) {
+        let v = vertices(CardTriangle {},s)
+        let clip = c.clip
+        c.set_clip(ui.Rect.new(s.x,s.y,s.w,s.h))
+        c.tri_solid(v.a,v.b,v.c,color(s.ink),0)
+        c.clip = clip
+    }
+}
+impl TriangleAction for SkipSpan {
+    fn submit(_t:ArtTag<SkipSpan>,mut _c:ui.canvas.Ctx,_s:ArtStroke) {}
+}
+priv fn triangle_slot<T:CapacityRule<A,B>,A:TriangleAction,B:TriangleAction>(_t:T,mut c:ui.canvas.Ctx,s:ArtStroke) {
+    if c.tri_len() < ui.canvas.CTX_TRIS { TriangleAction.submit(ArtTag<A> {},mut c,s) }
+    else { TriangleAction.submit(ArtTag<B> {},mut c,s) }
+}
+impl SpanPath for CardTriangle {
+    fn emit(_t:ArtTag<CardTriangle>,mut c:ui.canvas.Ctx,s:ArtStroke) {
+        triangle_slot(CardTriangle {},mut c,s)
+    }
+}
+priv fn wave_span<T:SpanRule<N,A,B,C>,N:SfxNumber,A:SpanPath,B:SpanPath,C:SpanPath>(
+    _t:T,mut c:ui.canvas.Ctx,s:ArtStroke) {
+    let spare = ui.canvas.CTX_STROKES-c.len()
+    let reserved = SfxNumber.value(SfxType<N> {})
+    if spare > reserved { SpanPath.emit(ArtTag<A> {},mut c,s) }
+    else if spare == reserved { SpanPath.emit(ArtTag<B> {},mut c,s) }
+    else { SpanPath.emit(ArtTag<C> {},mut c,s) }
+}
+
+@derive(Copy) priv struct AcrossRun {}
+@derive(Copy) priv struct DownRun {}
+// The five probes include the starting cell. A probe never reads a bit
+// outside the grid, and a stopped run cannot reach a later lit cell.
+@derive(Copy) priv struct StopRun {}
+@derive(Copy) priv struct ExtendRun {}
+@derive(Copy) priv struct ProbeRun<Next> {}
+priv trait RunDepth<Plan> {}
+impl RunDepth<ProbeRun<ProbeRun<ProbeRun<ProbeRun<ProbeRun<StopRun>>>>>> for D5 {}
+priv trait RunStep<Dx,Dy> {}
+impl RunStep<D1,D0> for AcrossRun {}
+impl RunStep<D0,D1> for DownRun {}
+priv trait RunRule<Edge,Gap,Lit> {}
+impl RunRule<StopRun,StopRun,ExtendRun> for CardFont {}
+@derive(Copy) priv struct RunCursor { bits:u64,row:u64,col:u64,dx:u64,dy:u64,cols:u64,rows:u64 }
+@derive(Copy) priv struct RunSpan { mask:u64 = 0,size:u64 = 0 }
+priv trait RunPlan { fn scan(_t:ArtTag<Self>,p:RunCursor) -> RunSpan }
+impl RunPlan for StopRun {
+    fn scan(_t:ArtTag<StopRun>,_p:RunCursor) -> RunSpan { RunSpan {} }
+}
+priv trait RunDecision<Next> { fn take(_t:ArtTag<Self>,_next:ArtTag<Next>,p:RunCursor,bit:u64) -> RunSpan }
+impl<N> RunDecision<N> for StopRun {
+    fn take(_t:ArtTag<StopRun>,_next:ArtTag<N>,_p:RunCursor,_bit:u64) -> RunSpan { RunSpan {} }
+}
+impl<N:RunPlan> RunDecision<N> for ExtendRun {
+    fn take(_t:ArtTag<ExtendRun>,next:ArtTag<N>,p:RunCursor,bit:u64) -> RunSpan {
+        let tail = RunPlan.scan(next,RunCursor { bits:p.bits,row:p.row+p.dy,col:p.col+p.dx,
+            dx:p.dx,dy:p.dy,cols:p.cols,rows:p.rows })
+        RunSpan { mask:bit | tail.mask,size:1+tail.size }
+    }
+}
+priv fn probe_cell<F:RunRule<E,G,L>,N,E:RunDecision<N>,G:RunDecision<N>,L:RunDecision<N>>(
+    _font:F,next:ArtTag<N>,p:RunCursor) -> RunSpan {
+    if p.row >= p.rows || p.col >= p.cols { return RunDecision.take(ArtTag<E> {},next,p,0) }
+    let bit = glyph_bit(CardFont {},p.row,p.col)
+    if (p.bits & bit) == 0 { return RunDecision.take(ArtTag<G> {},next,p,bit) }
+    RunDecision.take(ArtTag<L> {},next,p,bit)
+}
+impl<N:RunPlan> RunPlan for ProbeRun<N> {
+    fn scan(_t:ArtTag<ProbeRun<N>>,p:RunCursor) -> RunSpan { probe_cell(CardFont {},ArtTag<N> {},p) }
+}
+priv fn measure_axis<A:RunStep<X,Y>,X:SfxNumber,Y:SfxNumber,P:RunPlan>(
+    _axis:A,plan:ArtTag<P>,bits:u64,row:u64,col:u64,cols:u64,rows:u64) -> RunSpan {
+    RunPlan.scan(plan,RunCursor { bits,row,col,cols,rows,
+        dx:SfxNumber.value(SfxType<X> {}),dy:SfxNumber.value(SfxType<Y> {}) })
+}
+priv fn measure_runs<F:CardGrid<W,H,D,I,B>,W:RunDepth<A> + SfxNumber,H:RunDepth<V> + SfxNumber,
+    D,I,B,A:RunPlan,V:RunPlan>(_font:F,bits:u64,row:u64,col:u64) -> GlyphRuns {
+    let cols = SfxNumber.value(SfxType<W> {})
+    let rows = SfxNumber.value(SfxType<H> {})
+    let a = measure_axis(AcrossRun {},ArtTag<A> {},bits,row,col,cols,rows)
+    let v = measure_axis(DownRun {},ArtTag<V> {},bits,row,col,cols,rows)
+    GlyphRuns { across:a.mask,down:v.mask,w:a.size,h:v.size }
+}
+priv trait MergeRule<Wider,Tied,Taller> {}
+@derive(Copy) priv struct ClearRun {}
+priv trait ConsumeRule<Action> {}
+impl ConsumeRule<ClearRun> for CardFont {}
+priv trait RunAction { fn remaining(_t:ArtTag<Self>,bits:u64,used:u64) -> u64 }
+impl RunAction for ClearRun {
+    fn remaining(_t:ArtTag<ClearRun>,bits:u64,used:u64) -> u64 { bits ^ (bits & used) }
+}
+priv fn consume_run<T:ConsumeRule<A>,A:RunAction>(_t:T,bits:u64,used:u64) -> u64 {
+    RunAction.remaining(ArtTag<A> {},bits,used)
+}
+impl MergeRule<AcrossRun,AcrossRun,DownRun> for CardFont {}
+@derive(Copy) priv struct GlyphRuns { across:u64,down:u64,w:u64,h:u64 }
+priv trait RunAxis { fn select(_t:ArtTag<Self>,r:GlyphRuns) -> (u64,u64,u64) }
+impl RunAxis for AcrossRun {
+    fn select(_t:ArtTag<AcrossRun>,r:GlyphRuns) -> (u64,u64,u64) { (r.across,r.w,1) }
+}
+impl RunAxis for DownRun {
+    fn select(_t:ArtTag<DownRun>,r:GlyphRuns) -> (u64,u64,u64) { (r.down,1,r.h) }
+}
+priv fn merge_run<T:MergeRule<A,B,C>,A:RunAxis,B:RunAxis,C:RunAxis>(_t:T,r:GlyphRuns) -> (u64,u64,u64) {
+    if r.w > r.h { return RunAxis.select(ArtTag<A> {},r) }
+    if r.w == r.h { return RunAxis.select(ArtTag<B> {},r) }
+    RunAxis.select(ArtTag<C> {},r)
+}
+
+@derive(Copy) priv struct WaveHeading {}
+@derive(Copy) priv struct WaveCompleted {}
+@derive(Copy) priv struct CardFont {}
+priv trait Baseline<Y> {}
+impl Baseline<Dec<Dec<D1,D8>,D5>> for WaveHeading {}
+impl Baseline<Dec<Dec<D2,D2>,D5>> for WaveCompleted {}
+impl Baseline<Dec<Dec<D2,D8>,D1>> for CardBonusArt {}
+impl Baseline<Dec<Dec<D3,D2>,D1>> for CardHumanArt {}
+priv trait LineFit<Canvas,Width,Stride,Maximum> {}
+impl LineFit<Dec<Dec<D5,D0>,D4>,Dec<Dec<D4,D6>,D4>,D6,D4> for CardFont {}
+priv fn line_metrics<T:LineFit<C,W,S,M>,C:SfxNumber,W:SfxNumber,S:SfxNumber,M:SfxNumber>(
+    _font:T,count:u64) -> (f32,f32,f32) {
+    let stride = SfxNumber.value(SfxType<S> {}).to_f32()
+    let (center,trailing) = card_alignment(CardFont {})
+    let columns = count.to_f32()*stride-trailing
+    let fit = SfxNumber.value(SfxType<W> {}).to_f32()/columns
+    let maximum = SfxNumber.value(SfxType<M> {}).to_f32()
+    let px = if fit < maximum { fit } else { maximum }
+    let x = (SfxNumber.value(SfxType<C> {}).to_f32()-columns*px)*center
+    (x,px,stride)
+}
+priv fn wave_line<T:Baseline<Y>,Y:SfxNumber>(masks:Vec<u64>,_line:T,mut c:ui.canvas.Ctx) {
+    let (cols,rows,_,_,_) = card_grid(CardFont {})
+    let (x,px,stride) = line_metrics(CardFont {},masks.len())
+    let (center,_) = card_alignment(CardFont {})
+    let y = SfxNumber.value(SfxType<Y> {}).to_f32()
+    let ink = ArtPaint.rgb(ArtTag<SkyPaint> {})
+    for i in 0..masks.len() {
+        let bits = masks[i]
+        for dot in 0u64..cols*rows {
+            let (row,col,bit) = glyph_cell(CardFont {},dot,cols)
+            if (bits & bit) == 0 { continue }
+            // Paint an uninterrupted run as one rectangle, then clear it.
+            let (used,width,height) = merge_run(CardFont {},measure_runs(CardFont {},bits,row,col))
+            bits = consume_run(CardFont {},bits,used)
+            wave_span(CardFont {},mut c,ArtStroke { x:x+(i.to_f32()*stride+col.to_f32())*px,
+                y:y+(row.to_f32()-rows.to_f32()*center)*px,w:width.to_f32()*px,h:height.to_f32()*px,ink })
+        }
+    }
+}
+
+@derive(Copy) priv struct WaveSpace {}
+impl GlyphRows<D5,D0,D0,D0,D0,D0> for WaveSpace {}
+impl Glyph for WaveSpace { fn mask(t:ArtTag<WaveSpace>) -> u64 { pack_rows(t) } }
+priv trait Lettering<Letters> {}
+impl Lettering<(WaveA,WaveT,WaveT,WaveA,WaveC,WaveK,WaveSpace,WaveW,WaveA,WaveV,WaveE,WaveSpace)> for WaveHeading {}
+impl Lettering<(WaveC,WaveO,WaveM,WaveP,WaveL,WaveE,WaveT,WaveE,WaveD)> for WaveCompleted {}
+impl Lettering<(WaveB,WaveO,WaveN,WaveU,WaveS,WaveSpace)> for CardBonusArt {}
+impl Lettering<(WaveF,WaveR,WaveE,WaveE,WaveSpace,WaveH,WaveU,WaveM,WaveA,WaveN)> for CardHumanArt {}
+priv fn title_masks<T:Lettering<(A,B,C,D,E,F,G,H,I,J,K,L)>,A:Glyph,B:Glyph,C:Glyph,D:Glyph,E:Glyph,
+    F:Glyph,G:Glyph,H:Glyph,I:Glyph,J:Glyph,K:Glyph,L:Glyph>(_t:T) -> Vec<u64> {
+    [Glyph.mask(ArtTag<A> {}),Glyph.mask(ArtTag<B> {}),Glyph.mask(ArtTag<C> {}),Glyph.mask(ArtTag<D> {}),
+     Glyph.mask(ArtTag<E> {}),Glyph.mask(ArtTag<F> {}),Glyph.mask(ArtTag<G> {}),Glyph.mask(ArtTag<H> {}),
+     Glyph.mask(ArtTag<I> {}),Glyph.mask(ArtTag<J> {}),Glyph.mask(ArtTag<K> {}),Glyph.mask(ArtTag<L> {})]
+}
+priv fn completed_masks<T:Lettering<(A,B,C,D,E,F,G,H,I)>,A:Glyph,B:Glyph,C:Glyph,D:Glyph,E:Glyph,
+    F:Glyph,G:Glyph,H:Glyph,I:Glyph>(_t:T) -> Vec<u64> {
+    [Glyph.mask(ArtTag<A> {}),Glyph.mask(ArtTag<B> {}),Glyph.mask(ArtTag<C> {}),Glyph.mask(ArtTag<D> {}),
+     Glyph.mask(ArtTag<E> {}),Glyph.mask(ArtTag<F> {}),Glyph.mask(ArtTag<G> {}),Glyph.mask(ArtTag<H> {}),Glyph.mask(ArtTag<I> {})]
+}
+priv fn bonus_masks<T:Lettering<(A,B,C,D,E,F)>,A:Glyph,B:Glyph,C:Glyph,D:Glyph,E:Glyph,F:Glyph>(_t:T) -> Vec<u64> {
+    [Glyph.mask(ArtTag<A> {}),Glyph.mask(ArtTag<B> {}),Glyph.mask(ArtTag<C> {}),
+     Glyph.mask(ArtTag<D> {}),Glyph.mask(ArtTag<E> {}),Glyph.mask(ArtTag<F> {})]
+}
+priv fn human_masks<T:Lettering<(A,B,C,D,E,F,G,H,I,J)>,A:Glyph,B:Glyph,C:Glyph,D:Glyph,E:Glyph,
+    F:Glyph,G:Glyph,H:Glyph,I:Glyph,J:Glyph>(_t:T) -> Vec<u64> {
+    [Glyph.mask(ArtTag<A> {}),Glyph.mask(ArtTag<B> {}),Glyph.mask(ArtTag<C> {}),Glyph.mask(ArtTag<D> {}),
+     Glyph.mask(ArtTag<E> {}),Glyph.mask(ArtTag<F> {}),Glyph.mask(ArtTag<G> {}),Glyph.mask(ArtTag<H> {}),
+     Glyph.mask(ArtTag<I> {}),Glyph.mask(ArtTag<J> {})]
+}
+priv fn wave_title(completed:u64,mut c:ui.canvas.Ctx) {
+    let heading = title_masks(WaveHeading {})
+    wave_number(mut heading,completed)
+    wave_line(heading,WaveHeading {},mut c)
+    wave_line(completed_masks(WaveCompleted {}),WaveCompleted {},mut c)
+}
+
+priv fn wave_bonus(bonus:u64,mut c:ui.canvas.Ctx) {
+    let heading = bonus_masks(CardBonusArt {})
+    wave_number(mut heading,bonus)
+    wave_line(heading,CardBonusArt {},mut c)
+}
+
+priv fn wave_human(mut c:ui.canvas.Ctx) {
+    wave_line(human_masks(CardHumanArt {}),CardHumanArt {},mut c)
+}
+
+@derive(Copy) priv struct WaveNumbers { completed:u64, bonus:u64 }
+priv trait WaveLayer {
+    fn paint(_tag:ArtTag<Self>,numbers:WaveNumbers,mut c:ui.canvas.Ctx)
+}
+
+@derive(Copy) priv struct WaveLight {}
+impl ArtPaint for WaveLight { fn rgb(_tag:ArtTag<WaveLight>) -> u32 { 0xf3f0e7 } }
+
+@derive(Copy) priv struct WaveField<P> {}
+impl<P:ArtPaint> WaveLayer for WaveField<P> {
+    fn paint(_tag:ArtTag<WaveField<P>>,_numbers:WaveNumbers,mut c:ui.canvas.Ctx) {
+        let ink = color(ArtPaint.rgb(ArtTag<P> {}))
+        let (r,_) = frame_rect(ArenaFrame {})
+        let tl = ui.canvas.Pt.new(r.x,r.y)
+        let tr = ui.canvas.Pt.new(r.x+r.w,r.y)
+        let bl = ui.canvas.Pt.new(r.x,r.y+r.h)
+        let br = ui.canvas.Pt.new(r.x+r.w,r.y+r.h)
+        c.tri_solid(tl,tr,bl,ink,0)
+        c.tri_solid(bl,tr,br,ink,0)
+    }
+}
+
+@derive(Copy) priv struct CardTitleArt {}
+@derive(Copy) priv struct CardBonusArt {}
+@derive(Copy) priv struct CardHumanArt {}
+
+impl WaveLayer for CardTitleArt {
+    fn paint(_tag:ArtTag<CardTitleArt>,numbers:WaveNumbers,mut c:ui.canvas.Ctx) { wave_title(numbers.completed,mut c) }
+}
+impl WaveLayer for CardBonusArt {
+    fn paint(_tag:ArtTag<CardBonusArt>,numbers:WaveNumbers,mut c:ui.canvas.Ctx) { wave_bonus(numbers.bonus,mut c) }
+}
+impl WaveLayer for CardHumanArt {
+    fn paint(_tag:ArtTag<CardHumanArt>,_numbers:WaveNumbers,mut c:ui.canvas.Ctx) { wave_human(mut c) }
+}
+impl<A:WaveLayer,B:WaveLayer> WaveLayer for ArtThen<A,B> {
+    fn paint(_tag:ArtTag<ArtThen<A,B>>,numbers:WaveNumbers,mut c:ui.canvas.Ctx) {
+        WaveLayer.paint(ArtTag<A> {},numbers,mut c)
+        WaveLayer.paint(ArtTag<B> {},numbers,mut c)
+    }
+}
+
+priv fn paint_wave_card(card:WaveCard,completed:u64,bonus:u64,mut c:ui.canvas.Ctx) {
+    let numbers = WaveNumbers { completed, bonus }
+    let blank = ArtTag<WaveField<WaveLight>> {}
+    let title = art_join(blank,ArtTag<CardTitleArt> {})
+    let reward = art_join(title,ArtTag<CardBonusArt> {})
+    let human = art_join(reward,ArtTag<CardHumanArt> {})
+    match card {
+        .None => {}
+        .Blank => WaveLayer.paint(blank,numbers,mut c)
+        .Title => WaveLayer.paint(title,numbers,mut c)
+        .Reward => WaveLayer.paint(reward,numbers,mut c)
+        .Human => WaveLayer.paint(human,numbers,mut c)
+        .Reset => WaveLayer.paint(ArtTag<WaveField<SkyPaint>> {},numbers,mut c)
+    }
+}

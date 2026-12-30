@@ -1,0 +1,114 @@
+namespace stellar;
+
+// One input relation supplies both the resident Evaluate query and the
+// compiler's Tag arguments. The slot indexes the six-way forecast.
+@derive(Copy) priv struct AxisStay {}
+@derive(Copy) priv struct AxisLeft {}
+@derive(Copy) priv struct AxisRight {}
+@derive(Copy) priv struct TriggerWait {}
+@derive(Copy) priv struct TriggerFire {}
+priv trait AxisName { fn axis(_t:Panel<Self>) -> str }
+priv trait TriggerName { fn trigger(_t:Panel<Self>) -> str }
+impl AxisName for AxisStay { fn axis(_t:Panel<AxisStay>) -> str { "Stay" } }
+impl AxisName for AxisLeft { fn axis(_t:Panel<AxisLeft>) -> str { "Left" } }
+impl AxisName for AxisRight { fn axis(_t:Panel<AxisRight>) -> str { "Right" } }
+impl TriggerName for TriggerWait { fn trigger(_t:Panel<TriggerWait>) -> str { "Wait" } }
+impl TriggerName for TriggerFire { fn trigger(_t:Panel<TriggerFire>) -> str { "Fire" } }
+@derive(Copy) priv struct BootQuery {}
+@derive(Copy) priv struct StartOrigin {}
+@derive(Copy) priv struct SavedTerm {}
+@derive(Copy) priv struct ResumeQuery {}
+priv trait QuerySource<T> {}
+impl QuerySource<StartOrigin> for BootQuery {}
+impl QuerySource<SavedTerm> for ResumeQuery {}
+priv trait SourceTerm { fn term(_t:Panel<Self>,state:str) -> str }
+impl SourceTerm for StartOrigin {
+    fn term(_t:Panel<StartOrigin>,_state:str) -> str { "Start<Origin>" }
+}
+impl SourceTerm for SavedTerm {
+    fn term(_t:Panel<SavedTerm>,state:str) -> str { state.clone() }
+}
+priv fn query_term<Q:QuerySource<T>,T:SourceTerm>(_q:Q,state:str) -> str {
+    SourceTerm.term(Panel<T> {},state)
+}
+@derive(Copy) priv struct ForecastBatch {}
+priv trait ForecastLayout<Count> {}
+impl ForecastLayout<D6> for ForecastBatch {}
+priv fn batch_width<B:ForecastLayout<N>,N:SfxNumber>(_b:B) -> u64 {
+    SfxNumber.value(SfxType<N> {})
+}
+priv fn complete_batch(count:u64) -> bool { count == batch_width(ForecastBatch {}) }
+@derive(Copy) priv struct TurnQuery<D,T,I> {}
+@derive(Copy) priv struct InitialOutput {}
+@derive(Copy) priv struct FilmOutput {}
+priv trait InputRule<Q> {}
+impl InputRule<BootQuery> for Restart {}
+impl InputRule<TurnQuery<AxisStay,TriggerWait,D0>> for JoyWait {}
+impl InputRule<TurnQuery<AxisLeft,TriggerWait,D1>> for JoyLeft {}
+impl InputRule<TurnQuery<AxisRight,TriggerWait,D2>> for JoyRight {}
+impl InputRule<TurnQuery<AxisStay,TriggerFire,D3>> for JoyFire {}
+impl InputRule<TurnQuery<AxisLeft,TriggerFire,D4>> for JoyLeftFire {}
+impl InputRule<TurnQuery<AxisRight,TriggerFire,D5>> for JoyRightFire {}
+priv trait ResponseRule<R> {}
+impl ResponseRule<InitialOutput> for BootQuery {}
+impl<D,T,I> ResponseRule<FilmOutput> for TurnQuery<D,T,I> {}
+priv enum Request { Boot, Turn(str,str,u64) }
+priv trait EncodeQuery { fn encode(_t:Panel<Self>) -> Request }
+impl EncodeQuery for BootQuery {
+    fn encode(_t:Panel<BootQuery>) -> Request { .Boot }
+}
+impl<D:AxisName,T:TriggerName,I:SfxNumber> EncodeQuery for TurnQuery<D,T,I> {
+    fn encode(_t:Panel<TurnQuery<D,T,I>>) -> Request {
+        .Turn(AxisName.axis(Panel<D> {}),TriggerName.trigger(Panel<T> {}),SfxNumber.value(SfxType<I> {}))
+    }
+}
+priv struct EncodedRequest { op:Request,prefix:str }
+priv fn encode_request<K:InputRule<Q>,Q:EncodeQuery + ResponseRule<R>,R:ResponseShape>(_k:K) -> EncodedRequest {
+    EncodedRequest { op:EncodeQuery.encode(Panel<Q> {}),prefix:ResponseShape.prefix(Panel<R> {}) }
+}
+priv fn request_for(key:TypedMsg) -> Option<EncodedRequest> {
+    match key {
+        .Press(_) | .Release(_) | .Focused(_) | .Blur => .None
+        .New => .Some(encode_request(Restart {}))
+        .Wait => .Some(encode_request(JoyWait {}))
+        .Left => .Some(encode_request(JoyLeft {}))
+        .Right => .Some(encode_request(JoyRight {}))
+        .Fire => .Some(encode_request(JoyFire {}))
+        .LeftFire => .Some(encode_request(JoyLeftFire {}))
+        .RightFire => .Some(encode_request(JoyRightFire {}))
+        .Quit | .Mute | .Start | .Help | .Pause | .Clock | .Sample(_) | .SetSpeed(_) => .None
+    }
+}
+priv fn key_types(key:TypedMsg) -> Option<str> {
+    let request = request_for(key) ?? return .None
+    let .Turn(d,t,_) = request.op else { return .None }
+    .Some("Tag<$d> {},Tag<$t> {}")
+}
+priv fn resident_query(state:str,request:EncodedRequest) -> Option<str> {
+    match request.op {
+        .Boot => {
+            let origin = query_term(BootQuery {},"")
+            .Some("Boot<$origin>")
+        }
+        .Turn(d,t,_) => {
+            if state.is_empty() { return .None }
+            let saved = query_term(ResumeQuery {},state)
+            .Some("Input<$saved,$d,$t>")
+        }
+    }
+}
+priv trait ResponseShape { fn prefix(_t:Panel<Self>) -> str }
+impl ResponseShape for InitialOutput { fn prefix(_t:Panel<InitialOutput>) -> str { "Output<" } }
+impl ResponseShape for FilmOutput { fn prefix(_t:Panel<FilmOutput>) -> str { "Film<" } }
+priv fn read_response(request:EncodedRequest,text:str) -> Option<CheckedFrame> {
+    if !text.starts_with(request.prefix) { return .None }
+    parse_output(text)
+}
+priv fn forecast_key<K:JoystickMessage + InputRule<TurnQuery<D,T,I>>,D:AxisName,T:TriggerName,I:SfxNumber>(
+    _k:K,_slot:I) -> TypedMsg {
+    JoystickMessage.message(JoySample<K> {})
+}
+priv fn joystick() -> Vec<TypedMsg> {
+    [forecast_key(JoyWait {},D0 {}),forecast_key(JoyLeft {},D1 {}),forecast_key(JoyRight {},D2 {}),
+     forecast_key(JoyFire {},D3 {}),forecast_key(JoyLeftFire {},D4 {}),forecast_key(JoyRightFire {},D5 {})]
+}

@@ -1,0 +1,64 @@
+namespace blood.drive;
+
+// Narrow checkout edit: one public function in the mutable file. Bind
+// against the last clean checkout, never a partial workspace import.
+pub fn direct_edit(mut owner:blood.store_v2.Session, delta:blood.ingest.IngestDelta,
+    decls:Vec<V2Decl>) -> Option<Vec<blood_core.EditOp>> needs { std.sys.Fs } {
+    let .Ready(bind) = blood.ingest.checkout_bind(delta,decls.len()) else { return .None }
+    let rows = Map.new<blood.ingest.Lineage,u64>()
+    for i in 0..decls.len() {
+        let d = decls[i]
+        if !bind.include_scoped(d.key,d.store_name,d.path,d.lineage,qv2_decl_file_only(d)) { return .None }
+        rows.insert(d.lineage,i)
+    }
+    if bind.has_pending() || rows.len() != decls.len() { return .None }
+    let .Ready(cand) = bind.finish(.WhenClean) else { return .None }
+    if cand.moves.len() != 1 { return .None }
+    let .Set { binding:b } = cand.moves[0] else { return .None }
+    let row = rows.get_cloned(b.lineage) ?? return .None
+    let d = decls[row]
+    let proj = cand.projections.get_cloned(b.name) ?? return .None
+    if b.path != d.path || b.name != d.store_name || b.is_private() ||
+        d.name.ns != "arcade" || d.name.label != "main" || d.name.ns != proj.ns ||
+        d.name.label != proj.label || d.lexical != proj.lexical { return .None }
+    let scope = blood.store_v2.Session.ReadScope.new()
+    defer blood.store_v2.Session.ReadScope.close(move scope)
+    let id = qv2_maybe_id_in(mut owner,mut scope,d.name) ?? return .None
+    let pin = owner.owner()
+    let prior_input = (try owner.fetch_input_in(mut scope,pin,blood.store_v2.member(id,.Form))).ok() ?? return .None
+    let bytes = prior_input.bytes ?? return .None
+    let prior = blood_core.unpacked<blood_core.DefContent>(bytes) ?? return .None
+    let admitted = blood.query.decode_form(d.name.clone(),prior) ?? return .None
+    if admitted.trust != b.realm || !(admitted.visibility is .Public) { return .None }
+    let decl = ImportDecl { name:d.name.clone(),lexical:d.lexical.clone(),lineage:b.lineage,
+        binding:b.clone(),visibility:.Public,members:proj.members,op_params:proj.op_params }
+    let records = Map.new<blood.Hash,u32>()
+    for i in 0..cand.records.len() { records.insert(cand.records[i].key,i.to_u32()) }
+    let rec = records.get_cloned(b.form) ?? return .None
+    let form = blood.ingest.slot_form_decode_view(cand.records[rec.to_u64()].payload.view_of()) ?? return .None
+    let scoped = qv2_scoped(move form,decl) ?? return .None
+    if scoped.slot_form.canon.len() == 0 || !(blood.codec.def_tag_of(scoped.slot_form.canon[0]) is .Some(.Fn)) { return .None }
+    let export = (try blood.query.fn_export_name(scoped.slot_form,scoped.targets)).ok() ?? return .None
+    if export != ((try blood.query.fn_export_name(admitted.form,admitted.targets)).ok() ?? return .None) { return .None }
+    let targets = Map.new<blood.ingest.Lineage,blood_core.DraftTarget>()
+    for target in scoped.targets {
+        let .Follow { lineage } = target else { continue }
+        if targets.contains(lineage) { continue }
+        let index = rows.get_cloned(lineage) ?? return .None
+        let callee = qv2_maybe_id_in(mut owner,mut scope,decls[index].name) ?? return .None
+        targets.insert(lineage,.Bound(callee))
+    }
+    let (_,buckets) = blood.store_v2.form_buckets(prior.form.view_of()) ?? return .None
+    let body = qv2_draft(decl,move scoped,cand,records,targets,admitted.sidecar.owner,move buckets) ?? return .None
+    .Some([blood_core.EditOp.UpdateDef { id,body }])
+}
+
+// Use the compiler's own version reporting, keeping the full CLI route
+// reachable for the stage identity record required by release builds.
+pub fn direct_version(args: Vec<str>) -> u8 needs { std.os.Libc, std.sys.Stdio } {
+    let disk = blood.drive_core.system_disk()
+    let (db, explicit) = cli_default_db()
+    let out = drive_route_with_db_origin(mut disk,args,db,.None,cli_default_format(),explicit)
+    if !(try std.sys.Stdio.write_out(out.rendered.text)).is_ok() { return 1u8 }
+    out.rendered.code
+}

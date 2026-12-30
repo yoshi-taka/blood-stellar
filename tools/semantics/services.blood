@@ -1,0 +1,224 @@
+namespace stellar;
+
+test "semantic matrix worker errors" {
+    provide { std.sys.Host } {
+        for missing in [true,false] {
+            let jobs = std.sync.Channel.new<TypedMsg>(1)
+            let results = std.sync.Channel.new<Option<Snapshot>>(1)
+            defer std.sync.Channel.release(move jobs)
+            defer std.sync.Channel.release(move results)
+            jobs.close()
+            worker(.Direct,"","/nonexistent/stellar-driver",if missing { "/nonexistent/stellar-rules" } else { rule_dir() },jobs,results)
+            assert results.try_recv() is .Err(.Closed)
+            let sink = std.sync.Channel.new<Option<Snapshot>>(1)
+            defer std.sync.Channel.release(move sink)
+            let log:Vec<str> = []
+            probe_worker(mut log,.Direct,"","/nonexistent/stellar-driver",if missing { "/nonexistent/stellar-rules" } else { rule_dir() },jobs,sink)
+            assert sink.try_recv() is .Err(.Closed)
+            assert log == [if missing { "Cannot verify turns: rules unavailable" } else { "Compiler library query failed" },"closed"]
+        }
+    }
+}
+test "semantic matrix diagnostics" {
+    let absent:CheckReport = std.Json.absent()?
+    assert absent.diagnostics.is_empty()
+    let marker = "[check] rejected type_mismatch: expected `arcade.StateReveal`, found `arcade.Tag<arcade.Z>`"
+    let report = CheckReport { diagnostics:[marker.clone()] }
+    let field = "\"diagnostics\":[\"$marker\"]"
+    let json = "{$field}"
+    assert std.json.encode(report) == json
+    let cursor = 0u64
+    let prefix:CheckReport = std.Json.from_json_at("${json} trailing",mut cursor,0)?
+    assert cursor == json.len && prefix.diagnostics == [marker.clone()]
+    let trace:Vec<str> = []
+    for text in [json.clone()," { $field } ","{\"skip\":[{},true,null],$field}","{$field,\"extra\":42}",
+        "{$field,$field}","{}","{\"diagnostics\":false}","{\"diagnostics\":[0]}","{$field}x",
+        "{\"diagnostics\":[]}","{\"diagnostics\":[\"$marker\",\"$marker\"]}"] {
+        let parsed:Option<CheckReport> = try { Option.Some(std.json.decode<CheckReport>(text)?) } catch { std.json.Bad { .. } => .None }
+        if parsed is .Some(p) {
+            trace.push("decoded:${p.diagnostics.len()}")
+        } else { trace.push("invalid") }
+        if reported_type(text) is .Some(answer) {
+            assert answer == "Tag<Z>"
+            trace.push("accept")
+        } else { trace.push("reject") }
+    }
+    let expected:Vec<str> = []
+    for _i in 0u64..4u64 { expected.push("decoded:1"); expected.push("accept") }
+    for _i in 0u64..5u64 { expected.push("invalid"); expected.push("reject") }
+    expected.push("decoded:0")
+    expected.push("reject")
+    expected.push("decoded:2")
+    expected.push("reject")
+    assert trace == expected
+}
+
+priv struct ServiceTrace {
+    log:Vec<str> = [], sounds:Vec<Cue> = [], timers:Vec<TypedMsg> = [], waits:Vec<std.time.Duration> = []
+}
+priv fn record_timer(mut cmd:ServiceTrace,d:std.time.Duration,msg:TypedMsg) {
+    cmd.log.push("timer")
+    cmd.timers.push(msg)
+    cmd.waits.push(d)
+}
+priv fn log_window(mut log:Vec<str>,id:u64,title:str,w:f64,h:f64) {
+    assert id == 1 && w == 590.0 && h == 718.0
+    log.push(title.clone())
+}
+priv fn mock_send(mut log:Vec<str>,ok:bool,mut s:TypedApp,id:u64,move msg:TypedMsg,
+    on:|mut TypedApp,move TypedMsg,mut ServiceTrace| -> ()) -> bool from {} {
+    assert id == 1 && msg == .Clock && s.page == .Title
+    log.push("send")
+    if ok {
+        let t = ServiceTrace {}
+        on(mut s,move msg,mut t)
+        assert t.timers == [TypedMsg.Clock] && s.refresh == 16688176
+    }
+    ok
+}
+priv fn mock_next(mut log:Vec<str>,mut calls:u64,mut s:TypedApp,
+    _shell:|TypedApp,mut Vec<str>| -> (),_draw:|u64,TypedApp,mut ui.View<TypedMsg>| -> (),
+    on:|mut TypedApp,move TypedMsg,mut ServiceTrace| -> ()) -> bool from {} {
+    calls += 1
+    log.push("next")
+    assert calls <= 2
+    let t = ServiceTrace {}
+    on(mut s,if calls == 1 { .Mute } else { .Quit },mut t)
+    if calls == 1 { assert s.muted && t.sounds == [Cue.Quiet] }
+    else { assert t.log == ["quit"] }
+    calls == 1
+}
+test "semantic matrix window" {
+    let jobs = std.sync.Channel.new<TypedMsg>(1)
+    let replies = std.sync.Channel.new<Option<Snapshot>>(1)
+    defer std.sync.Channel.release(move jobs)
+    defer std.sync.Channel.release(move replies)
+    for ok in [true,false] {
+        let log:Vec<str> = []
+        let code = run_window(mut log,ok,jobs,replies,false,false)
+        assert code == if ok { 0u8 } else { 2u8 }
+        let expected:Vec<str> = ["audio","runner","Stellar Defense: Blood Types","reconcile","send"]
+        if ok { expected.push("next"); expected.push("next") }
+        expected.push("close-runner")
+        expected.push("close-audio")
+        assert log == expected
+    }
+}
+priv fn drain_jobs(jobs:std.sync.Channel<TypedMsg>) {
+    let _ = try { jobs.recv()? } catch { std.sync.ChannelClosed {} => return }
+}
+priv fn probe_desktop(mut log:Vec<str>,estimated:bool,direct:bool) -> u8 {
+    log.push(if estimated { "scaled" } else { "original" })
+    log.push(if direct { "overlap" } else { "serial" })
+    7
+}
+test "semantic matrix launch" {
+    provide { std.sys.Host } {
+        let td = std.r#test.TempDir.with_prefix("stellar-service-copy-")?
+        defer std.r#test.TempDir.close_quiet(move td)
+        prepare_game(td)?
+        for name in ["package","numbers","random","game","engine","forecast","raster","film"] {
+            let expected = std.sys.Fs.read_text("typed/$name.blood")?
+            assert std.sys.Fs.read_text(td.join("$name.blood")?)? == expected
+        }
+        assert !std.sys.Fs.exists(td.join("main.blood")?)?
+    }
+    for exists in [false,true] {
+        assert probe_path(.Some("override"),.Some("/home"),exists) == "override"
+        assert probe_path(.None,.None,exists) == "blood"
+        assert probe_path(.None,.Some("/home"),exists) == if exists { "/home/.blood/bin/blood" } else { "blood" }
+        assert probe_sibling("typed",.None,exists) == ""
+        assert probe_sibling("typed",.Some("/bin/game"),exists) == if exists { "/bin/typed" } else { "" }
+    }
+    for mask in 0u64..16u64 {
+        let args:Vec<str> = ["game"]
+        let stock = mask%2 == 1
+        let direct = mask/2%2 == 1
+        let original = mask/4%2 == 1
+        let missing = mask < 8
+        if stock { args.push("--stock") }
+        if direct { args.push("--direct") }
+        if original { args.push("--altirra") }
+        let log:Vec<str> = []
+        let dirs:Vec<str> = []
+        let result = provide { std.sys.Host, std.tasks.PoolTasks } {
+            let status = probe_main(args,if missing { "" } else { "/bin/driver" },mut log,mut dirs)?
+            assert dirs.len() == 2 && (dirs[0] == dirs[1]) == (stock || direct)
+            assert !std.sys.Fs.exists(dirs[0])?
+            status
+        }
+        let expected:Vec<str> = [if stock { "stock" } else if direct { "direct" } else { "resident" }]
+        if stock && direct { expected.push("Select one compiler: --stock or --direct"); assert result == 2 }
+        else if direct && missing { expected.push("--direct requires blood-direct beside stellar"); assert result == 2 }
+        else {
+            expected.push("jobs:1")
+            expected.push("results:1")
+            expected.push(if original { "original" } else { "scaled" })
+            expected.push(if direct { "overlap" } else { "serial" })
+            expected.push("closed")
+            expected.push("joined")
+            expected.push("release-results")
+            expected.push("release-jobs")
+            assert result == 7
+        }
+        assert log == expected
+    }
+}
+test "semantic matrix services" {
+    let jobs = std.sync.Channel.new<TypedMsg>(1)
+    let replies = std.sync.Channel.new<Option<Snapshot>>(1)
+    defer std.sync.Channel.release(move jobs)
+    defer std.sync.Channel.release(move replies)
+    let now = 100000000u64
+    let period = 16688166u64
+    for muted in [false,true] {
+        for msg in [TypedMsg.Quit,.Mute,.Left,.New] {
+            let s = TypedApp { page:.Playing,muted }
+            let t = ServiceTrace {}
+            probe_update(mut s,msg,mut t,jobs,replies,now,now)
+            let log:Vec<str> = []
+            if msg == .Quit { log.push("quit") }
+            else if msg == .Mute {
+                log.push("muted")
+                if !muted { log.push("sound"); assert t.sounds == [Cue.Quiet] }
+            } else {
+                log.push("now")
+                if msg == .Left { assert s.pending == .Left }
+                else {
+                    assert jobs.try_recv() is .Ok(.New)
+                    if !muted { log.push("sound"); assert t.sounds == [Cue.Intro] }
+                }
+            }
+            assert s.muted == (muted != (msg == .Mute))
+            assert t.log == log && t.timers.is_empty()
+        }
+    }
+    for direct in [false,true] {
+        for elapsed in [0u64,1,15019350,16688165,16688166,16688167] {
+            for due in [1u64,1668815,1668816,1668817,16688165,16688166,16688167] {
+                let release = specimen(2)
+                release.delay_ns = due
+                let s = TypedApp { direct,page:.Playing,board:.Some(specimen(1)),release:.Some(release.clone()),deadline:now,sampling:true }
+                let want = s.clone()
+                want.release = .None
+                want.board = .Some(release)
+                want.deadline = now+due
+                let t = ServiceTrace {}
+                probe_update(mut s,.Clock,mut t,jobs,replies,now,now+elapsed)
+                let log:Vec<str> = ["now","sound","sampling","refresh","clock","timer"]
+                want.refresh = now+period
+                let target = if due > elapsed+1668816 { due } else { elapsed+1668816 }
+                want.sampling = direct && target < period
+                let wait = if period > elapsed { period-elapsed } else { 1u64 }
+                assert t.timers[0] == .Clock && t.waits[0] == std.time.nanos(wait)
+                if want.sampling {
+                    log.push("sampling")
+                    log.push("timer")
+                    assert t.timers[1] == .Sample(now+period) && t.waits[1] == std.time.nanos(target-elapsed)
+                }
+                assert t.log == log && t.sounds == [Cue.Step]
+                same_app(s,want)
+            }
+        }
+    }
+}

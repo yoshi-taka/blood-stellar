@@ -1,0 +1,563 @@
+namespace stellar;
+
+priv fn digits_for_test(n:u64) -> str {
+    let s = "Z"
+    for i in 0u64..64u64 {
+        if (n >> (63-i))%2 == 1 { s = "Odd<$s>" }
+        else if s != "Z" { s = "Even<$s>" }
+    }
+    s
+}
+test "semantic matrix wire" {
+    for k in 0u64..64u64 {
+        let n = 1u64 << k
+        let value = digits_for_test(n)
+        assert number(value) == .Some(n)
+        assert number("Even<$value>").is_some() == (k < 63)
+        assert number(value.replace("Z","Even<Z>")) is .None
+        let board = "Board<Z,Odd<Z>,$value,Z,Z,Z,Z,Z,Z>"
+        let end = "Tag<Finished<$board>>"
+        assert parse_state_type(end) is .Some(last) && last.snap.event == "Over" && last.snap.y == n
+        let bits = "REnd"
+        for width in 0u64..26u64 {
+            let raw = "Tag<Running<Frame<$board,Hit>,Seed<$bits>>>"
+            let frame = parse_state_type(raw)
+            if width == 24 {
+                let .Some(f) = frame else { assert false; return }
+                assert f.state == raw && f.snap.row_type == value && f.snap.event == "Hit" && f.snap.y == n
+                for broken in [raw.replace("Hit","Over"),raw.replace("RB1","RB2"),raw.replace(",",";"),"$raw>"] {
+                    assert parse_state_type(broken) is .None
+                }
+            } else { assert frame is .None }
+            bits = if width%2 == 0 { "RBit<RB0,$bits>" } else { "RBit<RB1,$bits>" }
+        }
+    }
+    let diagnostic = "[check] rejected type_mismatch: expected `arcade.StateReveal`, found `arcade.X<arcade.Y, arcade.Z>`"
+    let valid = "{\"diagnostics\":[\"$diagnostic\"]}"
+    assert reported_type(valid) == .Some("X<Y,Z>")
+    let duplicate = "{\"diagnostics\":[\"$diagnostic\",\"extra\"]}"
+    assert std.json.decode<CheckReport>(duplicate)?.diagnostics.len() == 2
+    for bad in [valid.replace("StateReveal","Other"),duplicate,"{}","{","{\"diagnostics\":[1]}"] {
+        assert reported_type(bad) is .None
+    }
+    let keys:Vec<TypedMsg> = [.Wait,.Left,.Right,.Fire,.LeftFire,.RightFire]
+    let header = "namespace arcade;\npub fn main() {\n    let t0 = Saved {}\n"
+    let footer = "    let _state = result\n}\n"
+    let batch = "${header}    let draw = prepare(t0)\n"
+    for i in 0u64..6u64 {
+        let dir = ["Stay","Left","Right"]
+        let fire = if i < 3 { "Wait" } else { "Fire" }
+        let args = "Tag<${dir[i%3]}> {},Tag<$fire> {}"
+        batch.push("    let b$i = film(draw,$args)\n")
+        assert query_state(.Some("Saved"),[keys[i]],false) == "${header}    let result = film(prepare(t0),$args)\n$footer"
+        assert query_state(.Some("Saved"),[keys[i],.Wait],false) == "${header}    let t1 = advance(t0,$args)\n    let result = film(prepare(t1),Tag<Stay> {},Tag<Wait> {})\n$footer"
+    }
+    assert query_state(.Some("Saved"),[],true) == "${batch}    let result = pack(b0,b1,b2,b3,b4,b5)\n$footer"
+    assert query_state(.None,[],false) == "namespace arcade;\npub fn main() {\n    let t0 = infer(Tag<Start<Origin>> {})\n    let result = output(t0)\n$footer"
+    assert query_state(.None,[.Quit],false) == "" && query_state(.None,[.Quit],true) == ""
+}
+test "semantic matrix reels" {
+    let trail = "Stop"
+    for i in 0u64..20u64 {
+        let row = 20-i
+        let y = digits_for_test(row)
+        trail = "At<$y,$trail>"
+        for gun in 0u64..21u64 {
+            let g = digits_for_test(gun)
+            let base = "RowCons<Row<GunRow,Px<$g,InkGun>>,NoRows>"
+            let beam = "Px<$g,InkBeam>"
+            let start = "Reel<Laser,Raster<RowCons<Row<$y,Px<$g,InkEnemy>>,$base>>,$beam,$trail,"
+            let score = "Raster<RowCons<Row<$y,Px<$g,InkScore>>,$base>>"
+            let points = digits_for_test(300-row*10)
+            let flash = "Flash<Award<$points,SetColor25,"
+            let hit = "$start${flash}Explosion13>,$score>>"
+            let clear = "$start${flash}Celebrate<Explosion13,Odd<Z>,Z>>,$score>>"
+            let c = Cell { col:gun,row:21,ink:.Gun }
+            let data = ReelData { args:[],fixed:[Cell { col:gun,row,ink:.Enemy },c],moving:c,points:300-row*10,completed:1 }
+            assert ReelShape.accepts(Panel<WirePlaysHit> {},hit,data)
+            assert ReelShape.accepts(Panel<WirePlaysClear> {},clear,data)
+            assert !ReelShape.accepts(Panel<WirePlaysClear> {},hit,data)
+            assert !ReelShape.accepts(Panel<WirePlaysHit> {},clear,data)
+            if row != 1 { continue }
+            for enemy in 0u64..21u64 {
+                let x = digits_for_test(enemy)
+                data.fixed[0].col = enemy
+                data.moving.col = enemy
+                let miss = "Reel<Laser,Raster<RowCons<Row<$y,Px<$x,InkEnemy>>,$base>>,$beam,$trail,Stop>"
+                assert ReelShape.accepts(Panel<WirePlaysMiss> {},miss,data) == (gun != enemy)
+                let erase = if gun == enemy { "ClearGun" } else { "KeepGun" }
+                let tail = "Raster<$base>,Px<$x,InkRetreat>,TurnBack<${digits_for_test(21)},$trail>,ErasePair<$erase>>"
+                let loss = "Reel<Alarm,$tail"
+                let last = "Reel<FinalAlarm,$tail"
+                data.fixed = [c]
+                assert ReelShape.accepts(Panel<WirePlaysLoss> {},loss,data)
+                assert ReelShape.accepts(Panel<WirePlaysLast> {},last,data)
+                assert !ReelShape.accepts(Panel<WirePlaysLast> {},loss,data)
+                assert !ReelShape.accepts(Panel<WirePlaysLoss> {},last,data)
+                if gun == 0 && enemy == 1 {
+                    for raw in [loss,last,hit.clone(),clear.clone(),miss] {
+                        assert decode_motion(raw) is .Some(_)
+                        assert decode_motion(raw.replace("Stop","Broken")) is .None
+                    }
+                }
+                data.fixed = [Cell { col:gun,row,ink:.Enemy },c]
+            }
+        }
+    }
+}
+
+// For each of three nodes choose one of eight forms: A, B, a reference
+// to any node, or Box of any node. Three expansions suffice for any
+// acyclic graph of this size. Empty entries denote unresolved references.
+test "semantic matrix ground certificates" {
+    let g = Grammar {}
+    assert parse_clauses(mut g,"impl<X> Same for Pair<X,X> {}\n")
+    let total = 0u64
+    for code in 0u64..512u64 {
+        let kinds = [code%8,code/8%8,code/64]
+        let a = ArenaTypes {}
+        let memo = GroundTerms {}
+        for i in 0u64..3u64 {
+            let k = kinds[i]
+            let p = if k < 2 { Pattern { name:if k == 0 { "A" } else { "B" } } }
+                else if k < 5 { Pattern { name:"" } }
+                else { Pattern { name:"Box",args:[k-5] } }
+            a.nodes.push(move p)
+            a.bases.push(0)
+            a.links.push(if k >= 2 && k < 5 { k-2 } else { i })
+            memo.root.push(i)
+            memo.height.push(0)
+        }
+        let values:Vec<str> = ["","",""]
+        for _pass in 0u64..3u64 {
+            let old = values.clone()
+            for i in 0u64..3u64 {
+                let k = kinds[i]
+                if k < 2 { values[i] = if k == 0 { "A" } else { "B" } }
+                else if k < 5 { values[i] = old[k-2].clone() }
+                else if old[k-5] != "" { values[i] = "Box<${old[k-5]}>" }
+            }
+        }
+        for i in 0u64..3u64 {
+            let ok = ground_node(a,mut memo,i,0)
+            assert ok == (values[i] != "")
+            if ok {
+                let pos = 0u64
+                assert consume_ground(a,memo,i,values[i],mut pos) && pos == values[i].len
+            }
+        }
+        for x in 0u64..3u64 {
+            for y in 0u64..3u64 {
+                if values[x] == "" || values[y] == "" { continue }
+                let expected = values[x] == values[y]
+                assert equal_ground(a,mut memo,x,y) == expected
+                let pair = a.nodes.len()
+                a.nodes.push(Pattern { name:"Pair",args:[x,y] })
+                a.links.push(pair)
+                a.bases.push(0)
+                memo.root.push(pair)
+                memo.height.push(0)
+                assert ground_node(a,mut memo,pair,0)
+                let substitution:Vec<u64> = [a.nodes.len()]
+                assert instance_of(g,g.clauses[0],g.clauses[0].receiver,a,mut memo,mut substitution,pair) == expected
+            }
+        }
+        total += 1
+    }
+    assert total == 512
+}
+
+// A separate state machine. No production transitions, rule readers, clock
+// conversions, joystick tables or codecs are used for expected values.
+priv fn specimen(n:u64) -> Snapshot {
+    Snapshot { event:"fixture",gun:1+n,x:2+n,y:3+n,shots:4+n,hits:5+n,
+        quota:6+n,humans:7+n,wave:8+n,score:9+n,banner:"case$n",delay_ns:31,
+        pixels:[Cell { col:n,row:2,ink:.Spawn }] }
+}
+priv fn same_app(a:TypedApp,b:TypedApp) {
+    assert a.direct == b.direct && a.sampling == b.sampling && a.speed == b.speed
+    assert a.page == b.page && a.deadline == b.deadline && a.pending == b.pending
+    assert a.flight == b.flight && a.exposure == b.exposure && a.pause_at == b.pause_at
+    assert a.refresh == b.refresh && a.failed == b.failed && a.muted == b.muted
+    assert a.board == b.board && a.release == b.release
+}
+priv fn directions() -> Vec<TypedMsg> { [.Wait,.Left,.Right,.Fire,.LeftFire,.RightFire] }
+priv fn show_keys(s:TypedApp,mut v:ui.View<TypedMsg>) { typed_draw(1,s,mut v) }
+priv fn record_key(mut s:TypedApp,move msg:TypedMsg,move cmds:ui.Cmds<TypedMsg>) -> ui.Cmds<TypedMsg> {
+    s.exposure += 1
+    s.pending = msg
+    cmds
+}
+test "semantic matrix key bindings" {
+    provide { ui.WindowHost } {
+        for page in [Page.Title,.Help,.Intro,.Playing,.Paused,.Over] {
+            let sh = ui.Window.headless(.Dark)
+            let w = ui.Scene.open<TypedMsg>(128,590.0,690.0)
+            let s = TypedApp { page,board:.Some(specimen(1)) }
+            let _ = w.step_with(s,mut sh,ui.OutlineText {},show_keys)
+            let menu = page == .Title || page == .Help || page == .Over
+            w.input_with(mut s,.Key { key:.Enter,mods:ui.Mods {} },show_keys,record_key)
+            assert s.pending == if menu { TypedMsg.Start } else { TypedMsg.Wait }
+            let _ = w.step_with(s,mut sh,ui.OutlineText {},show_keys)
+            w.input_with(mut s,.Key { key:.Space,mods:ui.Mods {} },show_keys,record_key)
+            assert s.pending == if page == .Title { TypedMsg.Help } else if menu { TypedMsg.Start } else { TypedMsg.Fire }
+            let _ = w.step_with(s,mut sh,ui.OutlineText {},show_keys)
+            w.input_with(mut s,.Key { key:.Left,mods:ui.Mods {} },show_keys,record_key)
+            assert s.pending == .Left
+            let _ = w.step_with(s,mut sh,ui.OutlineText {},show_keys)
+            w.input_with(mut s,.Key { key:.Right,mods:ui.Mods {} },show_keys,record_key)
+            assert s.pending == .Right
+            let wanted:Vec<TypedMsg> = [.Left,.Right,.LeftFire,.RightFire,.Pause,.New,.Mute,.Quit]
+            let chars = [97u32,100,122,99,112,110,109,113]
+            for i in 0u64..chars.len() {
+                let _ = w.step_with(s,mut sh,ui.OutlineText {},show_keys)
+                w.input_with(mut s,.Key { key:.Char { ch:chars[i] },mods:ui.Mods {} },show_keys,record_key)
+                assert s.pending == wanted[i] && s.exposure == 5+i
+            }
+            let _ = w.step_with(s,mut sh,ui.OutlineText {},show_keys)
+            w.input_with(mut s,.Key { key:.Char { ch:120 },mods:ui.Mods {} },show_keys,record_key)
+            assert s.exposure == 12 && s.page == page
+        }
+    }
+}
+priv fn buttons() -> Vec<TypedMsg> {
+    [.Wait,.Left,.Right,.Fire,.LeftFire,.RightFire,.New,.Quit,.Mute,.Start,.Help,.Pause,.Clock,.Sample(99),.Sample(100),.Sample(101)]
+}
+// Treat event, mode, continuation, sound and clock as independent inputs.
+// All rejected combinations must leave even the presentation fields intact.
+test "semantic matrix settlement" {
+    let events = ["Walk","Miss","Hit","Lost","Clear","Over"]
+    let modes = ["Base","Still<Pulse>","Still<Steered>","PlaysMiss","PlaysHit","PlaysLoss","PlaysClear","PlaysLast"]
+    let titles = ["","MISS   ","HIT   ","BREACH   ","WAVE CLEAR   ","GAME OVER   "]
+    let ticks = ["Pulse","Steered","AfterShot","AfterHit","AfterEscape","Intermission","Halt"]
+    // Fixed ns values from NTSC frame counts or CPU cycle differences
+    // (miss, impact, retreat and wave captures). No host clock helpers.
+    let delays = [37882138u64,41553534,21560298,40725318,513596150,21308869,191913915]
+    let accepted = 0u64
+    let count = 0u64
+    for e in 0u64..events.len() {
+        for m in 0u64..modes.len() {
+            let walk = e == 0
+            let terminal = e == 5
+            let mode_ok = m == 0 || if terminal { m == 1 || m == 3 || m == 4 || m == 7 }
+                else if walk { m == 1 || m == 2 } else { m == e+2 }
+            let clock = if walk { if m == 2 { 1u64 } else { 0u64 } } else { e+1 }
+            let audio = if walk { "StepSound" } else if terminal { "EndSound" } else { "Silence" }
+            for page in ["Continue","Final"] {
+                for sound in ["StepSound","Silence","EndSound"] {
+                    for time in ticks {
+                        let valid = mode_ok && terminal == (page == "Final") && sound == audio && time == ticks[clock]
+                        let b = specimen(7)
+                        b.event = events[e].clone()
+                        b.page = .Help
+                        b.cue = .Intro
+                        b.predict = terminal
+                        let want = b.clone()
+                        if valid {
+                            want.predict = !terminal
+                            want.page = if terminal { .Over } else { .Playing }
+                            want.cue = if walk { .Step } else if terminal { .End } else { .Quiet }
+                            want.delay_ns = delays[clock]
+                            want.banner = titles[e].clone()
+                            accepted += 1
+                        }
+                        assert decode_signal(modes[m],"Effects<$page,$sound,$time>",mut b) == valid
+                        assert b == want
+                        count += 1
+                    }
+                }
+            }
+        }
+    }
+    assert count == 2016 && accepted == 16
+}
+priv fn expected_key(old:u64,press:u64) -> TypedMsg {
+    // Neutral clears both axes; Fire preserves position. New direction
+    // replaces the old one and a trigger stays down until submission.
+    if press == 0 { return .Wait }
+    let axis = if press == 3 { old%3 } else { press%3 }
+    let trigger = if press >= 3 || old >= 3 { 3u64 } else { 0u64 }
+    directions()[axis+trigger]
+}
+test "semantic matrix input and navigation" {
+    let jobs = std.sync.Channel.new<TypedMsg>(1)
+    let results = std.sync.Channel.new<Option<Snapshot>>(1)
+    defer std.sync.Channel.release(move jobs)
+    defer std.sync.Channel.release(move results)
+    let keys = buttons()
+    let count = 0u64
+    for i in 0u64..keys.len() {
+        let key = keys[i]
+        if i < 6 {
+            let req = request_for(key) ?? { assert false; return }
+            let dir = ["Stay","Left","Right"][i%3]
+            let trig = if i < 3 { "Wait" } else { "Fire" }
+            assert req.prefix == "Film<" && req.op is .Turn(d,t,j) && d == dir && t == trig && j == i
+            assert resident_query("",req) is .None
+            assert resident_query("Prior",req) == .Some("Input<Prior,$dir,$trig>")
+        } else if i == 6 {
+            let req = request_for(key) ?? { assert false; return }
+            assert req.prefix == "Output<" && resident_query("Prior",req) == .Some("Boot<Start<Origin>>")
+        } else { assert request_for(key) is .None }
+        for page in [Page.Title,.Help,.Intro,.Playing,.Paused,.Over] {
+            for prior in 0u64..6u64 {
+                for due in [0u64,99,100,101] {
+                    for failed in [false,true] {
+                        for flight in [Flight.Idle,.Waiting,.Draining] {
+                            // Clocks and samples of the two active panels
+                            // have their own larger product below.
+                            let active = page == .Intro || page == .Playing
+                            if active && i >= 12 { continue }
+                            let s = TypedApp { page,deadline:due,pending:directions()[prior],flight,failed,
+                                board:.Some(specimen(0)),release:.Some(specimen(9)),sampling:true,
+                                pause_at:17,refresh:100,exposure:7,muted:true }
+                            let want = s.clone()
+                            let start = i == 6 || i == 9 && (page == .Title || page == .Help || page == .Over && due <= 100)
+                                || i == 12 && page == .Title && due != 0 && due <= 100
+                            if start {
+                                want.page = .Intro
+                                want.deadline = 921687540
+                                want.sampling = false
+                                want.pending = .Wait
+                                want.failed = false
+                                want.board = .None
+                                want.release = .None
+                                want.flight = if flight == .Idle { .Waiting } else { .Draining }
+                            } else if i == 10 && page == .Title { want.page = .Help }
+                            else if i == 12 && page == .Title && due == 0 { want.deadline = 29354485128 }
+                            else if i == 14 { want.sampling = false }
+                            else if !failed && i == 11 && page == .Playing {
+                                want.page = .Paused
+                                want.pending = .Wait
+                                want.sampling = false
+                                want.pause_at = 100
+                            } else if !failed && i == 11 && page == .Paused {
+                                want.page = .Playing
+                                want.pending = .Wait
+                                want.deadline += 83
+                            } else if !failed && i < 6 && active { want.pending = expected_key(prior,i) }
+                            let cue = drive(mut s,key,100,jobs,results)
+                            assert cue == if start { Cue.Intro } else { Cue.Quiet }
+                            same_app(s,want)
+                            if start && flight == .Idle { assert jobs.try_recv() is .Ok(.New) }
+                            assert jobs.try_recv() is .Err(.Empty)
+                            count += 1
+                        }
+                    }
+                }
+            }
+        }
+    }
+    assert count == 12672
+}
+
+test "semantic matrix sample gate" {
+    let jobs = std.sync.Channel.new<TypedMsg>(1)
+    let results = std.sync.Channel.new<Option<Snapshot>>(1)
+    defer std.sync.Channel.release(move jobs)
+    defer std.sync.Channel.release(move results)
+    let count = 0u64
+    for mask in 0u64..64u64 {
+        for page in [Page.Title,.Help,.Intro,.Playing,.Paused,.Over] {
+            for flight in [Flight.Idle,.Waiting,.Draining] {
+                for token in [99u64,100,101] {
+                    for now in [99u64,100,101] {
+                        for due in [98u64,99,100,101,102] {
+                            let s = TypedApp { page,flight,refresh:100,deadline:due,sampling:mask%2 == 1,
+                                direct:mask/2%2 == 1,failed:mask/4%2 == 1,pending:.RightFire,
+                                speed:if mask/32 == 1 { Speed.B } else { Speed.Altirra } }
+                            if mask/8%2 == 1 { s.board = .Some(specimen(1)) }
+                            if mask/16%2 == 1 { s.release = .Some(specimen(2)) }
+                            let want = s.clone()
+                            let valid = s.sampling && token == 100
+                            if valid { want.sampling = false }
+                            let send = valid && now < 100 && now >= due && (mask == 11 || mask == 43) &&
+                                page == .Playing && flight == .Idle
+                            if send { want.pending = .Wait; want.flight = .Waiting }
+                            assert drive(mut s,.Sample(token),now,jobs,results) == .Quiet
+                            same_app(s,want)
+                            if send { assert jobs.try_recv() is .Ok(.RightFire) }
+                            assert jobs.try_recv() is .Err(.Empty)
+                            count += 1
+                        }
+                    }
+                }
+            }
+        }
+    }
+    assert count == 51840
+}
+
+// incoming: 0 empty, 1 closed, 2 rejection, 3 valid. outgoing: 0 open,
+// 1 full, 2 closed. Verify consumption as well as the resulting UI.
+priv fn check_poll(page:Page,flight:Flight,mask:u64,incoming:u64,outgoing:u64,now:u64,key:TypedMsg) {
+    let jobs = std.sync.Channel.new<TypedMsg>(1)
+    let results = std.sync.Channel.new<Option<Snapshot>>(1)
+    defer std.sync.Channel.release(move jobs)
+    defer std.sync.Channel.release(move results)
+    if outgoing == 1 { assert jobs.try_send(.Help).is_ok() }
+    if outgoing == 2 { jobs.close() }
+    if incoming == 1 { results.close() }
+    if incoming == 2 { assert results.try_send(.None).is_ok() }
+    if incoming == 3 { assert results.try_send(.Some(specimen(4))).is_ok() }
+    let s = TypedApp { page,flight,deadline:100,pending:key,failed:mask%2 == 1,
+        direct:mask/8%2 == 1,speed:if mask/16 == 1 { Speed.B } else { Speed.Altirra },refresh:222,muted:true }
+    let board = mask/2%2 == 1
+    let film = mask/4%2 == 1
+    if board { s.board = .Some(specimen(1)) }
+    if film { s.release = .Some(specimen(2)) }
+    let want = s.clone()
+    let send:Option<TypedMsg> = .None
+    let read = false
+    let cue = Cue.Quiet
+    let intro = page == .Intro
+    let due = now >= 100
+    let span = if s.speed is .B { 80u64 } else { 31u64 }
+    if !s.failed {
+        if flight == .Idle {
+            if !board || intro && film { want.failed = true }
+            else if due {
+                if intro { want.page = .Playing; want.deadline = now+21193972 }
+                else if film {
+                    want.board = .Some(specimen(2))
+                    want.release = .None
+                    want.deadline += span
+                    cue = .Step
+                } else { send = .Some(key); want.pending = .Wait }
+            }
+        } else if film || !intro && flight == .Draining { want.failed = true }
+        else if incoming != 0 {
+            want.flight = .Idle
+            read = incoming >= 2
+            if incoming == 1 { want.failed = true }
+            else if flight == .Draining { send = .Some(.New) }
+            else if incoming == 2 { want.failed = true }
+            else if intro {
+                want.board = .Some(specimen(4))
+                if due { want.page = .Playing; want.deadline = now+21193972 }
+            } else if !due { want.release = .Some(specimen(4)) }
+            else {
+                want.board = .Some(specimen(4))
+                want.deadline = if now <= 100129099 { 100+span }
+                    else if s.direct { now } else { now+span }
+                cue = .Step
+            }
+        }
+    }
+    if send is .Some(_) {
+        want.failed = outgoing != 0
+        if outgoing == 0 { want.flight = .Waiting }
+    }
+    assert drive(mut s,.Clock,now,jobs,results) == cue
+    same_app(s,want)
+    if outgoing == 1 { assert jobs.try_recv() is .Ok(.Help) }
+    if outgoing == 0 && send is .Some(k) { assert jobs.try_recv() is .Ok(actual) && actual == k }
+    if outgoing == 2 { assert jobs.try_recv() is .Err(.Closed) }
+    else { assert jobs.try_recv() is .Err(.Empty) }
+    if !read && incoming == 2 { assert results.try_recv() is .Ok(.None) }
+    if !read && incoming == 3 { assert results.try_recv() is .Ok(.Some(b)) && b == specimen(4) }
+    if incoming == 1 { assert results.try_recv() is .Err(.Closed) }
+    else { assert results.try_recv() is .Err(.Empty) }
+}
+test "semantic matrix worker channels" {
+    let count = 0u64
+    for page in [Page.Intro,.Playing] {
+        for flight in [Flight.Idle,.Waiting,.Draining] {
+            for mask in 0u64..32u64 {
+                for incoming in 0u64..4u64 {
+                    for outgoing in 0u64..3u64 {
+                        for now in [99u64,100,101,100129098,100129099,100129100] {
+                            for key in directions() {
+                                check_poll(page,flight,mask,incoming,outgoing,now,key)
+                                count += 1
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+    assert count == 82944
+}
+
+// Frame j starts after 3*j+j*(j-1)/2 ns. The last visible frame is
+// selected by its absolute start time and the first presentation barrier.
+priv fn prefix_length(j:u64,estimated:bool) -> u64 {
+    let total = 0u64
+    for i in 0u64..j { total += if estimated { (i+3)*91/35 } else { i+3 } }
+    total
+}
+priv fn film_case(n:u64,mask:u64,start:u64,now:u64,prior:bool,estimated:bool,cue:Cue) {
+    let b = specimen(9)
+    b.cue = cue
+    b.page = .Over
+    for j in 0u64..n {
+        let mode = if (mask >> j)%2 == 1 { Playback.Present(cue) } else { Playback.Fold }
+        b.animation.push(Exposure { pixels:[Cell { col:8,row:j,ink:.Beam }],play:mode,span:j+3,
+            palette:Registers { field:7+j },card:.Reward,completed:1+j,bonus:100+j })
+    }
+    let s = TypedApp { page:.Playing,film_speed:if estimated { Speed.B } else { Speed.Altirra },release:.Some(b.clone()),exposure:start,
+        deadline:100,pending:.LeftFire,refresh:900,pause_at:40,direct:true,muted:true }
+    if prior { s.board = .Some(specimen(0)) }
+    let expected = s.clone()
+    let sound = Cue.Quiet
+    if start > n { expected.failed = true }
+    else {
+        let barrier = n
+        for j in start..n {
+            if (mask >> j)%2 == 1 && j < barrier { barrier = j }
+        }
+        let base = 100-prefix_length(start,estimated)
+        if barrier == n && now >= base+prefix_length(n,estimated) {
+            let final = specimen(9)
+            final.cue = cue
+            final.page = .Over
+            expected.board = .Some(move final)
+            expected.page = .Over
+            expected.release = .None
+            expected.exposure = n
+            let delay = if estimated { 80u64 } else { 31u64 }
+            expected.deadline = base+prefix_length(n,estimated)+delay
+            sound = cue
+        } else {
+            for j in start..n {
+                if j <= barrier && now >= base+prefix_length(j,estimated) {
+                    expected.exposure = j+1
+                    expected.deadline = base+prefix_length(j+1,estimated)
+                    if j == barrier { sound = cue }
+                    if prior {
+                        let visible = specimen(0)
+                        visible.pixels = [Cell { col:8,row:j,ink:.Beam }]
+                        visible.palette = Registers { field:7+j }
+                        visible.card = .Reward
+                        visible.completed = j+1
+                        visible.bonus = 100+j
+                        expected.board = .Some(move visible)
+                    }
+                }
+            }
+        }
+    }
+    assert project_film(mut s,now) == sound
+    same_app(s,expected)
+}
+test "semantic matrix presentation" {
+    let count = 0u64
+    for n in 0u64..4u64 {
+        for mask in 0u64..(1u64 << n) {
+            for start in 0u64..(n+2) {
+                for now in 99u64..114u64 {
+                    for prior in [true,false] {
+                        for estimated in [true,false] {
+                            for cue in [Cue.Quiet,.Intro,.Step,.Fire,.Hit,.Lost,.Bonus,.End,.Explosion,.LastDrop,.Human] {
+                                film_case(n,mask,start,now,prior,estimated,cue)
+                                count += 1
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+    assert count == 42240
+}

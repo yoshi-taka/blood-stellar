@@ -1,0 +1,175 @@
+namespace stellar;
+
+// Only public View operations build the alternate subtree, including its
+// style, label bytes, message table, parent links and hit target.
+priv fn substitute(mut v:ui.View<TypedMsg>,n:u64) {
+    let width = (80+4*n).to_f32()
+    v.col("replacement",ui.Box { w:.Fixed(width),h:.Fixed(32.0) }) { mut v =>
+        v.button_box("action","Probe",.Fixed(width),.Fixed(32.0),ui.StyleId.none(),TypedMsg.Sample(n))
+    }
+}
+
+priv struct ProbeApp {
+    game:TypedApp
+    delivered:u64 = 0
+    count:u64 = 0
+    retired:bool = false
+}
+priv fn probe_draw(app:ProbeApp,mut v:ui.View<TypedMsg>) {
+    if app.retired { v.spacer("blank",.Fill,.Fill); return }
+    typed_draw(1,app.game,mut v)
+    // Presentation transfers messages to the scene's routing table.
+    let n = app.game.exposure
+    if n > 0 && n <= 11 {
+        let matches = 0u64
+        for entry in v.decl.msg {
+            if entry is .Some(index) && v.msgs[index.to_u64()] == .Sample(n) { matches += 1 }
+        }
+        assert matches == 1
+    }
+}
+priv fn probe_event(mut app:ProbeApp,move msg:TypedMsg,move cmds:ui.Cmds<TypedMsg>) -> ui.Cmds<TypedMsg> {
+    if msg is .Sample(n) { app.delivered = n }
+    else if msg == .Start { app.delivered = 101 }
+    else if msg == .New { app.delivered = 102 }
+    else if msg == .Left { app.delivered = 103 }
+    else { assert false }
+    app.count += 1
+    cmds
+}
+priv fn probe_click(mut w:ui.Scene<TypedMsg>,mut app:ProbeApp,x:f32,y:f32) {
+    w.input_with(mut app,.Down { x,y },probe_draw,probe_event)
+    w.input_with(mut app,.Up { x,y },probe_draw,probe_event)
+}
+priv fn probe_case(n:u64,page:Page,changed:bool) needs { ui.WindowHost, std.sys.Stdio } {
+    let w = ui.Scene.open<TypedMsg>(128,590.0,718.0)
+    let sh = ui.Window.headless(.Dark)
+    let app = ProbeApp { game:TypedApp { page,exposure:if changed { n } else { 0u64 } } }
+    let _ = w.step_with(app,mut sh,ui.OutlineText {},probe_draw)
+    assert sh.core.presented == 1
+    let root = ui.key("replacement")
+    let main = ui.key("main")
+    let card = main.child("card")
+    let box = if n == 2 || n == 3 || n == 5 { card.child("replacement") }
+        else if n == 4 { main.child("replacement") } else { root }
+    let menu = card.child("menu")
+    let controls = main.child("controls")
+    let session = main.child("session")
+    let id = if n <= 11 { box.child("action") }
+        else if n == 14 { menu.child("new") }
+        else if n == 15 { controls.child("left") }
+        else if n == 16 { session.child("new") } else { card.child("start") }
+    let nodes = w.slab.v.decl.kind.len()
+    let hits = w.slab.out.hits.len()
+    let quads = sh.core.fb.quads.len()
+    assert w.slab.v.decl.text_len.len() == nodes && w.slab.v.decl.msg.len() == nodes
+    assert w.slab.v.decl.w.len() == nodes && w.slab.v.decl.h.len() == nodes
+    assert w.slab.shown.presented.len() == nodes && w.slab.shown.id.len() == nodes
+    std.sys.Stdio.eprintln("tree:$n:$changed:$nodes:$hits:$quads")
+    if n >= 12 {
+        let target = if n == 12 { main } else if n == 13 { card } else if n == 14 { menu }
+            else if n == 15 { controls } else if n == 16 { session } else { main.child("hud") }
+        let .Some(slot) = w.slab.v.decl.find(target) else { assert false; return }
+        let index = w.slab.v.decl.style[slot.to_u64()].to_u64()
+        let style = w.slab.v.decl.styles[index]
+        let .Some(area) = w.rect_of(target) else { assert false; return }
+        let .Some(button) = w.rect_of(id) else { assert false; return }
+        let y = button.y
+        let h = area.h
+        let markers = 0u64
+        let buttons = 0u64
+        for q in sh.core.fb.quads {
+            let r = std.simd.f32x4.to_array(q.rect)
+            let fill = std.simd.f16x4.to_array(q.fill)
+            if fill[0].to_f32() == 1.0 && fill[1].to_f32() == 0.0 && fill[2].to_f32() == 1.0 && fill[3].to_f32() == 1.0 {
+                assert r[0] == area.x && r[1] == area.y && r[2] == area.w && r[3] == area.h
+                markers += 1
+            }
+            if r[0] == button.x && r[1] == y && r[2] == button.w && r[3] == button.h { buttons += 1 }
+        }
+        std.sys.Stdio.eprintln("style:$y:$h:$markers:$buttons")
+        assert buttons == 1 && button.h == 24.0
+        if changed && n != 17 { assert style.bg == .Some(ui.Color.from_rgb(0xff00ff,1.0)) }
+        else { assert style.bg is .None }
+        if n == 17 {
+            assert style.font.size_pt == if changed { 29.0 } else { 16.0 }
+            let run = sh.core.fb.runs[0]
+            assert run.byte_off == w.slab.v.decl.text_at[slot.to_u64()]
+            assert run.byte_len == w.slab.v.decl.text_len[slot.to_u64()] && run.byte_len > 0
+            assert run.size_milli == if changed { 1856u16 } else { 1024u16 }
+            assert run.rgba[0] == if changed { 255u8 } else { 157u8 }
+            assert run.rgba[1] == if changed { 0u8 } else { 212u8 }
+            assert run.rgba[2] == 255 && run.rgba[3] == 255
+        }
+        else { assert style.pad.top == if changed { 32.0 } else { 0.0 } }
+        let found = 0u64
+        for hit in w.slab.out.hits {
+            if hit.id == id { assert hit.at == button; found += 1 }
+        }
+        assert found == 1
+    }
+    if changed && n <= 11 {
+        let .Some(rect) = w.rect_of(id) else { assert false; return }
+        let .Some(parent) = w.rect_of(box) else { assert false; return }
+        let .Some(slot) = w.slab.v.decl.find(id) else { assert false; return }
+        let i = slot.to_u64()
+        assert w.slab.v.decl.msg[i] is .Some(_)
+        assert w.slab.v.decl.text_len[i] == 5
+        let at = w.slab.v.decl.text_at[i].to_u64()
+        for j in 0u64..5u64 { assert w.slab.v.decl.bytes[at+j] == "Probe".byte(j) }
+        let x = rect.x
+        let y = rect.y
+        let width = rect.w
+        let height = rect.h
+        std.sys.Stdio.eprintln("rect:$x:$y:$width:$height")
+        if box == root {
+            assert parent == ui.Rect.new(0.0,0.0,590.0,718.0)
+            assert x == 0.0 && y == 0.0
+        } else { assert rect == parent }
+        let found = 0u64
+        for hit in w.slab.out.hits {
+            if hit.id == id { assert hit.at == rect; found += 1 }
+        }
+        assert found == 1
+        let painted = 0u64
+        for q in sh.core.fb.quads {
+            let r = std.simd.f32x4.to_array(q.rect)
+            if r[0] == x && r[1] == y && r[2] == width && r[3] == height { painted += 1 }
+        }
+        assert painted == 1
+    }
+    if changed || n >= 12 {
+        let .Some(rect) = w.rect_of(id) else { assert false; return }
+        let x = rect.x
+        let y = if n >= 12 { rect.y+16.0 } else { rect.y }
+        probe_click(mut w,mut app,x+4.0,y+4.0)
+        let value = app.delivered
+        std.sys.Stdio.eprintln("delivered:$value")
+        assert app.count == 1
+        w.input_with(mut app,.Down { x:x+4.0,y:y+4.0 },probe_draw,probe_event)
+        app.retired = true
+        w.invalidate()
+        let _ = w.step_with(app,mut sh,ui.OutlineText {},probe_draw)
+        w.input_with(mut app,.Up { x:x+4.0,y:y+4.0 },probe_draw,probe_event)
+        probe_click(mut w,mut app,x+4.0,y+4.0)
+        assert app.count == 1 && w.control(id) is .None && w.rect_of(id) is .None
+        assert w.slab.out.hits.len() == 0 && sh.core.fb.quads.len() == 0 && sh.core.fb.runs.len() == 0
+        assert sh.core.presented == 2
+    } else { assert w.rect_of(id) is .None && w.control(id) is .None }
+    w.close()
+    sh.close()
+    assert !sh.core.is_open()
+    std.sys.Stdio.eprintln("closed")
+}
+pub fn main() -> u8 {
+    provide { std.sys.Host, std.Unsafe } { provide { ui.WindowHost } {
+        let n = 0u64
+        for page in [Page.Title,.Title,.Title,.Title,.Title,.Title,.Help,.Intro,.Playing,.Paused,.Over,
+            .Title,.Title,.Title,.Playing,.Playing,.Title] {
+            n += 1
+            probe_case(n,page,false)
+            probe_case(n,page,true)
+        }
+    } }
+    0
+}

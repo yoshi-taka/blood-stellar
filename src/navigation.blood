@@ -1,0 +1,105 @@
+namespace stellar;
+
+// This finite machine is checked when the UI itself is compiled. The clock
+// and keyboard choose an edge; its destination is an inferred type.
+@derive(Copy,Eq) pub enum Page { Title, Help, Intro, Playing, Paused, Over }
+@derive(Copy) pub struct TitleCard {}
+@derive(Copy) pub struct Directions {}
+@derive(Copy) pub struct Ready {}
+@derive(Copy) pub struct Arena {}
+@derive(Copy) pub struct Frozen {}
+@derive(Copy) pub struct FinalScore {}
+@derive(Copy) pub struct Begin {}
+@derive(Copy) pub struct Explain {}
+@derive(Copy) pub struct Timeout {}
+@derive(Copy) pub struct Toggle {}
+@derive(Copy) pub struct Defeat {}
+@derive(Copy) pub struct Restart {}
+@derive(Copy) pub struct Edge<P,K> {}
+
+pub trait Navigate<O> {}
+impl Navigate<Directions> for Edge<TitleCard,Explain> {}
+impl Navigate<Ready> for Edge<TitleCard,Begin> {}
+impl Navigate<Ready> for Edge<TitleCard,Timeout> {}
+impl Navigate<Ready> for Edge<Directions,Begin> {}
+impl Navigate<Ready> for Edge<FinalScore,Begin> {}
+impl<P> Navigate<Ready> for Edge<P,Restart> {}
+impl Navigate<Arena> for Edge<Ready,Timeout> {}
+impl Navigate<Frozen> for Edge<Arena,Toggle> {}
+impl Navigate<Arena> for Edge<Frozen,Toggle> {}
+impl Navigate<FinalScore> for Edge<Arena,Defeat> {}
+
+@derive(Copy) pub struct Panel<T> {}
+pub trait Present { fn page(_p: Panel<Self>) -> Page }
+impl Present for TitleCard { fn page(_p: Panel<TitleCard>) -> Page { .Title } }
+impl Present for Directions { fn page(_p: Panel<Directions>) -> Page { .Help } }
+impl Present for Ready { fn page(_p: Panel<Ready>) -> Page { .Intro } }
+impl Present for Arena { fn page(_p: Panel<Arena>) -> Page { .Playing } }
+impl Present for Frozen { fn page(_p: Panel<Frozen>) -> Page { .Paused } }
+impl Present for FinalScore { fn page(_p: Panel<FinalScore>) -> Page { .Over } }
+
+priv fn destination<E: Navigate<O>,O: Present>(_edge: E) -> Page {
+    Present.page(Panel<O> {})
+}
+priv fn start_panel(page: Page, msg: TypedMsg) -> Page {
+    if msg is .New { return destination(Edge<Page,Restart> {}) }
+    if msg is .Clock { return destination(Edge<TitleCard,Timeout> {}) }
+    match page {
+        .Help => destination(Edge<Directions,Begin> {})
+        .Over => destination(Edge<FinalScore,Begin> {})
+        _ => destination(Edge<TitleCard,Begin> {})
+    }
+}
+
+// Compile the input policy for each panel. The host only reifies the
+// selected instruction and supplies timestamps or channel operations.
+@derive(Copy) priv struct Ignore {}
+@derive(Copy) priv struct Poll<P> {}
+@derive(Copy) priv struct Sample {}
+@derive(Copy) priv struct Countdown {}
+@derive(Copy) priv struct Replay {}
+priv trait Policy<Start,Help,Pause,Clock,Joystick> {}
+impl Policy<Begin,Explain,Ignore,Countdown,Ignore> for TitleCard {}
+impl Policy<Begin,Ignore,Ignore,Ignore,Ignore> for Directions {}
+impl Policy<Ignore,Ignore,Ignore,Poll<Ready>,Sample> for Ready {}
+impl Policy<Ignore,Ignore,Edge<Arena,Toggle>,Poll<Arena>,Sample> for Arena {}
+impl Policy<Ignore,Ignore,Edge<Frozen,Toggle>,Ignore,Ignore> for Frozen {}
+impl Policy<Replay,Ignore,Ignore,Ignore,Ignore> for FinalScore {}
+@derive(Copy) priv enum Command { Skip, Begin, Help, Freeze(Page), Resume(Page), Timer, Arm, Check(TickPlan), Key, Replay }
+priv trait Instruction { fn command(_t:Panel<Self>) -> Command }
+impl Instruction for Begin { fn command(_t:Panel<Begin>) -> Command { .Begin } }
+impl Instruction for Explain { fn command(_t:Panel<Explain>) -> Command { .Help } }
+impl Instruction for Countdown { fn command(_t:Panel<Countdown>) -> Command { .Timer } }
+impl Instruction for Sample { fn command(_t:Panel<Sample>) -> Command { .Key } }
+impl Instruction for Ignore { fn command(_t:Panel<Ignore>) -> Command { .Skip } }
+impl Instruction for Replay { fn command(_t:Panel<Replay>) -> Command { .Replay } }
+priv trait PauseInput<P> {}
+impl<P> PauseInput<P> for Ignore {}
+impl<P> PauseInput<P> for Edge<P,Toggle> {}
+priv trait ClockInput<P> {}
+impl<P> ClockInput<P> for Ignore {}
+impl ClockInput<TitleCard> for Countdown {}
+impl<P> ClockInput<P> for Poll<P> {}
+priv fn interpret_key<P:Policy<A,B,C,D,E>,A:Instruction,B:Instruction,C:Instruction + PauseInput<P>,D:Instruction + ClockInput<P>,E:Instruction>(
+    _page:Panel<P>, key:TypedMsg) -> Command {
+    match key {
+        .New => .Begin
+        .Start => Instruction.command(Panel<A> {})
+        .Help => Instruction.command(Panel<B> {})
+        .Pause => Instruction.command(Panel<C> {})
+        .Clock => Instruction.command(Panel<D> {})
+        .Mute | .Quit | .Sample(_) | .SetSpeed(_) => .Skip
+        .Press(_) | .Release(_) | .Focused(_) | .Blur => .Skip
+        _ => Instruction.command(Panel<E> {})
+    }
+}
+priv fn dispatch(page:Page,key:TypedMsg) -> Command {
+    match page {
+        .Title => interpret_key(Panel<TitleCard> {},key)
+        .Help => interpret_key(Panel<Directions> {},key)
+        .Intro => interpret_key(Panel<Ready> {},key)
+        .Playing => interpret_key(Panel<Arena> {},key)
+        .Paused => interpret_key(Panel<Frozen> {},key)
+        .Over => interpret_key(Panel<FinalScore> {},key)
+    }
+}

@@ -1,0 +1,27 @@
+namespace stellar;
+
+test "joystick composition preserves all 36 key pairs" {
+    let keys: Vec<TypedMsg> = [.Wait,.Left,.Right,.Fire,.LeftFire,.RightFire]
+    let expected: Vec<Vec<TypedMsg>> = [
+        [.Wait,.Left,.Right,.Fire,.LeftFire,.RightFire],
+        [.Wait,.Left,.Right,.LeftFire,.LeftFire,.RightFire],
+        [.Wait,.Left,.Right,.RightFire,.LeftFire,.RightFire],
+        [.Wait,.LeftFire,.RightFire,.Fire,.LeftFire,.RightFire],
+        [.Wait,.LeftFire,.RightFire,.LeftFire,.LeftFire,.RightFire],
+        [.Wait,.LeftFire,.RightFire,.RightFire,.LeftFire,.RightFire],
+    ]
+    for i in 0u64..6u64 {
+        for j in 0u64..6u64 {
+            assert combine_keys(keys[i],keys[j]) == expected[i][j]
+        }
+    }
+}
+
+test "non-joystick messages retain the buffer fallback" {
+    let controls: Vec<TypedMsg> = [.New,.Quit,.Mute,.Start,.Help,.Pause,.Clock]
+    for control in controls {
+        assert combine_keys(.LeftFire,control) == control
+        assert combine_keys(control,.Right) == .Right
+        assert combine_keys(control,.Fire) == .Fire
+    }
+}

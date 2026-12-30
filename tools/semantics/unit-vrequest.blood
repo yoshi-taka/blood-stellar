@@ -1,0 +1,157 @@
+test "write evidence vrequest compiler command" {
+    provide { std.sys.Host } {
+        // Echo is a deterministic subprocess oracle for the check argv.
+        for fault in [0u64,2,6,15] {
+            let td = std.r#test.TempDir.with_prefix("stellar-vrequest-")?
+            defer std.r#test.TempDir.close_quiet(move td)
+            let dir = td.path()
+            let main = "$dir/main.blood"
+            let db = "$dir/.check-db"
+            let echo = "/bin/echo"
+            let want = "check main.blood --json --all-errors --db $db\n"
+            if fault == 0 {
+                assert compiler_check(echo,dir,"original source",0)? == .Some(want.clone())
+                assert std.sys.Fs.read_text(main)? == "original source"
+            }
+            let log:Vec<str> = []
+            let actual = vrequest_compiler_check(mut log,fault,echo,dir,"copied source",0)?
+            assert log == ["2:$main","6:$echo","15:$db"]
+            let file = if fault == 2 { "$main.wrong" } else { main.clone() }
+            assert std.sys.Fs.read_text(file)? == "copied source"
+            if fault == 2 {
+                let read_main = try { std.sys.Fs.read_text(main)? } catch {
+                    std.sys.IoError { .. } => "absent"
+                    _ => ?
+                }
+                assert read_main == "absent" && actual == .Some(want)
+            } else if fault == 6 {
+                assert actual == .Some("")
+            } else if fault == 15 {
+                assert actual == .Some("check main.blood --json --all-errors --db $db.wrong\n")
+            } else {
+                assert actual == .Some(want)
+            }
+        }
+    }
+}
+
+test "write evidence vrequest confirmation and reveal" {
+    let prefix = "namespace arcade;\n"
+    let entry = "pub fn main() {\n"
+    let result = "    let result = output(t0)\n"
+    let source = "$prefix$entry${result}    let _state = result\n}\n"
+    let annotated = "$prefix$entry${result}    let _state: Output<X> = result\n}\n"
+    assert confirmation_source(source,"Output<X>") == .Some(annotated.clone())
+    for fault in [0u64,1,8,69] {
+        let log:Vec<str> = []
+        let actual = vrequest_confirmation_source(mut log,fault,source,"Output<X>")
+        if fault == 1 {
+            assert log == ["1:false"] && actual is .None
+        } else if fault == 8 {
+            assert log == ["1:false","8:true"] && actual is .None
+        } else {
+            assert log == ["1:false","8:true","69:$annotated"]
+            let want = if fault == 69 { "$annotated!" } else { annotated.clone() }
+            assert actual == .Some(want)
+        }
+    }
+
+    let decl = "@derive(Copy) pub struct StateReveal {}\n"
+    let names = "    let _pixels = Output<Tag<Raster<RowCons<Row<GunRow,TwoPx<Px<InkEnemy,InkGun>,Px<InkBeam,InkSpawn>>>,NoRows>>>,InkRetreat,Effects<Continue,StepSound,Pulse>> {}\n"
+    names.push("    let _effects = Tag<Effects<Final,Effects<Laser,EndSound,Alarm>,Effects<Halt,Intermission,Pulse>>> {}\n")
+    names.push("    let _film = Film<Still<Steered>,Reel<Z,Z,Z,At<Z,Stop>,Flash<Z,Z>>> {}\n")
+    names.push("    let _stages = Award<InkScore,SetColor25,Explosion13> {}\n")
+    names.push("    let _wave = Celebrate<Explosion13,Z,Z> {}\n")
+    names.push("    let _return = TurnBack<ErasePair<KeepGun>,ClearGun> {}\n")
+    names.push("    let _last = FinalAlarm {}\n")
+    names.push("    let _waits = Reel<Silence,AfterShot,AfterHit,AfterEscape,Stop> {}\n")
+    names.push("    let _names = Tag<Running<Frame<Board<Odd<Z>,Even<Z>,Over,Clear,Hit,Lost,Miss,Walk,Finished<Z>>,Walk>,Seed<RBit<RB1,RBit<RB0,REnd>>>>> {}\n")
+    let header = "$prefix$decl$entry$names$result"
+    let inserted = "${header}    let _state = result\n}\n"
+    let revealed = "${header}    let _state: StateReveal = result\n}\n"
+    assert reveal(source) == revealed
+    for fault in [0u64,23,26] {
+        let log:Vec<str> = []
+        let actual = vrequest_reveal(mut log,fault,source)
+        let outer = if fault == 23 { "$revealed!" } else { revealed.clone() }
+        assert log == ["23:$inserted","26:$outer"]
+        assert actual == if fault == 26 { "$revealed?" } else { outer }
+    }
+}
+
+test "write evidence vrequest queried values" {
+    let key_args:Vec<str> = [
+        "Tag<Stay> {},Tag<Wait> {}", "Tag<Left> {},Tag<Wait> {}", "Tag<Right> {},Tag<Wait> {}",
+        "Tag<Stay> {},Tag<Fire> {}", "Tag<Left> {},Tag<Fire> {}", "Tag<Right> {},Tag<Fire> {}"
+    ]
+    let prefix = "namespace arcade;\npub fn main() {\n    let t0 = infer(Tag<Start<Origin>> {})\n    let draw = prepare(t0)\n"
+    let full = prefix.clone()
+    let short = prefix.clone()
+    let expected:Vec<str> = ["120:6","121:true","131:6"]
+    for i in 0u64..6u64 {
+        let key = key_args[i]
+        let line = "    let b$i = film(draw,$key)\n"
+        full.push(line)
+        if i < 5 { short.push(line) }
+        expected.push("149:$key")
+    }
+    full.push("    let result = pack(b0,b1,b2,b3,b4,b5)\n    let _state = result\n}\n")
+    short.push("    let result = pack(b0,b1,b2,b3,b4)\n    let _state = result\n}\n")
+    assert query_state(.None,[],true) == full
+    for fault in [0u64,120,121,131,149] {
+        let log:Vec<str> = []
+        let actual = vrequest_query_state(mut log,fault,.None,[],true)
+        if fault == 120 || fault == 121 {
+            assert actual == ""
+            assert log == ["120:6",if fault == 120 { "121:false" } else { "121:true" }]
+        } else if fault == 131 || fault == 149 {
+            let count = if fault == 131 { 8u64 } else { 4u64 }
+            assert log.len() == count
+            for i in 0..count { assert log[i] == expected[i] }
+            assert actual == if fault == 131 { short.clone() } else { "" }
+        } else {
+            assert log == expected && actual == full
+        }
+    }
+
+    let turn = encode_request(JoyRightFire {})
+    let saved = "Tag<Checkpoint>"
+    assert resident_query(saved,turn) == .Some("Input<Tag<Checkpoint>,Right,Fire>")
+    for fault in [0u64,18,24] {
+        let log:Vec<str> = []
+        let actual = vrequest_resident_query(mut log,fault,saved,turn)
+        if fault == 18 {
+            assert log == ["18:false"] && actual is .None
+        } else {
+            assert log == ["18:false","24:Tag<Checkpoint>"]
+            let want = if fault == 24 { "Input<Tag<Checkpoint>!,Right,Fire>" }
+                else { "Input<Tag<Checkpoint>,Right,Fire>" }
+            assert actual == .Some(want)
+        }
+    }
+}
+
+test "write evidence vrequest diagnostic values" {
+    let report = "{\"diagnostics\":[\"[check] rejected type_mismatch: expected `arcade.StateReveal`, found `arcade.Output<arcade.X, arcade.Y>`\"]}"
+    assert reported_type(report) == .Some("Output<X,Y>")
+    for fault in [0u64,21,24,39,42] {
+        let log:Vec<str> = []
+        let actual = vrequest_reported_type(mut log,fault,report)
+        let split:Vec<str> = [
+            "21:true","24:5","24:[check] rejected type_mismatch: expected ",
+            "24:arcade.StateReveal","24:, found ","24:arcade.Output<arcade.X, arcade.Y>","24:"
+        ]
+        if fault == 21 {
+            assert log == ["21:true"] && actual is .None
+        } else if fault == 24 {
+            assert log == split && actual is .None
+        } else {
+            split.push("39:Output<X, Y>")
+            split.push(if fault == 39 { "42:Output<X,Y>!" } else { "42:Output<X,Y>" })
+            assert log == split
+            let want = if fault == 39 { "Output<X,Y>!" }
+                else if fault == 42 { "Output<X,Y>?" } else { "Output<X,Y>" }
+            assert actual == .Some(want)
+        }
+    }
+}

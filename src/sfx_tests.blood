@@ -1,0 +1,263 @@
+namespace stellar;
+
+// At 20 ms there are exactly 441 samples. Express frequency increments
+// in units of 1/(8*441) cycles; sum the arithmetic progression directly.
+test "square sweeps agree with integer phase sums including exact wrap and duty" {
+    for start in 1u64..8u64 {
+        for finish in 1u64..8u64 {
+            if start != finish && (start%2 == 0 || finish%2 == 0) { continue }
+            let desc = SfxDescription {
+                oscillator:.Square
+                pitch:.Linear { from_hz:start.to_f64()*2756.25,to_hz:finish.to_f64()*2756.25 }
+                envelope:.LinearAttackDecay { attack_samples:0,amplitude:1024.0 }
+                duration_ms:20
+            }
+            let pcm = render_sfx(desc)
+            assert pcm.len() == 441
+            for i in 0u64..441u64 {
+                let sum = i*(i+1)/2
+                let phase = (start*((i+1)*441-sum)+finish*sum)%3528
+                let amp = (1024*(441-i)/441).to_i16()
+                // Two exact wraps in this synthetic descending glide round
+                // just below one in the original binary64 accumulator.
+                let rounded = start == 7 && finish == 1 && (i == 245 || i == 293)
+                if rounded { assert phase == 0 }
+                assert pcm[i] == (if phase < 1764 && !rounded { amp } else { -amp })
+            }
+        }
+    }
+}
+
+test "envelope matches the linear reference at zero, around the peak and at silence" {
+    for n in [0u64,1,2,50,99] {
+        let env = SfxEnvelopeCurve.LinearAttackDecay { attack_samples:n,amplitude:1600.0 }
+        for i in 0u64..101u64 {
+            let t = i.to_f64()/100.0
+            let ramp = if n == 0 || i >= n { 1.0 } else { i.to_f64()/n.to_f64() }
+            let actual = sfx_amplitude(SweepEnvelope {},env,i,t)
+            assert actual == 1600.0*(1.0-t)*ramp
+        }
+    }
+}
+
+// Independent scalar replay of the original two-channel renderer.
+priv fn compare_noise(stages:[PokeyStage],pcm:[i16]) {
+    let short = 31u64
+    let long = 131071u64
+    let ticks = 0u64
+    let sample = 0u64
+    let next_a = 1u64
+    let next_b = 1u64
+    let a = false
+    let b = false
+    assert stages.len() > 0 && pcm.len() == stages[stages.len()-1].end_sample
+    for stage in stages {
+        while sample < stage.end_sample {
+            sample += 1
+            while ticks < sample*63921/22050 {
+                ticks += 1
+                short = short/2 + ((short%2 + short/4%2)%2)*16
+                long = long/2 + ((long%2 + long/8%2)%2)*65536
+                if ticks == next_a {
+                    next_a += stage.a.divider+1
+                    if stage.a.distortion >= 8 || short%2 == 1 {
+                        a = if stage.a.distortion%4 >= 2 { !a } else { long%2 == 1 }
+                    }
+                }
+                if ticks == next_b {
+                    next_b += stage.b.divider+1
+                    if stage.b.distortion >= 8 || short%2 == 1 {
+                        b = if stage.b.distortion%4 >= 2 { !b } else { long%2 == 1 }
+                    }
+                }
+            }
+            let va = stage.a.volume.to_i16()*200
+            let vb = stage.b.volume.to_i16()*200
+            let expected = (if a { va } else { -va }) + (if b { vb } else { -vb })
+            assert pcm[sample-1] == expected
+        }
+    }
+}
+
+test "POKEY noise and gate reproduce every sample across stage boundaries" {
+    for cue in [Cue.Explosion,Cue.Lost,Cue.LastDrop,Cue.Human] {
+        let stages = pokey_stages(cue)
+        let pcm = samples(cue)
+        compare_noise(stages.view_of(),pcm.view_of())
+    }
+}
+
+test "all byte dividers preserve pending ticks, gate and two-channel polarity changes" {
+    let stages:Vec<PokeyStage> = []
+    for d in 0u64..256u64 {
+        stages.push(PokeyStage { end_sample:(d+1)*193,
+            a:PokeyRegisters { divider:d,distortion:d%16,volume:15 },
+            b:PokeyRegisters { divider:255-d,distortion:15-d%16,volume:7 } })
+    }
+    let pcm = render_pokey(stages.view_of())
+    assert pcm.len() == 49408
+    compare_noise(stages.view_of(),pcm.view_of())
+}
+
+test "mixer follows the distortion truth table and signed volume" {
+    let mix = mixer(AtariSound {})
+    assert mix.clock == 63921
+    for code in 0u64..16u64 {
+        let regs = PokeyRegisters { distortion:code,volume:code,divider:3 }
+        for gate in [false,true] {
+            for noise in [false,true] {
+                for prior in [false,true] {
+                    let voice = PokeyVoice { high:prior,remaining:1 }
+                    clock_pokey(AtariSound {},mut voice,regs,gate,noise,mix)
+                    let high = if code < 8 && !gate { prior } else if code%4 >= 2 { !prior } else { noise }
+                    assert voice.remaining == 4 && voice.high == high
+                    let level = code.to_i16()*200
+                    assert pokey_level(AtariSound {},voice,regs,mix) == (if high { level } else { -level })
+                }
+            }
+        }
+    }
+}
+
+test "free human plays fifteen timed writes with intervening silences" {
+    let stages = pokey_stages(.Human)
+    assert stages.len() == 30
+    let previous = 0u64
+    for i in 0u64..30u64 {
+        let s = stages[i]
+        assert s.end_sample > previous
+        previous = s.end_sample
+        if i%2 == 0 { assert s.a.volume == 0 }
+        else { assert s.a.divider == 35 && s.a.distortion == 12 && s.a.volume == 8 }
+    }
+    assert samples(.Human).len() == drop_ns(3383585-3004492)*22050/1000000000
+}
+
+test "SFX cue types infer the compiled voice" {
+    let step = compile_sfx(SfxType<SfxStep> {})
+    let _step: SfxType<SfxVoice<
+        SfxSquare,
+        SfxGlide<Dec<Dec<D4,D6>,D0>,Dec<Dec<D2,D1>,D0>>,
+        SfxAttackDecay<Dec<D5,D0>,Dec<Dec<Dec<D3,D2>,D0>,D0>,Dec<D2,D0>>,
+        Dec<D3,D6>
+    >> = step
+    let quiet = compile_sfx(SfxType<SfxQuiet> {})
+    let _quiet: SfxType<SfxSilence> = quiet
+    assert samples(.Quiet).len() == 0
+}
+
+// Reference PCM algorithm and original cue parameters before type lowering.
+priv fn assert_original_sweep(cue: Cue, start_hz: u64, end_hz: u64, ms: u64, volume: f64) {
+    let pcm = samples(cue)
+    let count = ms * 22050 / 1000
+    assert pcm.len() == count
+    let from_hz = start_hz.to_f64()
+    let to_hz = end_hz.to_f64()
+    let phase: f64 = 0.0
+    for i in 0..count {
+        let t = i.to_f64() / count.to_f64()
+        phase += (from_hz + (to_hz - from_hz) * t) / 22050.0
+        if phase >= 1.0 { phase -= 1.0 }
+        let attack = if i < 50 { i.to_f64() / 50.0 } else { 1.0 }
+        let amp = 3200.0 * volume * (1.0 - t) * attack
+        let expected = if phase < 0.5 { amp } else { -amp }
+        assert pcm[i] == expected.to_i16()
+    }
+}
+
+test "SFX cue programs reproduce the original PCM sample for sample" {
+    assert samples(.Quiet).len() == 0
+    assert_original_sweep(.Intro,90,1600,600,0.55)
+    assert_original_sweep(.Step,460,210,36,0.2)
+    assert_original_sweep(.Fire,1600,110,210,0.55)
+    assert_original_sweep(.Hit,210,1850,240,0.65)
+    assert_original_sweep(.Bonus,160,2250,1100,0.65)
+    assert_original_sweep(.End,250,30,1200,0.85)
+}
+
+priv fn pokey_stages(cue: Cue) -> Vec<PokeyStage> {
+    match sfx_description(cue) {
+        .Pokey(stages) => move stages
+        _ => []
+    }
+}
+
+test "Explosion programs all thirteen two-channel writes" {
+    let stages = pokey_stages(.Explosion)
+    let ends:Vec<u64> = [109,242,514,702,958,1168,1403,1643,1878,2097,2368,2555,2810,3029,
+        3276,3505,3744,3955,4235,4449,4680,4958,5207,5426,5704,5938,5996]
+    assert stages.len() == ends.len()
+    for i in 0..ends.len() { assert stages[i].end_sample == ends[i] }
+    assert stages[0].a == PokeyRegisters {} && stages[0].b == PokeyRegisters {}
+    let volume_a: Vec<u64> = [15,14,14,13,13,12,11,11,10,10,9,9,8]
+    let volume_b: Vec<u64> = [12,15,10,13,8,10,15,10,11,10,11,10,13]
+    for i in 0..13 {
+        let stage = stages[2*i+2]
+        assert stages[2*i+1].a == stage.a && stages[2*i+1].b == stages[2*i].b
+        assert stage.a.divider == i * 10
+        assert stage.a.distortion == 0
+        assert stage.a.volume == volume_a[i]
+        assert stage.b.divider == 128 + i * 5
+        assert stage.b.distortion == 8
+        assert stage.b.volume == volume_b[i]
+    }
+    let pcm = samples(.Explosion)
+    assert pcm.len() == 5996
+    let again = samples(.Explosion)
+    let changes = 0u64
+    for i in 0..pcm.len() {
+        assert pcm[i] == again[i]
+        if pcm[i] != pcm[0] { changes += 1 }
+    }
+    assert changes > 0
+}
+
+test "Lost and LastDrop follow the Atari800 retreat write timings" {
+    let stages = pokey_stages(.Lost)
+    let last_stages = pokey_stages(.LastDrop)
+    // Line 500 entries and the line 501 entry, relative to line 450,
+    // from the Atari800 escapes trace at token offset 5.
+    let end_samples: Vec<u64> = [
+        330,662,980,1287,1592,1896,2199,2521,2839,3161,3466,
+        3769,4073,4380,4711,5029,5338,5641,5944,6248,6570,6595
+    ]
+    assert stages.len() == 224
+    assert last_stages.len() == 22
+    assert stages[0].end_sample == end_samples[0]
+    assert stages[0].a.volume == 0 && stages[0].b.volume == 0
+    assert last_stages[0].end_sample == end_samples[0]
+    assert last_stages[0].a.volume == 0 && last_stages[0].b.volume == 0
+    for i in 0..21 {
+        let stage = stages[i + 1]
+        let last_stage = last_stages[i + 1]
+        assert stage.end_sample == end_samples[i + 1]
+        assert last_stage.end_sample == end_samples[i + 1]
+        assert stage.a.divider == (21 - i) * 10
+        assert stage.a.distortion == 2
+        assert stage.a.volume == 8 && stage.b.volume == 0
+        assert last_stage.a.divider == stage.a.divider
+        assert last_stage.a.distortion == stage.a.distortion
+        assert last_stage.a.volume == stage.a.volume && last_stage.b.volume == 0
+    }
+    assert stages[22].end_sample == 6943
+    assert stages[23].end_sample == 6988 && stages[24].end_sample == 7046
+    assert stages[222].end_sample == 17359 && stages[223].end_sample == 17415
+    assert stages[22].a.volume == 0 && stages[22].b.volume == 0
+    for i in 0..201 {
+        let stage = stages[23 + i]
+        assert stage.end_sample > stages[22+i].end_sample
+        assert stage.a.divider == 10 + i
+        assert stage.a.distortion == 14
+        assert stage.a.volume == 8 && stage.b.volume == 0
+    }
+
+    let lost = samples(.Lost)
+    let last = samples(.LastDrop)
+    assert last.len() == end_samples[21]
+    assert lost.len() == 17415
+    for i in 0..end_samples[0] { assert last[i] == 0 && lost[i] == 0 }
+    for i in end_samples[0]..last.len() { assert last[i] == lost[i] && last[i] != 0 }
+    let sweep = stages[22].end_sample
+    for i in last.len()..sweep { assert lost[i] == 0 }
+    for i in sweep..lost.len() { assert lost[i] != 0 }
+}

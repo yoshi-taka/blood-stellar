@@ -1,0 +1,282 @@
+namespace stellar;
+
+@derive(Copy,Eq) pub enum TypedMsg {
+    Left, Right, Fire, Wait, LeftFire, RightFire, New, Quit, Mute
+    Start, Help, Pause, Clock, Sample(u64), SetSpeed(Speed)
+    Press(u8), Release(u8), Focused(bool), Blur
+}
+pub struct TypedApp {
+    direct: bool = false
+    sampling: bool = false
+    speed: Speed = .Altirra
+    film_speed: Speed = .Altirra
+    page: Page = .Title
+    title_seconds: u64 = 0
+    deadline: u64 = 0
+    pending: TypedMsg = .Wait
+    held: u8 = 0
+    active: bool = true
+    flight: Flight = .Idle
+    board: Option<Snapshot> = .None
+    release: Option<Snapshot> = .None
+    exposure: u64 = 0
+    pause_at: u64 = 0
+    refresh: u64 = 0
+    failed: bool = false
+    muted: bool = false
+}
+// Both idle ticks and player actions are inputs to the same type engine.
+@derive(Copy) priv enum Engine { Stock, Direct }
+priv fn worker(engine:Engine,compiler: str, dir: str, jobs: std.sync.Channel<TypedMsg>, results: std.sync.Channel<Option<Snapshot>>)
+    needs { std.sys.Fs, std.sys.Process, std.sys.Stdio } {
+    if engine is .Stock {
+        let tape = CompilerTape { compiler:compiler.clone(),dir:dir.clone() }
+        loop {
+            let key = try { jobs.recv()? } catch { std.sync.ChannelClosed {} => return }
+            let next = stock_turn(compiler,dir,mut tape,key)
+            if !results.try_send(move next).is_ok() { return }
+        }
+    }
+    if !library_worker(compiler,dir,jobs,results) {
+        std.sys.Stdio.eprintln("Compiler library query failed")
+        results.close()
+    }
+}
+priv fn submit(mut s: TypedApp, jobs: std.sync.Channel<TypedMsg>, msg: TypedMsg) {
+    let (flight,failed) = if jobs.try_send(msg).is_ok() { submitted(SentJob {}) } else { submitted(FailedJob {}) }
+    s.flight = flight
+    s.failed = failed
+}
+priv fn begin_typed(mut s: TypedApp, jobs: std.sync.Channel<TypedMsg>, now: u64, msg: TypedMsg) -> Cue {
+    s.held = 0
+    s.sampling = false
+    s.page = start_panel(s.page,msg)
+    s.pending = pending_after(Begin {})
+    s.failed = false
+    s.board = .None
+    s.release = .None
+    s.deadline = scheduled(Edge<Ready,Begin> {},now)
+    // Drain an outstanding response before starting a fresh input history.
+    let (key,cue) = launch_turn(Begin {})
+    if reset_op(s.flight) is .Drain { s.flight = .Draining }
+    else { submit(mut s,jobs,key) }
+    cue
+}
+// The UI clock supplies a neutral joystick sample when no key was pressed.
+// There is never more than one outstanding check, even after a slow frame.
+priv fn drive(mut s: TypedApp, msg: TypedMsg, now: u64,
+    jobs: std.sync.Channel<TypedMsg>, results: std.sync.Channel<Option<Snapshot>>) -> Cue {
+    if msg is .SetSpeed(speed) {
+        s.speed = speed
+        return .Quiet
+    }
+    let input = msg
+    if msg is .Focused(active) { s.active = active }
+    if msg is .Blur | .Focused(false) {
+        s.held = 0
+        s.pending = .Wait
+        return .Quiet
+    }
+    if msg is .Release(bit) {
+        s.held = s.held & (255u8 ^ bit)
+        return .Quiet
+    }
+    if msg is .Press(bit) {
+        if !s.active || s.failed || !(s.page is .Playing | .Intro) || (s.held & bit) != 0 { return .Quiet }
+        s.held = s.held | bit
+        input = held_input(bit)
+    }
+    if msg is .Sample(token) {
+        let op = sample_op(s,token,now)
+        if op is .Keep { return .Quiet }
+        s.sampling = false
+        if op is .Drop { return .Quiet }
+        input = timer_message(SendSample {},token)
+    }
+    let command = dispatch(s.page,input)
+    let action = after_failure(at_time(command,s.deadline,now),s.failed)
+    if command is .Timer {
+        if action is .Arm { s.deadline = now + duration(TitleLoop {}) }
+        if now < s.deadline {
+            s.title_seconds = 1 + (s.deadline-now-1)/1_000_000_000
+        }
+    }
+    if action is .Begin {
+        return begin_typed(mut s,jobs,now,msg)
+    }
+    if action is .Help { s.page = destination(Edge<TitleCard,Explain> {}); return .Quiet }
+    if action is .Freeze(to) {
+        s.held = 0
+        s.sampling = false
+        s.page = to
+        s.pending = pending_after(SaveTime {})
+        s.pause_at = now
+        return .Quiet
+    }
+    if action is .Resume(to) {
+        s.page = to
+        s.pending = pending_after(ShiftTime {})
+        s.deadline += now-s.pause_at
+        return .Quiet
+    }
+    if action is .Key {
+        if input is .Wait { s.held = 0 }
+        s.pending = combine_keys(s.pending,input)
+        return .Quiet
+    }
+    let .Check(plan) = action else { return .Quiet }
+    let op = observe_tick(plan,s,now)
+    if op is .Read(missing,valid) {
+        let result = results.try_recv()
+        match move result {
+            .Err(.Empty) => return empty_reply(WorkerLink {},mut s)
+            .Err(.Closed) => return closed_reply(WorkerLink {},mut s)
+            .Ok(next) => {
+                s.flight = .Idle
+                let reply = if next is .Some(_) { valid } else { missing }
+                if reply is .Restart {
+                    let (restart,sound) = launch_turn(IssueNew {})
+                    submit(mut s,jobs,restart)
+                    return sound
+                }
+                if reply is .Reject || next is .None { s.failed = true; return .Quiet }
+                if reply is .Install {
+                    s.board = next.clone()
+                    op = at_deadline(plan.board,s.deadline,now)
+                } else {
+                    s.deadline = reply_time(s,next,now)
+                    s.film_speed = s.speed
+                    s.release = next.clone()
+                    s.exposure = 0
+                    op = at_deadline(plan.film,s.deadline,now)
+                }
+            }
+        }
+    }
+    match op {
+        .Wait => {}
+        .Fail | .Read(_,_) => { s.failed = true }
+        .Project => return project_film(mut s,now)
+        .Enter => {
+            s.page = destination(Edge<Ready,Timeout> {})
+            s.deadline = scheduled(Edge<Ready,Timeout> {},now)
+        }
+        .Send => {
+            let key = sampled_input(s.held,s.pending)
+            s.pending = pending_after(SendKeys {})
+            submit(mut s,jobs,key)
+        }
+    }
+    .Quiet
+}
+priv fn update_typed(mut s: TypedApp, move msg: TypedMsg, mut cmd: ui.Cmds<TypedMsg>,
+    jobs: std.sync.Channel<TypedMsg>, results: std.sync.Channel<Option<Snapshot>>, audio: Audio) needs { AudioHost } {
+    let event = event_op(msg)
+    if event is .Exit { cmd.quit(); return }
+    if event is .Audio {
+        let (muted,output) = sound_step(s.muted,true,.Quiet)
+        s.muted = muted
+        if output is .Some(signal) { audio.sound(signal) }
+        return
+    }
+    let now = std.perf.now_ns()
+    let cue = drive(mut s,msg,now,jobs,results)
+    if s.active && !(msg is .Clock | .Sample(_) | .Blur | .Release(_)) { cmd.focus(ui.key("main")) }
+    let (_,output) = sound_step(s.muted,false,cue)
+    if output is .Some(signal) { audio.sound(signal) }
+    if event is .Refresh {
+        s.sampling = false
+        s.refresh = corrected(DisplayClock {},s.refresh,now)
+        let clock = std.perf.now_ns()
+        cmd.after(std.time.nanos(refresh_wait(DisplayClock {},s.refresh,now,clock)),timer_message(DisplayClock {},s.refresh))
+        if sample_delay(InputWindow {},s,cue,clock) is .Some(delay) {
+            s.sampling = true
+            cmd.after(std.time.nanos(delay),timer_message(InputWindow {},s.refresh))
+        }
+    }
+}
+priv fn typed_shell(_s: TypedApp, mut sh: ui.app.Shell<u64,TypedMsg>) {
+    sh.window(1,"Stellar Defense: Blood Types",590.0,718.0)
+    sh.on_change { w => TypedMsg.Focused(w.focused) }
+}
+priv fn desktop(jobs: std.sync.Channel<TypedMsg>, results: std.sync.Channel<Option<Snapshot>>,estimated:bool,direct:bool) -> u8 needs { ui.WindowHost, AudioHost } {
+    let audio = Audio.open()
+    defer audio.close()
+    let r = ui.app.Runner.open<u64,TypedMsg>()
+    defer r.close()
+    let speed = if estimated { Speed.A } else { Speed.Altirra }
+    let s = TypedApp { speed,direct }
+    typed_shell(s,mut r.sh)
+    r.reconcile_windows()
+    let ok = r.send(mut s,1,TypedMsg.Clock,|mut app,move msg,mut cmds| {
+        update_typed(mut app,move msg,mut cmds,jobs,results,audio)
+    })
+    if !ok { return 2 }
+    while r.next(mut s,typed_shell,typed_draw,|mut app,move msg,mut cmds| {
+        update_typed(mut app,move msg,mut cmds,jobs,results,audio)
+    }) {}
+    0
+}
+priv fn compiler_path() -> str needs { std.sys.Env, std.sys.Fs } {
+    if std.sys.Env.var_non_empty("BLOOD_BIN") is .Some(bin) { return bin.clone() }
+    if std.sys.Env.var_non_empty("HOME") is .Some(home) {
+        let bin = "$home/.blood/bin/blood"
+        if std.sys.Fs.exists(bin) ?? false { return bin }
+    }
+    "blood"
+}
+priv fn sibling(name: str) -> str needs { std.sys.Fs, std.sys.Process } {
+    let exe = std.sys.Process.self_path() ?? return ""
+    let dir = std.path.parent(exe) ?? return ""
+    let bin = std.path.join(dir,name)
+    if std.sys.Fs.exists(bin) ?? false { bin } else { "" }
+}
+priv fn rule_files() -> Vec<str> {
+    ["numbers.blood","random.blood","game.blood","engine.blood","forecast.blood","raster.blood","film.blood"]
+}
+priv fn rule_dir() -> str needs { std.sys.Fs, std.sys.Process } {
+    let bundled = sibling("typed")
+    if bundled.is_empty() { "typed" } else { bundled }
+}
+priv fn prepare_game(td: std.r#test.TempDir) needs { std.sys.Fs, std.sys.Process } fails { std.sys.IoError } {
+    let rules = rule_dir()
+    let files = rule_files()
+    files.push("package.blood")
+    for f in files {
+        let _ = std.sys.Fs.copy_file(std.path.join(rules,f),td.join(f)?)?
+    }
+}
+pub fn main() -> u8 fails { std.sys.IoError } {
+    provide { std.sys.Host, std.tasks.PoolTasks } {
+        let args = std.os.args()
+        if args.len() == 1 && args[0] == "--compiler-version" {
+            return provide { std.os.Libc } { compiler_version() }
+        }
+        if args.len() == 2 && args[0] == "--library-worker" { return compiler_loop(args[1]) }
+        let td = std.r#test.TempDir.with_prefix("stellar-turns-")?
+        defer std.r#test.TempDir.close_quiet(move td)
+        let compiler = compiler_path()
+        let engine = if args.contains("--stock") { Engine.Stock }
+            else { Engine.Direct }
+        prepare_game(td)?
+        let dir = td.path()
+        if args.contains("--stock") && args.contains("--direct") {
+            std.sys.Stdio.eprintln("Select one compiler: --stock or --direct")
+            return 2
+        }
+        let (requests,replies) = link_depth(WorkerLink {})
+        let jobs = std.sync.Channel.new<TypedMsg>(requests)
+        let results = std.sync.Channel.new<Option<Snapshot>>(replies)
+        defer std.sync.Channel.release(move jobs)
+        defer std.sync.Channel.release(move results)
+        scope {
+            let task = fork { worker(engine,compiler,dir,jobs,results) }
+            let code = provide { std.Unsafe, ui.WindowHost, AudioHost } {
+                desktop(jobs,results,!args.contains("--altirra"),clock_mode(engine))
+            }
+            jobs.close()
+            std.tasks.Task.join_ok(move task)
+            code
+        }
+    }
+}

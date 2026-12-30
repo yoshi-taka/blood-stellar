@@ -1,0 +1,65 @@
+namespace arcade;
+
+// Binary naturals, least significant digit first. Only Z represents zero.
+@derive(Copy) pub struct Z {}
+@derive(Copy) pub struct Even<N> {}
+@derive(Copy) pub struct Odd<N> {}
+@derive(Copy) pub struct LT {}
+@derive(Copy) pub struct EQ {}
+@derive(Copy) pub struct GT {}
+@derive(Copy) pub struct Tag<T> {}
+
+pub trait Twice<O> {}
+impl Twice<Z> for Z {}
+impl<N> Twice<Even<Odd<N>>> for Odd<N> {}
+impl<N> Twice<Even<Even<N>>> for Even<N> {}
+pub trait Inc<O> {}
+impl Inc<Odd<Z>> for Z {}
+impl<N> Inc<Odd<N>> for Even<N> {}
+impl<N: Inc<P>,P> Inc<Even<P>> for Odd<N> {}
+pub trait Dec<O> {}
+impl<N: Twice<P>,P> Dec<P> for Odd<N> {}
+impl<N: Dec<P>,P> Dec<Odd<P>> for Even<N> {}
+
+pub trait Add<Via,B,O> {}
+impl<B> Add<Z,B,B> for Z {}
+pub trait AddEven<Via,A,O> {}
+pub trait AddOdd<Via,A,O> {}
+impl<A,B: AddEven<Via1,A,O>,O,Via1> Add<Via1,B,O> for Even<A> {}
+impl<A,B: AddOdd<Via1,A,O>,O,Via1> Add<Via1,B,O> for Odd<A> {}
+impl<A> AddOdd<Z,A,Odd<A>> for Z {}
+impl<A> AddEven<Z,A,Even<A>> for Z {}
+impl<A: Add<Via1,B,P>,B,P,Via1> AddEven<Via1,A,Even<P>> for Even<B> {}
+impl<A: Add<Via1,B,P>,B,P,Via1> AddEven<Via1,A,Odd<P>> for Odd<B> {}
+impl<A: Add<Via1,B,P>,B,P,Via1> AddOdd<Via1,A,Odd<P>> for Even<B> {}
+impl<A: Add<Via1,B,P>,B,P: Inc<Q>,Q,Via1> AddOdd<(P,Via1),A,Even<Q>> for Odd<B> {}
+// Small-number table: multiply the low two bits directly and recurse on the rest.
+pub trait Times<Via,B,O> {}
+impl<B> Times<Z,B,Z> for Z {}
+impl<B> Times<Z,B,B> for Odd<Z> {}
+impl<B,T: Times<Via1,B,TP>,TP: Twice<T2>,T2: Twice<Shift>,Shift,Via1> Times<(TP,T2,Via1),B,Shift> for Even<Even<T>> {}
+impl<B,T: Times<Via1,B,TP>,TP: Twice<T2>,T2: Twice<Shift>,Shift: Add<Via2,B,O>,O,Via1,Via2> Times<(TP,T2,Shift,Via1,Via2),B,O> for Odd<Even<T>> {}
+impl<B: Twice<LP>,T: Times<Via1,B,TP>,TP: Twice<T2>,T2: Twice<Shift>,Shift: Add<Via2,LP,O>,LP,O,Via1,Via2> Times<(TP,T2,Shift,LP,Via1,Via2),B,O> for Even<Odd<T>> {}
+impl<B: Twice<D2>,T: Times<Via1,B,TP>,TP: Twice<T2>,T2: Twice<Shift>,D2: Add<Via2,B,LP>,Shift: Add<Via3,LP,O>,LP,O,Via1,Via2,Via3> Times<(TP,T2,D2,Shift,LP,Via1,Via2,Via3),B,O> for Odd<Odd<T>> {}
+
+pub trait Pick<L,E,G,O> {}
+impl<L,E,G> Pick<L,E,G,L> for LT {}
+impl<L,E,G> Pick<L,E,G,E> for EQ {}
+impl<L,E,G> Pick<L,E,G,G> for GT {}
+pub trait Cmp<Via,B,O> {}
+pub trait FromZero<O> {}
+pub trait FromEven<Via,A,O> {}
+pub trait FromOdd<Via,A,O> {}
+impl<B: FromZero<O>,O> Cmp<Z,B,O> for Z {}
+impl<A,B: FromEven<Via1,A,O>,O,Via1> Cmp<Via1,B,O> for Even<A> {}
+impl<A,B: FromOdd<Via1,A,O>,O,Via1> Cmp<Via1,B,O> for Odd<A> {}
+impl FromZero<EQ> for Z {}
+impl<B> FromZero<LT> for Even<B> {}
+impl<B> FromZero<LT> for Odd<B> {}
+impl<A> FromEven<Z,A,GT> for Z {}
+impl<A> FromOdd<Z,A,GT> for Z {}
+impl<A: Cmp<Via1,B,R>,B,R,Via1> FromEven<Via1,A,R> for Even<B> {}
+impl<A: Cmp<Via1,B,R>,B,R,Via1> FromOdd<Via1,A,R> for Odd<B> {}
+impl<A: Cmp<Via1,B,R>,B,R: Pick<LT,LT,GT,O>,O,Via1> FromEven<(R,Via1),A,O> for Odd<B> {}
+impl<A: Cmp<Via1,B,R>,B,R: Pick<LT,GT,GT,O>,O,Via1> FromOdd<(R,Via1),A,O> for Even<B> {}
+

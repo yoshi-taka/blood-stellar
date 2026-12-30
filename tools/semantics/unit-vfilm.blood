@@ -1,0 +1,257 @@
+@derive(Eq) priv enum VFilmValue {
+    Flag(bool), Count(u64), Fields(Vec<str>), Raster(Option<str>), Pixels(Option<Vec<Cell>>)
+    Frame(str,Snapshot), Reel(str,u64), Missing, Op(FilmOp), Cue(Option<Cue>), Exposure(Exposure)
+}
+@derive(Eq) priv struct VFilmRecord { site:u64, value:VFilmValue }
+
+priv fn vfilm_frame(frame:Option<CheckedFrame>) -> VFilmValue {
+    if frame is .Some(found) { return .Frame(found.state.clone(),found.snap.clone()) }
+    .Missing
+}
+
+priv fn vfilm_reel(reel:Option<DecodedReel>) -> VFilmValue {
+    if reel is .Some(found) { return .Reel(found.mode.clone(),found.frames.len()) }
+    .Missing
+}
+
+priv fn vfilm_record(site:u64,value:VFilmValue) -> VFilmRecord {
+    VFilmRecord { site,value:value.clone() }
+}
+
+// The ordered prefix is unchanged through the targeted evaluation. Later
+// sites may no longer be reachable after feeding the replacement downstream.
+priv fn vfilm_changed(log:Vec<VFilmRecord>,expected:Vec<VFilmRecord>,fault:u64,damage:VFilmValue) {
+    for i in 0..expected.len() {
+        assert i < log.len() && log[i].site == expected[i].site
+        if log[i].site == fault {
+            assert log[i].value == damage && damage != expected[i].value
+            return
+        }
+        assert log[i] == expected[i]
+    }
+    assert false
+}
+
+priv fn vfilm_end_board() -> Snapshot {
+    Snapshot { event:"Over",gun:10,x:2,y:3,shots:0,hits:0,quota:0,humans:0,wave:0,score:0,
+        row_type:"Odd<Odd<Z>>",pixels:[Cell { col:1,row:22,ink:.Gun }],
+        page:.Over,cue:.End,banner:"GAME OVER   ",delay_ns:191913915 }
+}
+
+priv fn vfilm_output_wire() -> (str,str,str) {
+    let state = "Tag<Finished<Board<Even<Odd<Even<Odd<Z>>>>,Even<Odd<Z>>,Odd<Odd<Z>>,Z,Z,Z,Z,Z,Z>>>"
+    let image = "Tag<Raster<RowCons<Row<GunRow,Px<Odd<Z>,InkGun>>,NoRows>>>"
+    (state,image,"Output<$state,$image,Effects<Final,EndSound,Halt>>")
+}
+
+test "write evidence vfilm output decoding" {
+    let (state,image,input) = vfilm_output_wire()
+    let board = vfilm_end_board()
+    let expected:Vec<VFilmRecord> = [
+        vfilm_record(18,.Raster(.Some(image.clone()))),
+        vfilm_record(27,.Raster(.Some(image))),
+        vfilm_record(36,.Pixels(.Some(board.pixels.clone()))),
+        vfilm_record(65,.Flag(true))
+    ]
+    let want = VFilmValue.Frame(state,board)
+    let base = decode_output(input,"Base")
+    assert vfilm_frame(base) == want
+    assert base is .Some(found) && found.forecast_from == "" && found.forecast_key == .New
+    let log:Vec<VFilmRecord> = []
+    let copy = vfilm_decode_output(mut log,0,input,"Base")
+    assert vfilm_frame(copy) == want && log == expected
+    assert copy is .Some(found) && found.forecast_from == "" && found.forecast_key == .New
+    for fault in [18u64,27,36,65] {
+        let changed:Vec<VFilmRecord> = []
+        assert vfilm_decode_output(mut changed,fault,input,"Base") is .None
+        let damage:VFilmValue = match fault {
+            18 => .Raster(.None)
+            27 => .Raster(.Some(""))
+            36 => .Pixels(.None)
+            _ => .Flag(false)
+        }
+        vfilm_changed(changed,expected,fault,damage)
+    }
+}
+
+priv fn vfilm_motion_wire() -> str {
+    let y = "Even<Even<Odd<Even<Odd<Z>>>>>"
+    let gun = "RowCons<Row<GunRow,Px<Z,InkGun>>,NoRows>"
+    let fixed = "Raster<RowCons<Row<$y,Px<Z,InkEnemy>>,$gun>>"
+    let flash = "Flash<Award<Odd<Z>,SetColor25,Explosion13>,Raster<RowCons<Row<$y,Px<Z,InkScore>>,$gun>>>"
+    "Reel<Laser,$fixed,Px<Z,InkBeam>,At<$y,Stop>,$flash>"
+}
+
+test "write evidence vfilm output routing" {
+    let (state,_image,output) = vfilm_output_wire()
+    let want = VFilmValue.Frame(state.clone(),vfilm_end_board())
+    let still = "Still<Pulse>"
+    let moving = vfilm_motion_wire()
+    let raw = [output.clone(),"Film<$still,$output>","Film<$moving,$output>"]
+    let expected:Vec<Vec<VFilmRecord>> = [
+        [vfilm_record(2,.Flag(false)),vfilm_record(53,want.clone())],
+        [vfilm_record(2,.Flag(true)),vfilm_record(6,.Fields([still,output.clone()])),vfilm_record(9,.Count(2)),
+            vfilm_record(18,.Flag(true)),vfilm_record(22,want.clone())],
+        [vfilm_record(2,.Flag(true)),vfilm_record(6,.Fields([moving,output])),vfilm_record(9,.Count(2)),
+            vfilm_record(18,.Flag(false)),vfilm_record(26,.Reel("PlaysHit",117)),vfilm_record(35,want.clone())]
+    ]
+    for i in 0u64..3u64 {
+        let .Some(base) = parse_output(raw[i]) else { assert false; return }
+        let log:Vec<VFilmRecord> = []
+        let .Some(copy) = vfilm_parse_output(mut log,0,raw[i]) else { assert false; return }
+        let base_end = base.snap.clone()
+        let copy_end = copy.snap.clone()
+        base_end.animation = []
+        copy_end.animation = []
+        assert base.state == state && base_end == vfilm_end_board()
+        assert copy.state == state && copy_end == base_end && copy.snap.animation == base.snap.animation
+        assert base.forecast_from == "" && base.forecast_key == .New
+        assert copy.forecast_from == "" && copy.forecast_key == .New
+        if i == 2 {
+            assert base.snap.animation.len() == 117
+            assert base.snap.animation[0].play is .Fold && base.snap.animation[1].play is .Present(.Fire)
+        } else { assert base.snap.animation.is_empty() }
+        assert log == expected[i]
+        for entry in expected[i] {
+            let fault = entry.site
+            let changed:Vec<VFilmRecord> = []
+            assert vfilm_parse_output(mut changed,fault,raw[i]) is .None
+            let damage:VFilmValue = match fault {
+                2 => .Flag(i == 0)
+                6 => .Fields([])
+                9 => .Count(0)
+                18 => .Flag(i == 2)
+                _ => .Missing
+            }
+            vfilm_changed(changed,expected[i],fault,damage)
+        }
+    }
+}
+
+test "write evidence vfilm response prefix" {
+    let (state,_image,output) = vfilm_output_wire()
+    let boot = EncodedRequest { op:.Boot,prefix:"Output<" }
+    let turn = EncodedRequest { op:.Turn("Stay","Wait",0),prefix:"Film<" }
+    let want = VFilmValue.Frame(state,vfilm_end_board())
+    assert vfilm_frame(read_response(boot,output)) == want
+    assert read_response(turn,output) is .None
+    let accepted:Vec<VFilmRecord> = []
+    let rejected:Vec<VFilmRecord> = []
+    assert vfilm_frame(vfilm_read_response(mut accepted,0,boot,output)) == want
+    assert vfilm_read_response(mut rejected,0,turn,output) is .None
+    assert accepted == [vfilm_record(2,.Flag(true))] && rejected == [vfilm_record(2,.Flag(false))]
+    let changed:Vec<VFilmRecord> = []
+    let admitted:Vec<VFilmRecord> = []
+    assert vfilm_read_response(mut changed,2,boot,output) is .None
+    assert vfilm_frame(vfilm_read_response(mut admitted,2,turn,output)) == want
+    assert changed == rejected && admitted == accepted
+}
+
+test "write evidence vfilm action and delivery" {
+    let operations:Vec<FilmOp> = [.Show,.Commit,.Fail]
+    let sites:Vec<u64> = [5,12,16]
+    for i in 0u64..3u64 {
+        let want = operations[i]
+        let site = sites[i]
+        assert film_op(i,1,true) == want
+        let log:Vec<VFilmRecord> = []
+        let changed:Vec<VFilmRecord> = []
+        assert vfilm_film_op(mut log,0,i,1,true) == want
+        assert vfilm_film_op(mut changed,site,i,1,true) is .Wait
+        assert log == [vfilm_record(site,.Op(want))]
+        assert changed == [vfilm_record(site,.Op(.Wait))]
+    }
+    for due in [true,false] {
+        let site = if due { 2u64 } else { 4u64 }
+        assert film_row(PastEnd {},due) is .Fail
+        let log:Vec<VFilmRecord> = []
+        let changed:Vec<VFilmRecord> = []
+        assert vfilm_film_row(mut log,0,PastEnd {},due) is .Fail
+        assert vfilm_film_row(mut changed,site,PastEnd {},due) is .Wait
+        assert log == [vfilm_record(site,.Op(.Fail))]
+        assert changed == [vfilm_record(site,.Op(.Wait))]
+    }
+    for play in [Playback.Fold,.Present(.Quiet),.Present(.Fire)] {
+        let fold = play is .Fold
+        let site = if fold { 4u64 } else { 7u64 }
+        let want:Option<Cue> = match play { .Fold => .None, .Present(cue) => .Some(cue) }
+        let damage:Option<Cue> = if fold { .Some(.End) } else { .None }
+        assert exposure_cue(play) == want
+        let log:Vec<VFilmRecord> = []
+        let changed:Vec<VFilmRecord> = []
+        assert vfilm_exposure_cue(mut log,0,play) == want
+        assert vfilm_exposure_cue(mut changed,site,play) == damage && damage != want
+        assert log == [vfilm_record(site,.Cue(want))]
+        assert changed == [vfilm_record(site,.Cue(damage))]
+    }
+}
+
+priv fn vfilm_app(first:Exposure,second:Exposure,exposure:u64,deadline:u64) -> TypedApp {
+    let next = vfilm_end_board()
+    next.page = .Playing
+    next.cue = .Step
+    next.delay_ns = 20
+    let old = next.clone()
+    old.event = "Walk"
+    next.animation = [first.clone(),second.clone()]
+    TypedApp { board:.Some(old),release:.Some(next),page:.Paused,speed:.Altirra,exposure,deadline }
+}
+
+test "write evidence vfilm projection" {
+    let first = Exposure { pixels:[Cell { col:1,row:2,ink:.Beam }],play:.Fold,span:7,bonus:42 }
+    let second = Exposure { pixels:[Cell { col:3,row:4,ink:.Gun }],play:.Present(.Fire),span:11 }
+    let base = vfilm_app(first,second,0,100)
+    assert project_film(mut base,100) is .Quiet
+    assert base.exposure == 1 && base.deadline == 107 && base.release is .Some(_)
+    assert base.board is .Some(view) && view.pixels == first.pixels && view.bonus == 42
+    let log:Vec<VFilmRecord> = []
+    let copy = vfilm_app(first,second,0,100)
+    assert vfilm_project_film(mut log,0,mut copy,100) is .Quiet
+    assert copy.exposure == 1 && copy.deadline == 107 && copy.board == base.board && copy.release == base.release
+    let expected:Vec<VFilmRecord> = [
+        vfilm_record(4,.Count(2)),vfilm_record(9,.Op(.Show)),vfilm_record(27,.Exposure(first.clone())),
+        vfilm_record(68,.Cue(.None)),vfilm_record(4,.Count(2)),vfilm_record(9,.Op(.Wait))
+    ]
+    assert log == expected
+    for fault in [4u64,9,27,68] {
+        let changed:Vec<VFilmRecord> = []
+        let altered = vfilm_app(first,second,0,100)
+        let cue = vfilm_project_film(mut changed,fault,mut altered,100)
+        let damage:VFilmValue = match fault {
+            4 => {
+                assert cue is .Step && altered.release is .None && altered.exposure == 0 && altered.deadline == 120
+                .Count(0)
+            }
+            9 => {
+                assert cue is .Quiet && altered.exposure == 0 && altered.deadline == 100
+                .Op(.Wait)
+            }
+            27 => {
+                assert cue is .Fire && altered.deadline == 111 && altered.exposure == 1
+                assert altered.board is .Some(view) && view.pixels == second.pixels
+                .Exposure(second.clone())
+            }
+            _ => {
+                assert cue is .End && altered.deadline == 107 && altered.exposure == 1
+                .Cue(.Some(.End))
+            }
+        }
+        vfilm_changed(changed,expected,fault,damage)
+    }
+    let settled = vfilm_app(first,second,2,118)
+    assert project_film(mut settled,118) is .Step
+    assert settled.page is .Playing && settled.release is .None && settled.deadline == 138
+    assert settled.board is .Some(view) && view.event == "Over" && view.animation.is_empty()
+    let commit:Vec<VFilmRecord> = [
+        vfilm_record(4,.Count(2)),vfilm_record(9,.Op(.Commit)),vfilm_record(84,.Count(20))
+    ]
+    let final_log:Vec<VFilmRecord> = []
+    let replay = vfilm_app(first,second,2,118)
+    assert vfilm_project_film(mut final_log,0,mut replay,118) is .Step && final_log == commit
+    assert replay.board == settled.board && replay.page == settled.page && replay.release is .None && replay.deadline == 138
+    let delayed = vfilm_app(first,second,2,118)
+    let altered_log:Vec<VFilmRecord> = []
+    assert vfilm_project_film(mut altered_log,84,mut delayed,118) is .Step
+    assert delayed.board == settled.board && delayed.release is .None && delayed.deadline == 139
+    vfilm_changed(altered_log,commit,84,.Count(21))
+}

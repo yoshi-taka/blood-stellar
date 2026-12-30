@@ -1,0 +1,816 @@
+location	owner	kind	sha256	category	basis
+src/audio.blood:26:5	library	if	d7becce4091a0fff27262d14df54dcc25cdf2f374f46761e1f7863e23f543435	device	OpenAL buffers and playback
+src/audio.blood:26:8	library	binary	8d33497e13c39b55b2d3c091c07de19c0b4cb97f52545612ef12f62fecb85ac9	device	OpenAL buffers and playback
+src/audio.blood:30:5	library	if	c25320be8992eebb3aa7b0b615043f29b822bd347e1331e1f643c5a41350293c	device	OpenAL buffers and playback
+src/audio.blood:30:8	library	binary	6d1033d57d951df8270e13fb5c9e237c995a7eb974fd143090010820d8561623	device	OpenAL buffers and playback
+src/audio.blood:36:5	lookup	if	aa3103d9b1e86d23918b60d844440ea3ef44ff2d72722e549f8193ff83c15459	device	OpenAL buffers and playback
+src/audio.blood:36:8	lookup	binary	8d33497e13c39b55b2d3c091c07de19c0b4cb97f52545612ef12f62fecb85ac9	device	OpenAL buffers and playback
+src/audio.blood:43:25	Audio	table	4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945	device	OpenAL buffers and playback
+src/audio.blood:46:5	Audio.close	if	7508ff18a5cd214749a976dc1d30d6de6aeca67249029d7400478e332f41c26d	device	OpenAL buffers and playback
+src/audio.blood:46:8	Audio.close	binary	99167e778ea66b04daa1fc432d95b53b89dbbda9f47ecf0bc48583b0460e2a44	device	OpenAL buffers and playback
+src/audio.blood:50:5	Audio.close	if	36f9fb166d30f875061d8cd8accb90f0898acb6ad875f37d5221f93214405360	device	OpenAL buffers and playback
+src/audio.blood:50:8	Audio.close	binary	53498fd18720be882cc53270dfd4e1f1b83fd267994a9d68ab89e0679815aeaf	device	OpenAL buffers and playback
+src/audio.blood:51:5	Audio.close	if	6e5a67bf6a1697bdeaae8b673e172c2480186733fdd1e058307927c775a261aa	device	OpenAL buffers and playback
+src/audio.blood:51:8	Audio.close	binary	a93d86d420e99853566fc4d99cdfd7b4e2ef84dd2e94d407128b3e5089f121e4	device	OpenAL buffers and playback
+src/audio.blood:52:9	Audio.close	if	f733d07854e9e7f676247e3f381490c208afd4f0efaad72c157c7b9e38af65ed	device	OpenAL buffers and playback
+src/audio.blood:52:12	Audio.close	binary	8d33497e13c39b55b2d3c091c07de19c0b4cb97f52545612ef12f62fecb85ac9	device	OpenAL buffers and playback
+src/audio.blood:159:5	render_sfx	for	6b1226d53b792aca2d6ab8ca1f1554ac7e363a2bcf50e5b1b31c6f9eedb19c05	device	PCM oscillator
+src/audio.blood:160:17	render_sfx	binary	149ed10fe2a47bdc2ec7f85a260e60aa0f266442e8dd816693dc6fd2bdb99dd4	device	PCM oscillator
+src/audio.blood:205:5	init	if	7319d21d2dacd0289f6f03e4f11b4ad7c8a8f48e70d9c45eff994cfc0ef8465e	device	OpenAL buffers and playback
+src/audio.blood:205:8	init	binary	a4d584c5b1f48c619b5953898252d0c62956fc419b80bb3146df2cb50fb59c73	device	OpenAL buffers and playback
+src/audio.blood:206:5	init	assign	c5da5abaa528c372d3189cab010855ad405d0ab8a436c4e1add348d23c88910d	device	OpenAL buffers and playback
+src/audio.blood:209:5	init	assign	4c0f623116c68ea9013e662bda012c8122b3aa4467555eb68efff3bbdfeae717	device	OpenAL buffers and playback
+src/audio.blood:210:5	init	assign	46aa14e40f2f0162af7c88719e10983ccf78d09e3aa27d34537fceea9dc92e98	device	OpenAL buffers and playback
+src/audio.blood:211:5	init	assign	4e96680912c9837912a61dfffe392f9774988bad90a6fcbe32b773b34f172bd9	device	OpenAL buffers and playback
+src/audio.blood:217:5	init	assign	c2d4a06d97d8b95b22da420e053c2fe40e822e4851d60b7ce0ba7e12f7b5fdc0	device	OpenAL buffers and playback
+src/audio.blood:218:5	init	assign	ef28dfc2ea2e0a892a860ef0527391955df879127920a015c79863a67fa2f313	device	OpenAL buffers and playback
+src/audio.blood:219:5	init	for	f524d946f93e2a10c3c722d08f4958b4b8dab81a0f7a4023a845c4e8f4247d23	device	OpenAL buffers and playback
+src/audio.blood:219:15	init	table	fd9412931eced79826c4b7954c7faebdf8f4e2613ab966bcaab9d3310c08c8ea	device	OpenAL buffers and playback
+src/audio.blood:220:9	init	if	e0e6e286fc15346cd9ab0bd72fac190b30d46758d36b55748c58ce0fb3662773	device	OpenAL buffers and playback
+src/audio.blood:220:12	init	binary	526aa1f7658c95af4785efdf29f99ecdde39bb359ed476124f9ac8bf6f1108ed	device	OpenAL buffers and playback
+src/audio.blood:222:5	init	assign	ba159a3686ecd992a806ca7fb181209e1d093155a0424279525430f3fd80b09a	device	OpenAL buffers and playback
+src/audio.blood:223:5	init	if	e155e9a09437c4814dffee6b950bd6921293e35d839e60cda99325f6e87d9ba8	device	OpenAL buffers and playback
+src/audio.blood:223:8	init	binary	68c3d7bbd7db16a3e7a0914b7930f1b6f9b7eae49fe6d42100f4e9ac8c1d8244	device	OpenAL buffers and playback
+src/audio.blood:224:5	init	assign	9508a74f74714bce5f938b296d00d50682826eb0cb901e61f52e5a6449bf7336	device	OpenAL buffers and playback
+src/audio.blood:225:5	init	if	6e1e084e3ff5228eb40e8adb600a60d1f335b6dd6d96d63a63daf794aaeb9ef4	device	OpenAL buffers and playback
+src/audio.blood:225:8	init	binary	da5cefca461c146eb7909d9729cae33a7463d6ef5288ddb9d26560889d11ca16	device	OpenAL buffers and playback
+src/audio.blood:225:8	init	binary	70e51120d6ea927129a3e0be0dd24842425b62ec1787db1fcbd5d4cd81d51baa	device	OpenAL buffers and playback
+src/audio.blood:225:22	init	binary	8acbc2cf0d7cbc007a3c3191ea6b95da3e09d7ecec5eb822be1527b54de6fb4e	device	OpenAL buffers and playback
+src/audio.blood:226:5	init	for	55980c27426aaebae6bba140ac9a93727ae9ec892b68144363e2d4ccd9eef923	device	OpenAL buffers and playback
+src/audio.blood:232:61	init	binary	857722a5a1654faace9fcbb29d2f012f89e4036b2cd0decc812323ec9ec88698	device	OpenAL buffers and playback
+src/audio.blood:234:9	init	if	16df17ff2baf105d82d6b0bf770b684bb825104eca13094f9a64cb42079c0629	device	OpenAL buffers and playback
+src/audio.blood:234:12	init	binary	21695076ff9f382598301b97c23da589ce7c25fa7807aa562532b27a0da781ee	device	OpenAL buffers and playback
+src/audio.blood:241:5	Audio.open	if	995a9baf215fdbce8a908624ffdbc1c77a042609080f6452b3faf5d4d1ebf20b	device	OpenAL buffers and playback
+src/audio.blood:245:44	Audio.available	binary	99167e778ea66b04daa1fc432d95b53b89dbbda9f47ecf0bc48583b0460e2a44	device	OpenAL buffers and playback
+src/audio.blood:247:5	Audio.sound	if	57b9e475b46fb77703662252663b69e150896774496f7f50d19e568a77ee91fe	device	OpenAL buffers and playback
+src/audio.blood:247:8	Audio.sound	unary	c9a71591c5107fbbb151870b88bec032d303f6b6336cacf6700c495956a56461	device	OpenAL buffers and playback
+src/audio.blood:249:5	Audio.sound	for	a4d875ae0090161bf2c08070b1b6b273d71f3f258bff0e9256a8a02d7a04e7e0	device	OpenAL buffers and playback
+src/audio.blood:250:48	Audio.sound	index	e444d9d18b67063ff6abd8143003e625ba3a0ae8f7284a51b91745974d9752f7	device	OpenAL buffers and playback
+src/audio.blood:251:47	Audio.sound	index	762c60dd7ac6f1ad8464e991efae2de6b7724d76071ddb65e3937fff7542dfce	device	OpenAL buffers and playback
+src/audio.blood:252:49	Audio.sound	index	762c60dd7ac6f1ad8464e991efae2de6b7724d76071ddb65e3937fff7542dfce	device	OpenAL buffers and playback
+src/bridge.blood:7:25	Snapshot	table	4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945	compiler adapter	compiler request and diagnostic transport
+src/bridge.blood:14:32	Snapshot	table	4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945	compiler adapter	compiler request and diagnostic transport
+src/bridge.blood:20:46	Session	table	4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945	compiler adapter	compiler request and diagnostic transport
+src/bridge.blood:27:5	query_state	match	81d739c1c8ee5137a8037bbe1052c8b667a4233b82999d27749b1ad44e62a653	game schema	Initial state vs saved checkpoint
+src/bridge.blood:28:30	query_state	format	ef00343fcac41a021ad3dd2914370c8a7a5f688b3443e914e7efdb1ab545211b	compiler adapter	compiler request and diagnostic transport
+src/bridge.blood:28:46	query_state	hole	043a718774c572bd8a25adbeb1bfcd5c0256ae11cecf9f9c3f925d0e52beaf89	compiler adapter	compiler request and diagnostic transport
+src/bridge.blood:34:30	query_state	binary	4a73096daa3399ced01c396aa4c9e0e0a9d9bb58da06707cb4c780563400d3f7	compiler adapter	compiler request and diagnostic transport
+src/bridge.blood:34:30	query_state	hole	4a73096daa3399ced01c396aa4c9e0e0a9d9bb58da06707cb4c780563400d3f7	compiler adapter	compiler request and diagnostic transport
+src/bridge.blood:34:46	query_state	hole	5b8ac5cf5a78ab3a780a5d64d14c9fdf328b0798125c3ccfa9e2f46739f0dd0e	compiler adapter	compiler request and diagnostic transport
+src/bridge.blood:41:32	query_state	hole	5b8ac5cf5a78ab3a780a5d64d14c9fdf328b0798125c3ccfa9e2f46739f0dd0e	compiler adapter	compiler request and diagnostic transport
+src/bridge.blood:46:50	query_state	hole	18e7e7a726476619c28542841d44ccdd26c93d909ac978f1c235245695372c74	compiler adapter	compiler request and diagnostic transport
+src/bridge.blood:70:5	number	let-else	eb0346175c8f31234d3454edc563332d428b137ca635cedd7ba901d43e90c6a6	codec	wire grammar and integer bounds
+src/bridge.blood:71:5	number	if	191502e45979fb73525e3fe544f48f74561b7313ef0cd551a39024ed4447da5b	codec	wire grammar and integer bounds
+src/bridge.blood:71:8	number	binary	ab179f95997b708e9aa9852712f8f5dc26453e69b6e0ba4fb59027e647b7d82c	codec	wire grammar and integer bounds
+src/bridge.blood:90:5	parse_nat	while	1861b4aa27ecb407497c2b09d9c4258ca634334b8d04103cc2dab7c59e8dd973	codec	wire grammar and integer bounds
+src/bridge.blood:91:9	parse_nat	if	4e1ee701b1007562bcb63820e1d7ab449022d8371a76e53d2298927b55dea952	codec	wire grammar and integer bounds
+src/bridge.blood:91:12	parse_nat	binary	2ca4a2143169bc4e03c24b61be4ba26ec24dc4d5d1e943dfad3f11f82d726b60	codec	wire grammar and integer bounds
+src/bridge.blood:92:9	parse_nat	if	680e92ab53f69bc492440f5852603070d3a1dc75bff97f5714ce8d9e9a5e22e0	codec	wire grammar and integer bounds
+src/bridge.blood:92:12	parse_nat	slice	eb7dd5e4510e580a5811f95c331859f3bfc55e26379722c5c00e110ebdf7df09	codec	wire grammar and integer bounds
+src/bridge.blood:93:13	parse_nat	binary	c66097eede484b42402cd3dcb036297b4d3ad6b2eb1e62339349c70dd2b019f7	codec	wire grammar and integer bounds
+src/bridge.blood:93:13	parse_nat	assign	c66097eede484b42402cd3dcb036297b4d3ad6b2eb1e62339349c70dd2b019f7	codec	wire grammar and integer bounds
+src/bridge.blood:96:9	parse_nat	if	d5b5bbe4d1a950d9321316adbd3f0ba686d633c1bb10c864471806e692e7c7b7	codec	wire grammar and integer bounds
+src/bridge.blood:96:12	parse_nat	binary	62718599127887fef7538767dd995ca43b5c87558fdbda882411cc5ed114782b	codec	wire grammar and integer bounds
+src/bridge.blood:97:9	parse_nat	if	8736df7ffe3acf536571f1590561d21d2206ea435ebed3e1515f12bdb819074c	codec	wire grammar and integer bounds
+src/bridge.blood:97:12	parse_nat	slice	eb7dd5e4510e580a5811f95c331859f3bfc55e26379722c5c00e110ebdf7df09	codec	wire grammar and integer bounds
+src/bridge.blood:98:13	parse_nat	assign	5fe7452ac512c8a2cc409a156024e7f6dac69fd5fecd742ccdc9065e5bc59e41	codec	wire grammar and integer bounds
+src/bridge.blood:98:17	parse_nat	binary	1b9acc8c62e63b078c857fd62272d463d0984c28500cebe982717748af4a3f38	codec	wire grammar and integer bounds
+src/bridge.blood:98:21	parse_nat	binary	3ec4848871b54683178f0b41523198a150b433d169da208815468a7bf435857a	codec	wire grammar and integer bounds
+src/bridge.blood:99:13	parse_nat	binary	017e9087e11010be4a4b1f42596825f9ada01baa1bb9c3b0bb3c816b07bd7ce1	codec	wire grammar and integer bounds
+src/bridge.blood:99:13	parse_nat	assign	017e9087e11010be4a4b1f42596825f9ada01baa1bb9c3b0bb3c816b07bd7ce1	codec	wire grammar and integer bounds
+src/bridge.blood:100:16	parse_nat	if	e96756b3ed4d81230643fd7ebbf054a7dffb9dac9e7e8e4ab4661fdd4a1831fb	codec	wire grammar and integer bounds
+src/bridge.blood:100:19	parse_nat	slice	eb7dd5e4510e580a5811f95c331859f3bfc55e26379722c5c00e110ebdf7df09	codec	wire grammar and integer bounds
+src/bridge.blood:101:13	parse_nat	binary	4d37c63af1a0d182df4e818420e92205957def66a8a6527a4501bcf9cbaca3ce	codec	wire grammar and integer bounds
+src/bridge.blood:101:13	parse_nat	assign	4d37c63af1a0d182df4e818420e92205957def66a8a6527a4501bcf9cbaca3ce	codec	wire grammar and integer bounds
+src/bridge.blood:105:9	parse_nat	binary	c9d443d6d9fcd34c0b3c023fd810ff905f5bad711272852a76534c7ba43b367b	codec	wire grammar and integer bounds
+src/bridge.blood:105:9	parse_nat	assign	c9d443d6d9fcd34c0b3c023fd810ff905f5bad711272852a76534c7ba43b367b	codec	wire grammar and integer bounds
+src/bridge.blood:109:5	parse_nat	if	1dffc8f01642ba847cb0643470d1d040e065d6ffcce69e6c3c8657712efdb0d9	codec	wire grammar and integer bounds
+src/bridge.blood:109:8	parse_nat	binary	f4e6035f567d01b17b42a07b974923ecc5acfc989b901709fc7a65f700aada45	codec	wire grammar and integer bounds
+src/bridge.blood:109:8	parse_nat	binary	eb47ccbf3623e018b386ef6568ff594330b4b0655fc92ad22b4e0c072f0d177f	codec	wire grammar and integer bounds
+src/bridge.blood:109:22	parse_nat	binary	e9d30f1a9196da7f00dcec79f2ca412892e087c3b7fc0d2319e2a485eaf01ee0	codec	wire grammar and integer bounds
+src/bridge.blood:109:22	parse_nat	binary	3b5f09bdb300fe8cd794d73cc24b1f5f5162f23a9a2f506cd35ec35f51d48488	codec	wire grammar and integer bounds
+src/bridge.blood:109:28	parse_nat	binary	a91c7059cf6d2e927918996b50cdac1d950024a7bc004ece471b7776d08a61b4	codec	wire grammar and integer bounds
+src/bridge.blood:110:5	parse_nat	if	aa0b8ef99c84a4a1c982a3d84f27cc790ec63cb4853137ca6158ebdf99616d0f	codec	wire grammar and integer bounds
+src/bridge.blood:110:8	parse_nat	binary	7735546b00b35ab35b3c9754c6723a30d5ac35688af0904e20ca7482e0b532b0	codec	wire grammar and integer bounds
+src/bridge.blood:110:8	parse_nat	binary	055bffdf0bda57b350b6f146e7a453b126f694fc5dfdf29f656909f86265238d	codec	wire grammar and integer bounds
+src/bridge.blood:111:5	parse_nat	for	c0c7b13d36298b4d83343e02d88e7aff47a2e94742c8141081ef4c3fa582785e	codec	wire grammar and integer bounds
+src/bridge.blood:112:9	parse_nat	if	1a77e83fd6b93bf3a381a2bd12becc3fc6f612a1ee06e16617610ca499c86301	codec	wire grammar and integer bounds
+src/bridge.blood:112:12	parse_nat	binary	dbfd679e846f2b4db7b6eb497668ca74d7bb8b14ad94c2be9c438c9c02553994	codec	wire grammar and integer bounds
+src/bridge.blood:112:19	parse_nat	binary	45d89f8bba55c3540748b7e1bd8a8239aeb7e5a576dfa30a8b0efc5a7a89ac61	codec	wire grammar and integer bounds
+src/bridge.blood:114:21	parse_nat	binary	7735546b00b35ab35b3c9754c6723a30d5ac35688af0904e20ca7482e0b532b0	codec	wire grammar and integer bounds
+src/bridge.blood:118:5	parse_bit	if	942b20fd17f56648b51c92e644767ed6ce89d0f61f3a861e040cc361fa2c733b	codec	wire grammar and integer bounds
+src/bridge.blood:118:8	parse_bit	binary	f0c5b17e26682f29c69df6362db0fe46b2f30453d6dca8ee31d99d0e411a0882	codec	wire grammar and integer bounds
+src/bridge.blood:119:5	parse_bit	if	38b51a5d111c7147a7521fe902834183d2ccf8dbafabd78fd5a2f1918a3149a9	codec	wire grammar and integer bounds
+src/bridge.blood:119:8	parse_bit	slice	c1064b903b388a371d9ebcee0f974bd8c76d5c4e6e76b28af674bf1db9b12f4b	codec	wire grammar and integer bounds
+src/bridge.blood:120:32	parse_bit	binary	e6395d2ea4eae79d18a47930afeb7e0f77bce5e1b0637d73b6c4a27ec0977c7c	codec	wire grammar and integer bounds
+src/bridge.blood:122:5	parse_bit	if	d461556fb9db9e43f5914aedb65d549a0fc92584967bbce746aed373a5af5557	codec	wire grammar and integer bounds
+src/bridge.blood:122:8	parse_bit	slice	c1064b903b388a371d9ebcee0f974bd8c76d5c4e6e76b28af674bf1db9b12f4b	codec	wire grammar and integer bounds
+src/bridge.blood:123:32	parse_bit	binary	e6395d2ea4eae79d18a47930afeb7e0f77bce5e1b0637d73b6c4a27ec0977c7c	codec	wire grammar and integer bounds
+src/bridge.blood:136:5	parse_seed	if	335ef412a7f9770e45eb84990634e5e4bb97c2ee985c67e7e42255eed031449b	codec	wire grammar and integer bounds
+src/bridge.blood:136:8	parse_seed	binary	f0c5b17e26682f29c69df6362db0fe46b2f30453d6dca8ee31d99d0e411a0882	codec	wire grammar and integer bounds
+src/bridge.blood:136:8	parse_seed	binary	02aa6136648f1f1671bd125f6461e4becf2708ecfc8e04699333a31de494cd77	codec	wire grammar and integer bounds
+src/bridge.blood:136:26	parse_seed	unary	ac50907e28793a86f19639ad7bdd70d5b63fe55279b524cd9d8eb3cd1612d738	codec	wire grammar and integer bounds
+src/bridge.blood:136:27	parse_seed	slice	c1064b903b388a371d9ebcee0f974bd8c76d5c4e6e76b28af674bf1db9b12f4b	codec	wire grammar and integer bounds
+src/bridge.blood:137:15	parse_seed	binary	04b698d35456489ad21f43385356a2e0f836b55e03e854727c55af1fd16bc1f2	codec	wire grammar and integer bounds
+src/bridge.blood:139:5	parse_seed	while	d2b08f3a7f5338889e14abd518802eaa580e4533538e9a032d753d35b747293b	codec	wire grammar and integer bounds
+src/bridge.blood:140:9	parse_seed	if	4e1ee701b1007562bcb63820e1d7ab449022d8371a76e53d2298927b55dea952	codec	wire grammar and integer bounds
+src/bridge.blood:140:12	parse_seed	binary	2ca4a2143169bc4e03c24b61be4ba26ec24dc4d5d1e943dfad3f11f82d726b60	codec	wire grammar and integer bounds
+src/bridge.blood:141:9	parse_seed	if	a142733d2157bd2f7c478a48ef4080957f5e52ec001ad75828e07d12c34b6510	codec	wire grammar and integer bounds
+src/bridge.blood:141:12	parse_seed	slice	eb7dd5e4510e580a5811f95c331859f3bfc55e26379722c5c00e110ebdf7df09	codec	wire grammar and integer bounds
+src/bridge.blood:142:13	parse_seed	binary	017e9087e11010be4a4b1f42596825f9ada01baa1bb9c3b0bb3c816b07bd7ce1	codec	wire grammar and integer bounds
+src/bridge.blood:142:13	parse_seed	assign	017e9087e11010be4a4b1f42596825f9ada01baa1bb9c3b0bb3c816b07bd7ce1	codec	wire grammar and integer bounds
+src/bridge.blood:145:9	parse_seed	if	a27ebf88d30bef018b47b3bc302d42808129a2262352e4b274eac81d7d3e760e	codec	wire grammar and integer bounds
+src/bridge.blood:145:12	parse_seed	unary	2fb4ad2a57e90b46e6ff131bb5bed46205eb53513fbccb0165789e5576975a47	codec	wire grammar and integer bounds
+src/bridge.blood:145:13	parse_seed	slice	eb7dd5e4510e580a5811f95c331859f3bfc55e26379722c5c00e110ebdf7df09	codec	wire grammar and integer bounds
+src/bridge.blood:146:9	parse_seed	let-else	7a6a7b33c496cbf32756db629ddeb092a8fb784516f3b426046b031c48887ce9	codec	wire grammar and integer bounds
+src/bridge.blood:146:36	parse_seed	binary	0ae73ac7719cdbd17505a89c98b47bede34bfa00e74be9437caf0c979aae3b81	codec	wire grammar and integer bounds
+src/bridge.blood:147:9	parse_seed	assign	3426a2e655629eaed685d402fa67a25799968f1a0aea726a1f253b1127446863	codec	wire grammar and integer bounds
+src/bridge.blood:148:9	parse_seed	if	6ecf2e69a7345e9d1ab2b465950161bb3149c54a109178e6320ca93af2309b3f	codec	wire grammar and integer bounds
+src/bridge.blood:148:12	parse_seed	binary	2ca4a2143169bc4e03c24b61be4ba26ec24dc4d5d1e943dfad3f11f82d726b60	codec	wire grammar and integer bounds
+src/bridge.blood:148:12	parse_seed	binary	169521613c3523b45f967af914afd56456abda3ba36727dd38b89aa656fcb6d4	codec	wire grammar and integer bounds
+src/bridge.blood:148:28	parse_seed	binary	15aa3435aae1c8f3a52f6d3cf06ec7bacec35b3ac2d46c9777e8e5d7c060279e	codec	wire grammar and integer bounds
+src/bridge.blood:149:9	parse_seed	binary	c66097eede484b42402cd3dcb036297b4d3ad6b2eb1e62339349c70dd2b019f7	codec	wire grammar and integer bounds
+src/bridge.blood:149:9	parse_seed	assign	c66097eede484b42402cd3dcb036297b4d3ad6b2eb1e62339349c70dd2b019f7	codec	wire grammar and integer bounds
+src/bridge.blood:150:9	parse_seed	binary	aaa66dfeb147711129a2b50df16c01f21efd74e95021e52743713dbf84cdfdb5	codec	wire grammar and integer bounds
+src/bridge.blood:150:9	parse_seed	assign	aaa66dfeb147711129a2b50df16c01f21efd74e95021e52743713dbf84cdfdb5	codec	wire grammar and integer bounds
+src/bridge.blood:153:25	parse_seed	binary	1dc557f337ee7ae64b03dec08038b7defeea31be5b78b2849e950d8e3853526e	codec	wire grammar and integer bounds
+src/bridge.blood:153:25	parse_seed	binary	6cb984d499c9d2f0ea0be0c425c6e89e347b6e970f8124ae003f22ce1c0b0021	codec	wire grammar and integer bounds
+src/bridge.blood:153:25	parse_seed	binary	d927638e43ae88b93fd106eb00e65a4e4a44d890dc87d270861ed4e7cc691a08	codec	wire grammar and integer bounds
+src/bridge.blood:154:5	parse_seed	for	009b6ca41be3cfc3acce5daffb33cec073d91834a5091316b0b4741b2ce8caa9	codec	wire grammar and integer bounds
+src/bridge.blood:154:17	parse_seed	binary	c09adc75a7a4fce4f1a6e1d1ac817dd791d874717557d0e32226143c654f59c2	codec	wire grammar and integer bounds
+src/bridge.blood:155:9	parse_seed	if	1a77e83fd6b93bf3a381a2bd12becc3fc6f612a1ee06e16617610ca499c86301	codec	wire grammar and integer bounds
+src/bridge.blood:155:12	parse_seed	binary	dbfd679e846f2b4db7b6eb497668ca74d7bb8b14ad94c2be9c438c9c02553994	codec	wire grammar and integer bounds
+src/bridge.blood:155:19	parse_seed	binary	45d89f8bba55c3540748b7e1bd8a8239aeb7e5a576dfa30a8b0efc5a7a89ac61	codec	wire grammar and integer bounds
+src/bridge.blood:157:21	parse_seed	binary	1dc557f337ee7ae64b03dec08038b7defeea31be5b78b2849e950d8e3853526e	codec	wire grammar and integer bounds
+src/bridge.blood:157:21	parse_seed	binary	6cb984d499c9d2f0ea0be0c425c6e89e347b6e970f8124ae003f22ce1c0b0021	codec	wire grammar and integer bounds
+src/bridge.blood:161:5	parse_board	if	88ac4e64b493dbae2852bd9dc53e58b64b3d7a5ec2174d9dfce5ba406060ec5e	codec	wire grammar and integer bounds
+src/bridge.blood:161:8	parse_board	binary	f0c5b17e26682f29c69df6362db0fe46b2f30453d6dca8ee31d99d0e411a0882	codec	wire grammar and integer bounds
+src/bridge.blood:161:8	parse_board	binary	57194cfea1946274e2093ac85105710dff64251fd3c704cc2cff62c6e973e7c7	codec	wire grammar and integer bounds
+src/bridge.blood:161:26	parse_board	unary	59e0b756cc41207c84810f8b44acd575d405aabe7b7265b28f5bc1428a009d98	codec	wire grammar and integer bounds
+src/bridge.blood:161:27	parse_board	slice	c1064b903b388a371d9ebcee0f974bd8c76d5c4e6e76b28af674bf1db9b12f4b	codec	wire grammar and integer bounds
+src/bridge.blood:162:15	parse_board	binary	fde95b359637a96f850adff0c3da51c5d3c590b417b63196a0e367befc40826e	codec	wire grammar and integer bounds
+src/bridge.blood:163:23	parse_board	table	4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945	codec	wire grammar and integer bounds
+src/bridge.blood:165:5	parse_board	for	1ebeb9452cc05e275541e9b8b4d721a55c829af59fcd4057de03d92645241028	game schema	BoardLayout: field count, row type and snapshot positions
+src/bridge.blood:166:9	parse_board	let-else	e7e82f756800a341fef17451a9d54d54f71269d39ace219fae2f81d42befa28d	codec	wire grammar and integer bounds
+src/bridge.blood:167:9	parse_board	if	57c9745db90270b7993dce8be12af17b47d133a93c7b81345e077fedc3114194	game schema	BoardLayout: field count, row type and snapshot positions
+src/bridge.blood:167:12	parse_board	binary	59804672f70ac60b529c5c98b14e8fb4aee58199d0a3d35f06b9142bfd747161	game schema	BoardLayout: field count, row type and snapshot positions
+src/bridge.blood:167:21	parse_board	assign	89380f58a9dc5d633555c665f7751f419b58a942278028e1b7710eebe9b5f035	game schema	BoardLayout: field count, row type and snapshot positions
+src/bridge.blood:167:32	parse_board	slice	c25bb2a6518fabdcbc68077df35530228096b6ae163e130f1040119845c1c869	game schema	BoardLayout: field count, row type and snapshot positions
+src/bridge.blood:169:9	parse_board	assign	6c94365accb5c0cee45feabc5735bafe1c9cb54d120d8d86bd9385b6030bcfb7	codec	wire grammar and integer bounds
+src/bridge.blood:170:9	parse_board	if	185ae033bd1408139558dea20249ba59cb325ecdc08a05dfd58fe5cdf03e983a	game schema	BoardLayout: field count, row type and snapshot positions
+src/bridge.blood:170:12	parse_board	binary	448069e2c70bdbf3b812fdcc93449b717b7de9cf172c0656ce9e73df3d242b0c	game schema	BoardLayout: field count, row type and snapshot positions
+src/bridge.blood:171:13	parse_board	if	6ecf2e69a7345e9d1ab2b465950161bb3149c54a109178e6320ca93af2309b3f	codec	wire grammar and integer bounds
+src/bridge.blood:171:16	parse_board	binary	2ca4a2143169bc4e03c24b61be4ba26ec24dc4d5d1e943dfad3f11f82d726b60	codec	wire grammar and integer bounds
+src/bridge.blood:171:16	parse_board	binary	169521613c3523b45f967af914afd56456abda3ba36727dd38b89aa656fcb6d4	codec	wire grammar and integer bounds
+src/bridge.blood:171:32	parse_board	binary	15aa3435aae1c8f3a52f6d3cf06ec7bacec35b3ac2d46c9777e8e5d7c060279e	codec	wire grammar and integer bounds
+src/bridge.blood:172:13	parse_board	binary	c66097eede484b42402cd3dcb036297b4d3ad6b2eb1e62339349c70dd2b019f7	codec	wire grammar and integer bounds
+src/bridge.blood:172:13	parse_board	assign	c66097eede484b42402cd3dcb036297b4d3ad6b2eb1e62339349c70dd2b019f7	codec	wire grammar and integer bounds
+src/bridge.blood:175:5	parse_board	if	140d0c5a773108d28532eb002ce5c348119c5c0f0c8a25591b376ae80a036536	codec	wire grammar and integer bounds
+src/bridge.blood:175:8	parse_board	binary	2ca4a2143169bc4e03c24b61be4ba26ec24dc4d5d1e943dfad3f11f82d726b60	codec	wire grammar and integer bounds
+src/bridge.blood:175:8	parse_board	binary	3223f74be68b8bf0fddd410c473101d38e81778d5d66c56ebc4f81ddf23111e3	codec	wire grammar and integer bounds
+src/bridge.blood:175:24	parse_board	binary	b7b2f95a30c8668f449d96558ada4a7181f5a603bfc8c8bdbf249ebfb90e54cb	codec	wire grammar and integer bounds
+src/bridge.blood:176:26	parse_board	binary	fe3856ee32d48054254e4d60677bb2b005721176d934bf79b5508184a2b4d05f	codec	wire grammar and integer bounds
+src/bridge.blood:180:5	parse_state_type	if	84c0079d0b31c8e0bac2f12d6c2513e5f84133d198ce778c42ac192840a7bc6e	codec	wire grammar and integer bounds
+src/bridge.blood:180:8	parse_state_type	binary	0531412e88eca6126efd51a60000b569eba64a671b2f51669a483dccaf2f9b76	codec	wire grammar and integer bounds
+src/bridge.blood:180:8	parse_state_type	binary	48df0cee709dc1fa38d95df0b86bdd149294eb84f753d2b51d11519c52f666af	codec	wire grammar and integer bounds
+src/bridge.blood:180:22	parse_state_type	binary	e91014df8f04906f28fd95937581d7f022a1dd9259ae37c0642d7fad295c7c71	codec	wire grammar and integer bounds
+src/bridge.blood:181:5	parse_state_type	if	663eacf1c27e219ee25f55bf7206fc3295559ed4e9562f37ab9987d9809587c2	codec	wire grammar and integer bounds
+src/bridge.blood:181:8	parse_state_type	unary	d9b9c5d5dadbb12e1e4e5ebaa0f778c307b059dcd73508e5edd2fe458b4d527a	codec	wire grammar and integer bounds
+src/bridge.blood:181:8	parse_state_type	binary	94b6381a70ac3bce248992b0027c103c77d11be305fe3520321f5b3c1c372513	codec	wire grammar and integer bounds
+src/bridge.blood:181:34	parse_state_type	unary	4f745c16936ee922c572ad042f95944a620663425b8103da19abd964a5056e46	codec	wire grammar and integer bounds
+src/bridge.blood:184:27	parse_state_type	table	4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945	codec	wire grammar and integer bounds
+src/bridge.blood:186:8	parse_state_type	slice	eb7dd5e4510e580a5811f95c331859f3bfc55e26379722c5c00e110ebdf7df09	codec	wire grammar and integer bounds
+src/bridge.blood:187:9	parse_state_type	binary	14b9f3d7ff397b533edcfb3bd03623ad821b06226d3a2688d44db9d6471d7680	codec	wire grammar and integer bounds
+src/bridge.blood:187:9	parse_state_type	assign	14b9f3d7ff397b533edcfb3bd03623ad821b06226d3a2688d44db9d6471d7680	codec	wire grammar and integer bounds
+src/bridge.blood:188:9	parse_state_type	if	c27128383f6f35b3887d427f4dfa8f4f528083b50d0d6900cc22c90fcd38d1bd	codec	wire grammar and integer bounds
+src/bridge.blood:188:12	parse_state_type	binary	2ca4a2143169bc4e03c24b61be4ba26ec24dc4d5d1e943dfad3f11f82d726b60	codec	wire grammar and integer bounds
+src/bridge.blood:188:12	parse_state_type	binary	29731ece7bbe73c577695a73ca92443fe2a210860d7b413ffa4c6b7f49f19da1	codec	wire grammar and integer bounds
+src/bridge.blood:188:28	parse_state_type	unary	20c0ed656e1327a4f01a5516448b30abd342f3d3af2d342c30c1bf81be065d9c	codec	wire grammar and integer bounds
+src/bridge.blood:188:29	parse_state_type	slice	eb7dd5e4510e580a5811f95c331859f3bfc55e26379722c5c00e110ebdf7df09	codec	wire grammar and integer bounds
+src/bridge.blood:189:9	parse_state_type	binary	52d4aba95736a1e353fe834d1526bcd21a1f7f1c01fc6c18375e1c7a9c66f768	codec	wire grammar and integer bounds
+src/bridge.blood:189:9	parse_state_type	assign	52d4aba95736a1e353fe834d1526bcd21a1f7f1c01fc6c18375e1c7a9c66f768	codec	wire grammar and integer bounds
+src/bridge.blood:191:9	parse_state_type	assign	2da8d7dd6f95dbd6c95a15e54c1d361c590b3697c57dacc026c359d3ea15c781	codec	wire grammar and integer bounds
+src/bridge.blood:192:9	parse_state_type	assign	b2d19337fb194756463f5cd87a0a7ee1fe6b6599a1cfdef6f54da07481326d8e	codec	wire grammar and integer bounds
+src/bridge.blood:193:9	parse_state_type	assign	b8f6477b4db463cca20f342ad58b765ea45681c72b49a052f97e8dbed30f6f3c	codec	wire grammar and integer bounds
+src/bridge.blood:194:9	parse_state_type	if	6ecf2e69a7345e9d1ab2b465950161bb3149c54a109178e6320ca93af2309b3f	codec	wire grammar and integer bounds
+src/bridge.blood:194:12	parse_state_type	binary	2ca4a2143169bc4e03c24b61be4ba26ec24dc4d5d1e943dfad3f11f82d726b60	codec	wire grammar and integer bounds
+src/bridge.blood:194:12	parse_state_type	binary	169521613c3523b45f967af914afd56456abda3ba36727dd38b89aa656fcb6d4	codec	wire grammar and integer bounds
+src/bridge.blood:194:28	parse_state_type	binary	15aa3435aae1c8f3a52f6d3cf06ec7bacec35b3ac2d46c9777e8e5d7c060279e	codec	wire grammar and integer bounds
+src/bridge.blood:195:9	parse_state_type	binary	c66097eede484b42402cd3dcb036297b4d3ad6b2eb1e62339349c70dd2b019f7	codec	wire grammar and integer bounds
+src/bridge.blood:195:9	parse_state_type	assign	c66097eede484b42402cd3dcb036297b4d3ad6b2eb1e62339349c70dd2b019f7	codec	wire grammar and integer bounds
+src/bridge.blood:197:9	parse_state_type	while	c187dfce8e361bf39d00baa913e18a9c63ec748c489ea4dc6e1398f151496f74	codec	wire grammar and integer bounds
+src/bridge.blood:197:15	parse_state_type	binary	c451cea49a1eb244fe184dcd208d6d38d9a4adc3fb2d82c504dbf22968f6fc62	codec	wire grammar and integer bounds
+src/bridge.blood:197:15	parse_state_type	binary	b1fcfa237f8638951bbd10986b92ef7ba519e10667e3b68f6adf1d4cc2674c52	codec	wire grammar and integer bounds
+src/bridge.blood:197:30	parse_state_type	binary	b7b2f95a30c8668f449d96558ada4a7181f5a603bfc8c8bdbf249ebfb90e54cb	codec	wire grammar and integer bounds
+src/bridge.blood:197:52	parse_state_type	binary	c66097eede484b42402cd3dcb036297b4d3ad6b2eb1e62339349c70dd2b019f7	codec	wire grammar and integer bounds
+src/bridge.blood:197:52	parse_state_type	assign	c66097eede484b42402cd3dcb036297b4d3ad6b2eb1e62339349c70dd2b019f7	codec	wire grammar and integer bounds
+src/bridge.blood:198:9	parse_state_type	if	4e1ee701b1007562bcb63820e1d7ab449022d8371a76e53d2298927b55dea952	codec	wire grammar and integer bounds
+src/bridge.blood:198:12	parse_state_type	binary	2ca4a2143169bc4e03c24b61be4ba26ec24dc4d5d1e943dfad3f11f82d726b60	codec	wire grammar and integer bounds
+src/bridge.blood:199:31	parse_state_type	slice	a6e05c8f2b9df1be78f3b074e2c4d3cad11be82f221d66f58f0988228c25905c	codec	wire grammar and integer bounds
+src/bridge.blood:200:9	parse_state_type	binary	c66097eede484b42402cd3dcb036297b4d3ad6b2eb1e62339349c70dd2b019f7	codec	wire grammar and integer bounds
+src/bridge.blood:200:9	parse_state_type	assign	c66097eede484b42402cd3dcb036297b4d3ad6b2eb1e62339349c70dd2b019f7	codec	wire grammar and integer bounds
+src/bridge.blood:201:9	parse_state_type	if	6ecf2e69a7345e9d1ab2b465950161bb3149c54a109178e6320ca93af2309b3f	codec	wire grammar and integer bounds
+src/bridge.blood:201:12	parse_state_type	binary	2ca4a2143169bc4e03c24b61be4ba26ec24dc4d5d1e943dfad3f11f82d726b60	codec	wire grammar and integer bounds
+src/bridge.blood:201:12	parse_state_type	binary	169521613c3523b45f967af914afd56456abda3ba36727dd38b89aa656fcb6d4	codec	wire grammar and integer bounds
+src/bridge.blood:201:28	parse_state_type	binary	15aa3435aae1c8f3a52f6d3cf06ec7bacec35b3ac2d46c9777e8e5d7c060279e	codec	wire grammar and integer bounds
+src/bridge.blood:202:9	parse_state_type	binary	c66097eede484b42402cd3dcb036297b4d3ad6b2eb1e62339349c70dd2b019f7	codec	wire grammar and integer bounds
+src/bridge.blood:202:9	parse_state_type	assign	c66097eede484b42402cd3dcb036297b4d3ad6b2eb1e62339349c70dd2b019f7	codec	wire grammar and integer bounds
+src/bridge.blood:203:9	parse_state_type	let-else	2dc7aa343c8cb06aa0c86d80484e23ba1e9aded443f6834962d53f1931806f14	codec	wire grammar and integer bounds
+src/bridge.blood:204:9	parse_state_type	assign	18cc1abb1c1821ba4417aeed67eca964ccbb24a1fbd07ff86700a3ddc748dd4a	codec	wire grammar and integer bounds
+src/bridge.blood:205:9	parse_state_type	if	140d0c5a773108d28532eb002ce5c348119c5c0f0c8a25591b376ae80a036536	codec	wire grammar and integer bounds
+src/bridge.blood:205:12	parse_state_type	binary	2ca4a2143169bc4e03c24b61be4ba26ec24dc4d5d1e943dfad3f11f82d726b60	codec	wire grammar and integer bounds
+src/bridge.blood:205:12	parse_state_type	binary	3223f74be68b8bf0fddd410c473101d38e81778d5d66c56ebc4f81ddf23111e3	codec	wire grammar and integer bounds
+src/bridge.blood:205:28	parse_state_type	binary	b7b2f95a30c8668f449d96558ada4a7181f5a603bfc8c8bdbf249ebfb90e54cb	codec	wire grammar and integer bounds
+src/bridge.blood:206:9	parse_state_type	binary	c66097eede484b42402cd3dcb036297b4d3ad6b2eb1e62339349c70dd2b019f7	codec	wire grammar and integer bounds
+src/bridge.blood:206:9	parse_state_type	assign	c66097eede484b42402cd3dcb036297b4d3ad6b2eb1e62339349c70dd2b019f7	codec	wire grammar and integer bounds
+src/bridge.blood:207:15	parse_state_type	slice	eb7dd5e4510e580a5811f95c331859f3bfc55e26379722c5c00e110ebdf7df09	codec	wire grammar and integer bounds
+src/bridge.blood:208:9	parse_state_type	binary	360d772855e35da85780297397552c9f072ac0fb0e199ffa4f873deb560c607c	codec	wire grammar and integer bounds
+src/bridge.blood:208:9	parse_state_type	assign	360d772855e35da85780297397552c9f072ac0fb0e199ffa4f873deb560c607c	codec	wire grammar and integer bounds
+src/bridge.blood:210:9	parse_state_type	assign	2da8d7dd6f95dbd6c95a15e54c1d361c590b3697c57dacc026c359d3ea15c781	codec	wire grammar and integer bounds
+src/bridge.blood:211:9	parse_state_type	assign	b2d19337fb194756463f5cd87a0a7ee1fe6b6599a1cfdef6f54da07481326d8e	codec	wire grammar and integer bounds
+src/bridge.blood:212:9	parse_state_type	assign	b8f6477b4db463cca20f342ad58b765ea45681c72b49a052f97e8dbed30f6f3c	codec	wire grammar and integer bounds
+src/bridge.blood:214:9	parse_state_type	if	140d0c5a773108d28532eb002ce5c348119c5c0f0c8a25591b376ae80a036536	codec	wire grammar and integer bounds
+src/bridge.blood:214:12	parse_state_type	binary	2ca4a2143169bc4e03c24b61be4ba26ec24dc4d5d1e943dfad3f11f82d726b60	codec	wire grammar and integer bounds
+src/bridge.blood:214:12	parse_state_type	binary	3223f74be68b8bf0fddd410c473101d38e81778d5d66c56ebc4f81ddf23111e3	codec	wire grammar and integer bounds
+src/bridge.blood:214:28	parse_state_type	binary	b7b2f95a30c8668f449d96558ada4a7181f5a603bfc8c8bdbf249ebfb90e54cb	codec	wire grammar and integer bounds
+src/bridge.blood:215:9	parse_state_type	binary	c66097eede484b42402cd3dcb036297b4d3ad6b2eb1e62339349c70dd2b019f7	codec	wire grammar and integer bounds
+src/bridge.blood:215:9	parse_state_type	assign	c66097eede484b42402cd3dcb036297b4d3ad6b2eb1e62339349c70dd2b019f7	codec	wire grammar and integer bounds
+src/bridge.blood:217:5	parse_state_type	if	140d0c5a773108d28532eb002ce5c348119c5c0f0c8a25591b376ae80a036536	codec	wire grammar and integer bounds
+src/bridge.blood:217:8	parse_state_type	binary	2ca4a2143169bc4e03c24b61be4ba26ec24dc4d5d1e943dfad3f11f82d726b60	codec	wire grammar and integer bounds
+src/bridge.blood:217:8	parse_state_type	binary	3223f74be68b8bf0fddd410c473101d38e81778d5d66c56ebc4f81ddf23111e3	codec	wire grammar and integer bounds
+src/bridge.blood:217:24	parse_state_type	binary	b7b2f95a30c8668f449d96558ada4a7181f5a603bfc8c8bdbf249ebfb90e54cb	codec	wire grammar and integer bounds
+src/bridge.blood:218:5	parse_state_type	binary	c66097eede484b42402cd3dcb036297b4d3ad6b2eb1e62339349c70dd2b019f7	codec	wire grammar and integer bounds
+src/bridge.blood:218:5	parse_state_type	assign	c66097eede484b42402cd3dcb036297b4d3ad6b2eb1e62339349c70dd2b019f7	codec	wire grammar and integer bounds
+src/bridge.blood:219:5	parse_state_type	if	c236c4d53c499fd2b67ec0c571c252c85e562c07c5338dd29893fbc0f773fc42	game schema	BoardLayout: field count, row type and snapshot positions
+src/bridge.blood:219:8	parse_state_type	binary	391fea45495110d97b55f55a27b8c4226f57512d9b6d6fd4b826faa2a297adee	codec	wire grammar and integer bounds
+src/bridge.blood:219:8	parse_state_type	binary	7af164f9c5997ffa9433ac0811a459d89774f84e5a2d016e5c21d51a04183cfe	game schema	BoardLayout: field count, row type and snapshot positions
+src/bridge.blood:219:24	parse_state_type	binary	01ce919c7600cdaf1eac09757a47f9a101d0f7e626d50ac521017906b9655853	game schema	BoardLayout: field count, row type and snapshot positions
+src/bridge.blood:224:18	parse_state_type	index	141c74c1b1ea217671c527ed58693a70bb276aa59c8f40a541f80f3679a3d4e1	game schema	BoardLayout: field count, row type and snapshot positions
+src/bridge.blood:224:31	parse_state_type	index	96b3c597d3d31685024940d14b30ed90fac4ed88e7ad091b85497b1a8a5879f4	game schema	BoardLayout: field count, row type and snapshot positions
+src/bridge.blood:224:44	parse_state_type	index	af3fd6af0243ac2848da96612b4c20a9f41efff6b84e422021df880ef505d6a4	game schema	BoardLayout: field count, row type and snapshot positions
+src/bridge.blood:225:20	parse_state_type	index	ad12cf58f0795ac6d5d1cee782c77690677331192775906e956643ca669e5de6	game schema	BoardLayout: field count, row type and snapshot positions
+src/bridge.blood:225:36	parse_state_type	index	8786be4afb1cdf469cefdabc58ecafeb58899ccdc71b489bcef0cc5a4eb14203	game schema	BoardLayout: field count, row type and snapshot positions
+src/bridge.blood:225:53	parse_state_type	index	71934ee46bc0b41a7dcd332798a0cbc449656cbca8c98af0666ac62d83fb2012	game schema	BoardLayout: field count, row type and snapshot positions
+src/bridge.blood:226:21	parse_state_type	index	b465dadce01f97b04da5e7b35f7d0d379a109974ad215b9884cfd45a86499a64	game schema	BoardLayout: field count, row type and snapshot positions
+src/bridge.blood:226:37	parse_state_type	index	b29e4a8172577cec882e0c0597f769d0dd5da6dfcf98652fc71f16871bf895e9	game schema	BoardLayout: field count, row type and snapshot positions
+src/bridge.blood:226:54	parse_state_type	index	83ca63b31af5182288facb8075846bd70ce91ef277e2eee4bced74b80303630d	game schema	BoardLayout: field count, row type and snapshot positions
+src/bridge.blood:235:18	reported_type	try	7f65a511b4a3731f843ce445fed81b418a3bc970680b90cdffb73d2b74a75c4d	compiler adapter	compiler request and diagnostic transport
+src/bridge.blood:235:24	reported_type	propagate	749e1f2425eb886773415b47da993d0666a545cafa1a261227bee0bfb111a897	compiler adapter	compiler request and diagnostic transport
+src/bridge.blood:238:5	reported_type	if	1a0c624b00333063904a8a9351e73779bfd81f0ed989e4d1f0a2fb5dfe593abc	compiler adapter	compiler request and diagnostic transport
+src/bridge.blood:238:8	reported_type	binary	86935f422e579ed870f3f5835c47c9c3824514cde676f54d5417a9c5de02a53e	compiler adapter	compiler request and diagnostic transport
+src/bridge.blood:239:13	reported_type	index	e53b74e35d2d45c8bcabaf827aa49a076fd0e3e2a15331478cf4c37e636dc9ae	compiler adapter	compiler request and diagnostic transport
+src/bridge.blood:240:5	reported_type	if	b0c6dfa28dc9af0674400510d06e984b008e42c5499393f9ee50cc46f5d92417	compiler adapter	compiler request and diagnostic transport
+src/bridge.blood:242:9	reported_type	if	19d72a395c6f6ca26c3643a1c452c6ba747d77269f5d582e8913c6c52394c73b	compiler adapter	compiler request and diagnostic transport
+src/bridge.blood:242:12	reported_type	binary	8f09edf5b43affa2a77ca168998d876acbf47b237687c7ed7bb7d9b8e9e54540	compiler adapter	compiler request and diagnostic transport
+src/bridge.blood:243:20	reported_type	index	7f3bd5c012922716a76aa45db2171760964bdc1adf40a2e3764fec3a7c32dc73	compiler adapter	compiler request and diagnostic transport
+src/bridge.blood:251:5	compiler_check	propagate	a06134fb553a0c4f935212b4ba844e949168597ec22ee1ecfc8a9f008ca4bdb5	compiler adapter	compiler request and diagnostic transport
+src/bridge.blood:253:5	compiler_check	for	8835d76de31682d9d96b0cbd2ede44ba9784eea79224174a161b6183c9d39a19	compiler adapter	compiler request and diagnostic transport
+src/bridge.blood:253:16	compiler_check	table	7ff45c8b09684e059354e839299d506d4a3d8b5ec430d119dd9109a586b0da6a	compiler adapter	compiler request and diagnostic transport
+src/bridge.blood:256:15	compiler_check	propagate	25b417a79bcc1bd079500f9d4b3d22d2c49ed2b4e27e7c1556817138dcfe03d1	compiler adapter	compiler request and diagnostic transport
+src/bridge.blood:257:5	compiler_check	if	24cccfab5277e335ef96c5414e9f4d92091937ce3368c63872db88742616c1ae	compiler adapter	compiler request and diagnostic transport
+src/bridge.blood:257:8	compiler_check	is	242e79e8bfdff6c58326ca4faaf7b7fa6af7a7ad6b80a02d345a4bbab1c8d104	compiler adapter	compiler request and diagnostic transport
+src/bridge.blood:257:8	compiler_check	binary	54d216804c85b177a3e5d0eb64fb833c9a7ae23e38b69494ea76c023f4de8da5	compiler adapter	compiler request and diagnostic transport
+src/bridge.blood:257:40	compiler_check	binary	c2958bfc17568f8583c6dbb4711dc5952d35760b23f0a9bd2fbd22b6c1362e6f	compiler adapter	compiler request and diagnostic transport
+src/bridge.blood:262:5	run_check	propagate	7956719cbc6b711da200a75fa7a664044378613159290993fc97a5acffe1f751	compiler adapter	compiler request and diagnostic transport
+src/bridge.blood:267:5	confirmation_source	if	e0d93559474d5dffe3b31545b34804f8c46679ede6e65100ec0d2f3ba55edb87	compiler adapter	compiler request and diagnostic transport
+src/bridge.blood:267:8	confirmation_source	binary	1fe916f3cf7b47d7340ad1f3f22ae065beae717291a733cf3925ecea3b126eb9	compiler adapter	compiler request and diagnostic transport
+src/bridge.blood:267:8	confirmation_source	binary	f392f6eb9be98ef56600628a439157160e0cd77616d8978f03ab15321d172ce8	compiler adapter	compiler request and diagnostic transport
+src/bridge.blood:267:27	confirmation_source	binary	1ca1181c8790465f2c38e39527663aa2aa5a6a98727413993339f5de903feb02	compiler adapter	compiler request and diagnostic transport
+src/bridge.blood:267:47	confirmation_source	unary	44def6d7ce3023a1d751d0c6e7750c2e4af9d5ecea992b3f95ddf436077e12ac	compiler adapter	compiler request and diagnostic transport
+src/bridge.blood:268:5	confirmation_source	for	b3c645f2ef530bbc128aa001671759dddc9bf815b1d3d57c31d594d3ae488a4a	compiler adapter	compiler request and diagnostic transport
+src/bridge.blood:270:9	confirmation_source	if	0366b5499cdd22d5dca7b7bdf7b6ced9a45378a55103037694998e641785f659	compiler adapter	compiler request and diagnostic transport
+src/bridge.blood:270:12	confirmation_source	unary	43b287e2927f36124311258196a2e2aca64821be9051d09d34af16a75425d90f	compiler adapter	compiler request and diagnostic transport
+src/bridge.blood:270:12	confirmation_source	binary	ba19fa5f3edfd727304b71e1d10b22235a0d75d782579066a03257dd20dc9557	compiler adapter	compiler request and diagnostic transport
+src/bridge.blood:270:12	confirmation_source	binary	39b1d4e992755baeee6ca0352b45d4a2b52d7456079a2620b21e480aec7ee5ba	compiler adapter	compiler request and diagnostic transport
+src/bridge.blood:270:12	confirmation_source	binary	46b5b11a0e81722003f41ed09ed23aa7a1263b96f528f27d4b068259463ace2a	compiler adapter	compiler request and diagnostic transport
+src/bridge.blood:270:38	confirmation_source	binary	dd102f33b052616fa92dbe5af09867d4b0654fa49cd3e33440594080ab52c56f	compiler adapter	compiler request and diagnostic transport
+src/bridge.blood:270:50	confirmation_source	binary	cf39d357dd622605163a07a312d24aab2f381ea067ea9692e45179d377facb80	compiler adapter	compiler request and diagnostic transport
+src/bridge.blood:270:62	confirmation_source	binary	b746ffabf2fda02fc978e1b8d652fa7386eff70c4b335a9c053974887cdf035f	compiler adapter	compiler request and diagnostic transport
+src/bridge.blood:272:48	confirmation_source	format	87498d2b916f9c5972847e630f4cb9ce5cbdb98130bf89cf7515c8b2f306b4bb	compiler adapter	compiler request and diagnostic transport
+src/bridge.blood:272:61	confirmation_source	hole	5541fac60a184747061a733c8dc553ded14b07a6ebd7bb0620f0110c53786da0	compiler adapter	compiler request and diagnostic transport
+src/bridge.blood:278:5	check_frame	if	4721b63ceb433b2164f6348b971ecaaad44f016a12558d87c8ef8c3fd4cae772	compiler adapter	compiler request and diagnostic transport
+src/bridge.blood:279:23	check_frame	propagate	23790fb7d1f2cbf1a37a566c85a3af85c3c9aec77ec73e905ac3a3dad767df3e	compiler adapter	compiler request and diagnostic transport
+src/bridge.blood:280:16	check_frame	default	27d7236e51b41f506c4267f98433b74440207a14cf703c462fae6e66610255f0	compiler adapter	compiler request and diagnostic transport
+src/bridge.blood:282:28	check_frame	index	90fe444ed2ab5827aa17774222f7aadbc0279e9745f16ef4d9e6986e88f87704	compiler adapter	compiler request and diagnostic transport
+src/bridge.blood:282:35	check_frame	binary	7c9b2c47459462f68046f6c02a6ccc14a675aab2f2fea3e48cd43f180c59a12b	compiler adapter	compiler request and diagnostic transport
+src/bridge.blood:284:17	check_frame	default	3e08bc5e91055897d5066e95bb14edb9ded5fbed91a1972bc062c2da5fea3bb5	compiler adapter	compiler request and diagnostic transport
+src/bridge.blood:285:5	check_frame	if	6ebca22334d9576fb900b981f0c3c8f4b9bc96e10808b28d4a4075a4b8a80240	compiler adapter	compiler request and diagnostic transport
+src/bridge.blood:285:8	check_frame	propagate	a2ce757ad1529b25664223b97eab37b01c874b966e4c9cb86eeaccab9eebc816	compiler adapter	compiler request and diagnostic transport
+src/bridge.blood:285:8	check_frame	is	5820642630986710308d0b2822c3e814a1ac687728a6d1b5980fb74e7222b143	compiler adapter	compiler request and diagnostic transport
+src/bridge.blood:292:26	arguments	table	4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945	codec	wire grammar and integer bounds
+src/bridge.blood:293:5	arguments	if	5e641e4de9f27892c9ca705c090ddc19a5785e8ecbde9b411dae6a0e103f1499	codec	wire grammar and integer bounds
+src/bridge.blood:293:8	arguments	unary	53998e57cba2401958ca41b1ca582f4cd9cbe9a4d2b8e44adc9532fd7cd1a84d	codec	wire grammar and integer bounds
+src/bridge.blood:293:8	arguments	binary	8655cb5e7f8304652e072640a2f6fc117adf53625943eb18d4536fa856edde53	codec	wire grammar and integer bounds
+src/bridge.blood:293:8	arguments	binary	009f1a5d926b5493ca3feddca6fa8f39ac61a6d1f75b16d0363e9aaeac9cf8f6	codec	wire grammar and integer bounds
+src/bridge.blood:293:34	arguments	unary	4f745c16936ee922c572ad042f95944a620663425b8103da19abd964a5056e46	codec	wire grammar and integer bounds
+src/bridge.blood:293:55	arguments	binary	d6c00f963c41168a955da6c6c63e20d9aaf773835a018dc4a890ce284a41f781	codec	wire grammar and integer bounds
+src/bridge.blood:293:84	arguments	table	4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945	codec	wire grammar and integer bounds
+src/bridge.blood:296:5	arguments	for	d26ab7faf31a4d219015bd6bbb00b306e948149190924f2ec74e72e87fa75de3	codec	wire grammar and integer bounds
+src/bridge.blood:296:26	arguments	binary	f645c697589b7bffb40c2150620ce0864bdecf32ed3899b5ec79e632b04a5837	codec	wire grammar and integer bounds
+src/bridge.blood:298:9	arguments	if	719e1a42df27bf09b467ff9c08e1b9c160b225262e5f4e79bd390fd560aa1844	codec	wire grammar and integer bounds
+src/bridge.blood:298:12	arguments	binary	35cf8a7f04ca7fc1de3a135263371d2185008e7b919a90defae9f99d6b9d29bf	codec	wire grammar and integer bounds
+src/bridge.blood:298:25	arguments	binary	899840a00fca855055d8ff52e31dc6d255e330bf3a0aa72ce4f1024f9f4ed1f0	codec	wire grammar and integer bounds
+src/bridge.blood:298:25	arguments	assign	899840a00fca855055d8ff52e31dc6d255e330bf3a0aa72ce4f1024f9f4ed1f0	codec	wire grammar and integer bounds
+src/bridge.blood:299:14	arguments	if	92c08b757130d56aea016b2c1ab5b74ebaa32cbc56a2a967ff86c3dd9a070e62	codec	wire grammar and integer bounds
+src/bridge.blood:299:17	arguments	binary	5a16c14994087d5d187385279052edd2ea4c3224c6703fcbf1067e14d727e6ab	codec	wire grammar and integer bounds
+src/bridge.blood:300:13	arguments	if	7a2349d249348e4fda762740b3112a8abf131f40fe68c16f05240bf69e230127	codec	wire grammar and integer bounds
+src/bridge.blood:300:16	arguments	binary	56d16240210becf1478ee1b2f77e28967b7717b6728fa672c846901a59407c0f	codec	wire grammar and integer bounds
+src/bridge.blood:300:36	arguments	table	4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945	codec	wire grammar and integer bounds
+src/bridge.blood:301:13	arguments	binary	1dc7081c696c50b1757abcbbaccd4492b34e0572fecf308082d296421225713e	codec	wire grammar and integer bounds
+src/bridge.blood:301:13	arguments	assign	1dc7081c696c50b1757abcbbaccd4492b34e0572fecf308082d296421225713e	codec	wire grammar and integer bounds
+src/bridge.blood:302:16	arguments	if	38616a7b039dfa872669e0c211003d257b8818763be9636b8818132bf10baa26	codec	wire grammar and integer bounds
+src/bridge.blood:302:19	arguments	binary	6a4deba0d5efc577e5dd3898a9cbc124f9ebfe19de9028f897cef23f78871e3f	codec	wire grammar and integer bounds
+src/bridge.blood:302:19	arguments	binary	2ebe521b4f6dd1d0bbfa1ec074b0e6bb07e23a3c79a3ae26e72cb90f0eead9e6	codec	wire grammar and integer bounds
+src/bridge.blood:302:33	arguments	binary	56d16240210becf1478ee1b2f77e28967b7717b6728fa672c846901a59407c0f	codec	wire grammar and integer bounds
+src/bridge.blood:303:23	arguments	slice	9b71a2fe96a9c3cf8ea5de470eea7f3b01df9535f64eabce09c2811a0b624d21	codec	wire grammar and integer bounds
+src/bridge.blood:304:13	arguments	assign	7b8bb7193dc5a8b9c1de6ac0e8f371c7f8bc9a640e66cf51cd7a76cc43d65dd8	codec	wire grammar and integer bounds
+src/bridge.blood:304:21	arguments	binary	4a73096daa3399ced01c396aa4c9e0e0a9d9bb58da06707cb4c780563400d3f7	codec	wire grammar and integer bounds
+src/bridge.blood:307:5	arguments	if	051f9de3bb2e603b06f7124b25a2a1bd5504d630cb3bb3808e63831a49b5da85	codec	wire grammar and integer bounds
+src/bridge.blood:307:8	arguments	binary	f910af13d6612a87c5dce7c287589a51a9ecb8bc8503491ca4e8fb8268008900	codec	wire grammar and integer bounds
+src/bridge.blood:307:8	arguments	binary	78269e8bd1c9fbf8005e5169faaaa43f29cd08756140a02055f6614d53f08d6d	codec	wire grammar and integer bounds
+src/bridge.blood:307:22	arguments	binary	61b8d375b2a7afb7113f6c50c4b710b270620eead22c66f79925f3d478d3d31f	codec	wire grammar and integer bounds
+src/bridge.blood:307:22	arguments	binary	42c02ba0e0c8e4f9f0c6ecfa85ea47b34a4400261bfeeb64336f095e2f82ef45	codec	wire grammar and integer bounds
+src/bridge.blood:307:53	arguments	table	4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945	codec	wire grammar and integer bounds
+src/bridge.blood:308:15	arguments	slice	ad5cf019d424664c11b018d3e9f632c92aeeaf5a18c2a43b34b98dbd1fb2cf6c	codec	wire grammar and integer bounds
+src/bridge.blood:308:24	arguments	binary	f645c697589b7bffb40c2150620ce0864bdecf32ed3899b5ec79e632b04a5837	codec	wire grammar and integer bounds
+src/bridge.blood:314:5	predictions	if	f2d32f372e3f10836e28491b7cc3eea9f975c4829edd6afbbbf1fbb91dc4ee83	compiler adapter	compiler request and diagnostic transport
+src/bridge.blood:314:8	predictions	is	cf84308e98caff452102b047fb48ba451c7d7f621a4b17e148fbe1c2d6f69ef9	compiler adapter	compiler request and diagnostic transport
+src/bridge.blood:314:50	predictions	table	4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945	compiler adapter	compiler request and diagnostic transport
+src/bridge.blood:315:48	predictions	table	4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945	compiler adapter	compiler request and diagnostic transport
+src/bridge.blood:316:5	predictions	let-else	ce4792aad8c967a4c95f0d18bd32320991944c9a72c2522c81746efd02721c1e	compiler adapter	compiler request and diagnostic transport
+src/bridge.blood:316:23	predictions	default	005cdb62c22ce04b87fe882f8a47676a9ec7aa32d24ffb8fc95100b83ba76cea	compiler adapter	compiler request and diagnostic transport
+src/bridge.blood:316:88	predictions	table	4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945	compiler adapter	compiler request and diagnostic transport
+src/bridge.blood:317:16	predictions	default	aec0606b913dd1bae02b0a67a75ca3d001517b22f9bc757039e3f61cb73c7059	compiler adapter	compiler request and diagnostic transport
+src/bridge.blood:317:46	predictions	table	4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945	compiler adapter	compiler request and diagnostic transport
+src/bridge.blood:319:5	predictions	if	e1183b22c8e9011a5063f34c5d2b5d25c0c99cd04dec6fcb4386c7a3f4f18583	game schema	ForecastLayout: complete forecast required
+src/bridge.blood:319:8	predictions	binary	ef972ce950dd10d942888375ab5032b7bb463527821893e98abf2f22f63d1686	game schema	ForecastLayout: complete forecast required
+src/bridge.blood:319:35	predictions	table	4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945	compiler adapter	compiler request and diagnostic transport
+src/bridge.blood:320:17	predictions	default	6f772666e961ab5db908ba35269e3ad9edb236a7f891823d2a8fabf6b78d0d7b	compiler adapter	compiler request and diagnostic transport
+src/bridge.blood:320:57	predictions	table	4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945	compiler adapter	compiler request and diagnostic transport
+src/bridge.blood:321:14	predictions	default	930f1dcccf5e2673b35c7740196da02fd7094ac41b2d56ef7e7c05b4eee483f3	compiler adapter	compiler request and diagnostic transport
+src/bridge.blood:322:5	predictions	if	7772b503dd120e8100c927169c569b6225d33201668fb0c05e0c19b4ada26394	compiler adapter	compiler request and diagnostic transport
+src/bridge.blood:322:8	predictions	is	c1a8011c958039468adb85d092e20d0ad9379ce0b5c0ed82fe6859998926bea7	compiler adapter	compiler request and diagnostic transport
+src/bridge.blood:322:29	predictions	table	4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945	compiler adapter	compiler request and diagnostic transport
+src/bridge.blood:352:31	compile_frame	table	4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945	compiler adapter	compiler request and diagnostic transport
+src/bridge.blood:355:9	compile_frame	if	7fabc09727e27e8bfef9eb5bb52bf054e1d45bbd6ad5960f2b21b89053cbecbb	compiler adapter	compiler request and diagnostic transport
+src/bridge.blood:355:12	compile_frame	binary	f94c511f067e8299d64b22a7b3bbfcbb5682fdbddc341df8526d04ec23bc4308	compiler adapter	compiler request and diagnostic transport
+src/bridge.blood:356:13	compile_frame	if	1cc78dc95a44ca7fcf3561c4e00fb46155538841d7215f29b85e49b95e7c9879	compiler adapter	compiler request and diagnostic transport
+src/bridge.blood:356:16	compile_frame	is	ec6cec3c4844102dcc32821fa496a4f8cfbe4f8c5b8989dfdb63732af9c3399a	compiler adapter	compiler request and diagnostic transport
+src/bridge.blood:357:13	compile_frame	assign	2028cc6d89bae2d5bf4c849563d8c6b9d545017bf2c0e537e39c09da60e7ca77	compiler adapter	compiler request and diagnostic transport
+src/bridge.blood:364:13	compile_frame	if	e943386725ce9a0e1b950ca1880f2fd24258367379d27c606ed331e3ef1df880	compiler adapter	compiler request and diagnostic transport
+src/bridge.blood:364:16	compile_frame	binary	9c3207c0c119e38368522397c6f2e307a08e1dc8ab1f82b48931be7750e7b76c	compiler adapter	compiler request and diagnostic transport
+src/bridge.blood:365:55	compile_frame	table	4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945	compiler adapter	compiler request and diagnostic transport
+src/bridge.blood:367:13	compile_frame	assign	cf8efd544d5b68cbe0e6d53571194094d2cc8bfacfc6c666cdcf9c2e2058a7f7	compiler adapter	compiler request and diagnostic transport
+src/clauses.blood:5:22	Pattern	table	4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945	solver	parse marker impls
+src/clauses.blood:21:27	Grammar	table	4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945	solver	parse marker impls
+src/clauses.blood:22:28	Grammar	table	4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945	solver	parse marker impls
+src/clauses.blood:26:5	clause_ident_start	binary	6e53f2e506906628234be441b8f27e89db10b644cbd54b8b69fa32a59d2571da	solver	parse marker impls
+src/clauses.blood:26:5	clause_ident_start	binary	f6636ff53d5d4c0257bd3010c98a8e7d5d683de77e580c51ab6206b61a7f9656	solver	parse marker impls
+src/clauses.blood:26:5	clause_ident_start	binary	7c119b87f622d73c7d3f383e8beefa4fd7fddb55cb7b94fe8f44d42989081fab	solver	parse marker impls
+src/clauses.blood:26:6	clause_ident_start	binary	191549cad34ddbfc8a04f4cf4cea5ebdc5da7018acac5642ec45205112dab3a2	solver	parse marker impls
+src/clauses.blood:26:17	clause_ident_start	binary	0745b363fc7c755b3e0d1d4a9dc0b04ada444803aae2a76c81be71d88015db8d	solver	parse marker impls
+src/clauses.blood:26:29	clause_ident_start	binary	c7bb9e2c5aea0ea120ccf4d0fdbdfed7d60a9ad89e8aa0197c9fd5ab647d808e	solver	parse marker impls
+src/clauses.blood:26:30	clause_ident_start	binary	02f62c233926fff853e299b08bd387dd58c84250c8079bdfb64bd8e772485a4e	solver	parse marker impls
+src/clauses.blood:26:41	clause_ident_start	binary	3df2b464fb3ab424b8101021c47666674d708cfa318fd880726d381772b77065	solver	parse marker impls
+src/clauses.blood:26:54	clause_ident_start	binary	7f25a845c4783a2a1db38a6da08f26f6cadbdf39bb1e0267f210f2d9f5c1a631	solver	parse marker impls
+src/clauses.blood:30:5	clause_ident_part	binary	2e93d4478c5c3c18e41753010d8ebb340de9fdbf077dd863e7434f2cc49c0a2c	solver	parse marker impls
+src/clauses.blood:30:30	clause_ident_part	binary	bea43ee06b394f847fc44afec82b9b5dad8caab4ca9162d877451ee96d0b635d	solver	parse marker impls
+src/clauses.blood:30:31	clause_ident_part	binary	d1570abf25cb654c2ee9df04ddf27fcdb5c43fccee9fb9eebe843fddf6201aa5	solver	parse marker impls
+src/clauses.blood:30:42	clause_ident_part	binary	7dd16acf9d4a92529bd1ffe857a417210e17e1ef990c2e15317f2da17b57ffaa	solver	parse marker impls
+src/clauses.blood:34:5	clause_comment	binary	fe3856ee32d48054254e4d60677bb2b005721176d934bf79b5508184a2b4d05f	solver	parse marker impls
+src/clauses.blood:34:5	clause_comment	binary	c6b529d8c7b2942aaf6c86ad91de3a3be1264b7e25d6b96dfa7ea550345ec64c	solver	parse marker impls
+src/clauses.blood:34:5	clause_comment	binary	7b7880b1109432d37808492feec16e4c4419c6fea18b55deea261ce863a10adc	solver	parse marker impls
+src/clauses.blood:34:5	clause_comment	binary	5906a7017cb713950d367894b62e5ef178d5dd7e2bd56c3da94e0d51666907c8	solver	parse marker impls
+src/clauses.blood:34:29	clause_comment	binary	8920cfe7cebf40a9f0ad472d577d3c90dba09d8cb0612623764a96cd8a8679d3	solver	parse marker impls
+src/clauses.blood:34:55	clause_comment	binary	2138a80d225301b8a5a18a8cbebc6e7aa45c4a15d57ebd6bebe86a0b562e1928	solver	parse marker impls
+src/clauses.blood:34:67	clause_comment	binary	fe3856ee32d48054254e4d60677bb2b005721176d934bf79b5508184a2b4d05f	solver	parse marker impls
+src/clauses.blood:38:5	clause_line_end	while	1161a8a22046dad32a321e57e78da28b4e94ac833dd7f581e26b14bed72d3c83	solver	parse marker impls
+src/clauses.blood:38:11	clause_line_end	binary	01ab9831f6d724085e0529b656ccfdc29adbccdd99930f3a1f0fae21700de017	solver	parse marker impls
+src/clauses.blood:38:11	clause_line_end	binary	5e952c2e84ca3589fc499f2cd8100315a5cd9f01419a1e687d138fe78d492655	solver	parse marker impls
+src/clauses.blood:38:11	clause_line_end	binary	e3d8fc1aab28cf0a389fad58821328fdb20d1cc55b81c94cd7d0ed9c7aed9ff7	solver	parse marker impls
+src/clauses.blood:38:31	clause_line_end	binary	4561d4da9084aebdd6f16620e427c9024cd565ba830c951b32a939fbc8d1feaf	solver	parse marker impls
+src/clauses.blood:38:57	clause_line_end	binary	905951e0910e8f71e8e1ed034ca01de58c4cfe45954564487cf5ae3a5ff66b4e	solver	parse marker impls
+src/clauses.blood:39:9	clause_line_end	binary	c66097eede484b42402cd3dcb036297b4d3ad6b2eb1e62339349c70dd2b019f7	solver	parse marker impls
+src/clauses.blood:39:9	clause_line_end	assign	c66097eede484b42402cd3dcb036297b4d3ad6b2eb1e62339349c70dd2b019f7	solver	parse marker impls
+src/clauses.blood:44:5	clause_skip	while	afbd48c9676a0a33784c8cf4895e576dac1ebea6c973be225797cd0d3b3e162e	solver	parse marker impls
+src/clauses.blood:44:11	clause_skip	binary	01ab9831f6d724085e0529b656ccfdc29adbccdd99930f3a1f0fae21700de017	solver	parse marker impls
+src/clauses.blood:46:9	clause_skip	if	fdfc522e1b58d8913b2823054761bbafb9ab5f1d93557cbfc65d588a8b447b55	solver	parse marker impls
+src/clauses.blood:46:12	clause_skip	binary	9971fa0148cb791a3688989d34738f2c3f9b21a345e22b31e7512ffa3c4e5c42	solver	parse marker impls
+src/clauses.blood:46:12	clause_skip	binary	41c613e03b3173ae8e91a031f6be5e049080d5f6914ac864c42b3f4b06ff8ac4	solver	parse marker impls
+src/clauses.blood:46:23	clause_skip	binary	d6b6dea753943d377740fb8c394174972a58f1000f73fa0a7b240a3256decf88	solver	parse marker impls
+src/clauses.blood:46:24	clause_skip	binary	a83128c4692ba005204c61970acaf8f85dc39dab3903abf8e6ac063f24a09582	solver	parse marker impls
+src/clauses.blood:46:34	clause_skip	binary	da4a941571219a486d15a5760d8a45cbfb4cdb99594eb36eefca4fa43f7f761f	solver	parse marker impls
+src/clauses.blood:47:13	clause_skip	binary	c66097eede484b42402cd3dcb036297b4d3ad6b2eb1e62339349c70dd2b019f7	solver	parse marker impls
+src/clauses.blood:47:13	clause_skip	assign	c66097eede484b42402cd3dcb036297b4d3ad6b2eb1e62339349c70dd2b019f7	solver	parse marker impls
+src/clauses.blood:48:16	clause_skip	if	8e43e68ded9b23bfa7775d4431ba1df59b1ba9169f690f1708ed8b58ac668470	solver	parse marker impls
+src/clauses.blood:58:5	clause_take	if	1f9273eeb5c23220c388ea86b2321cd832bae894c72fcc4f67610c5015c8487c	solver	parse marker impls
+src/clauses.blood:58:8	clause_take	binary	7513498ee03a217f3b627caaf8e30c5824b8a5abfe08c5dad2f91152d7b93305	solver	parse marker impls
+src/clauses.blood:58:8	clause_take	binary	b6bf35b0d49a195b6e3d9c6df318fbd62a514f6efa150ed751aa997e68ae750d	solver	parse marker impls
+src/clauses.blood:58:29	clause_take	binary	95fde1d77790571288ba53f3e53702a582ebfbad406969aec448c78b971b0ee5	solver	parse marker impls
+src/clauses.blood:59:5	clause_take	binary	c66097eede484b42402cd3dcb036297b4d3ad6b2eb1e62339349c70dd2b019f7	solver	parse marker impls
+src/clauses.blood:59:5	clause_take	assign	c66097eede484b42402cd3dcb036297b4d3ad6b2eb1e62339349c70dd2b019f7	solver	parse marker impls
+src/clauses.blood:65:15	clause_keyword	binary	ea7f2b6dfc59a17891f9904a4e7ad1c3248ffd390022bebd34b7fc854398d707	solver	parse marker impls
+src/clauses.blood:66:5	clause_keyword	if	16e4e008d9421bea999e7e3ca7ca890b490b81dcb01aa3360037203945368d80	solver	parse marker impls
+src/clauses.blood:66:8	clause_keyword	unary	80ebdfaf9eee5983014638eb2d17a7b574c5118b7e40caad4a16b0385f8357db	solver	parse marker impls
+src/clauses.blood:66:9	clause_keyword	slice	a384698a448cba1efc1c3644c856757fe86767b36a725a15dec8b01cfe0e2ce7	solver	parse marker impls
+src/clauses.blood:67:5	clause_keyword	if	12f037e71dfae55e6acd3387ea3b622c6c0a123b183c81883a9081772bab4ca5	solver	parse marker impls
+src/clauses.blood:67:8	clause_keyword	binary	9c3a29a458f9edb74a29506c4022a4c5519842ee950964aa4d21ee8dd3766385	solver	parse marker impls
+src/clauses.blood:67:8	clause_keyword	binary	c5dc5fcce534f8928b7d2a70d87aea0dbe22000b12e85cd64f3f7ecbea58ae34	solver	parse marker impls
+src/clauses.blood:68:5	clause_keyword	assign	ddbd6f345ee9226cf8de969a09e42275d5492b03b07fa7fff19fd96cfedc235b	solver	parse marker impls
+src/clauses.blood:74:5	clause_name	if	cc554fa5a68485ce5ab5b8a9ccd52e1622a6d6c6dcb694e191642f40bbe663d8	solver	parse marker impls
+src/clauses.blood:74:8	clause_name	binary	7513498ee03a217f3b627caaf8e30c5824b8a5abfe08c5dad2f91152d7b93305	solver	parse marker impls
+src/clauses.blood:74:8	clause_name	binary	01c2ff9d968cbce395ca5dc185c0fc6bb57fa3ca15f66f3af4ece6cf92613b49	solver	parse marker impls
+src/clauses.blood:74:29	clause_name	unary	39bc7e8b5e9d5160b5f49be95a17528cae245a9859c11bafc7995698cd563640	solver	parse marker impls
+src/clauses.blood:76:5	clause_name	binary	c66097eede484b42402cd3dcb036297b4d3ad6b2eb1e62339349c70dd2b019f7	solver	parse marker impls
+src/clauses.blood:76:5	clause_name	assign	c66097eede484b42402cd3dcb036297b4d3ad6b2eb1e62339349c70dd2b019f7	solver	parse marker impls
+src/clauses.blood:77:5	clause_name	while	ed835892bc02caf7c3df6854235630ab1eccc279925ffcc079b247735064395f	solver	parse marker impls
+src/clauses.blood:77:11	clause_name	binary	01ab9831f6d724085e0529b656ccfdc29adbccdd99930f3a1f0fae21700de017	solver	parse marker impls
+src/clauses.blood:77:11	clause_name	binary	784cb804642c1233cf98195fdd9a07c2e13c2919e58c132e7014ca87e1c6ce7f	solver	parse marker impls
+src/clauses.blood:77:69	clause_name	binary	c66097eede484b42402cd3dcb036297b4d3ad6b2eb1e62339349c70dd2b019f7	solver	parse marker impls
+src/clauses.blood:77:69	clause_name	assign	c66097eede484b42402cd3dcb036297b4d3ad6b2eb1e62339349c70dd2b019f7	solver	parse marker impls
+src/clauses.blood:78:16	clause_name	slice	885cddf9eec1a6f8b691e0e5cd0abb1b9eac6bec1e5ec6b05f51e3a419859efc	solver	parse marker impls
+src/clauses.blood:79:5	clause_name	if	1fa09011487c8e008b5645a41c3eba1739881d63a0a707e216df8b057d322af8	solver	parse marker impls
+src/clauses.blood:79:8	clause_name	binary	5c613305fc2c9a61aec42a47b1b709106cd1e807ed35268fc814ad9843229d08	solver	parse marker impls
+src/clauses.blood:79:8	clause_name	binary	854a8355a18b88c61e79f816d278f5633b599371b2461f5433481ca1d6620586	solver	parse marker impls
+src/clauses.blood:79:8	clause_name	binary	52430cfb38088000419628f34ccc9a671ea5c7f1bbc60a56794ce3d87c3f35b2	solver	parse marker impls
+src/clauses.blood:79:25	clause_name	binary	c2d10539fc00b03a62c7dd3d7cb8646da2dc03a5cd36924026ef4b7893f68ec4	solver	parse marker impls
+src/clauses.blood:79:43	clause_name	binary	0429384e3918fb2bf314b8e28df6d0f1cffb1852550a5ca72261908dec12e5cd	solver	parse marker impls
+src/clauses.blood:84:17	clause_pattern	binary	44424630526a5784917559251764b156e89e3680662e84b6b2a108769ab86dbd	solver	parse marker impls
+src/clauses.blood:85:16	clause_pattern	if	ef249ed6bbc8d1f716401cf0b89512b3623bf68f033f9ebc7bfb793ad51e4756	solver	parse marker impls
+src/clauses.blood:85:44	clause_pattern	propagate	e160b673d9294070db9a403f6f73722c18cb8bf8d303fd82abf56fc6567f6708	solver	parse marker impls
+src/clauses.blood:86:21	clause_pattern	if	69cfe3ce5f7d6a550208b3beebef57132f181d0d0be91a522fcb3320e8a3c409	solver	parse marker impls
+src/clauses.blood:88:12	clause_pattern	if	2c74d929fee3ee5fe153eec465c3c5d7f33b040eab69a44d3fe3a95737c054ed	solver	parse marker impls
+src/clauses.blood:94:26	clause_pattern	table	4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945	solver	parse marker impls
+src/clauses.blood:95:5	clause_pattern	if	bd66ffb6826c4300e6de69086dec1c16a7a939419cdd96c78d2196d217a467c5	solver	parse marker impls
+src/clauses.blood:95:8	clause_pattern	binary	1faac2d34318cb539567196361776dd1df1f9fe12fe0933adc8d614274d28113	solver	parse marker impls
+src/clauses.blood:95:8	clause_pattern	binary	7cf2d087fd8a4ec340bfed2844082f373c235156938d127b56da950b15148601	solver	parse marker impls
+src/clauses.blood:95:22	clause_pattern	unary	ba856a9913f656e8299966f507d64ae36936dba9c049d26dda6e7479c3aaffef	solver	parse marker impls
+src/clauses.blood:95:23	clause_pattern	binary	bc95dc9206af3f93c4a16171ff5eb829a7d105b706f6f98c0ff135224517b4d6	solver	parse marker impls
+src/clauses.blood:96:9	clause_pattern	while	4f4eeaf33b9d8bc1d057393dae2a9cdba4543f4dbe02ad7bda5cc4ec06de9bfc	solver	parse marker impls
+src/clauses.blood:97:23	clause_pattern	propagate	4562d0724a4e649ab2daa122e044403a790b6353160b68c06e659d9e9565fbec	solver	parse marker impls
+src/clauses.blood:99:13	clause_pattern	if	aa9f437334b2a9bf20fa0891d337c8235e3fe9c893241c40e26d34b387026eb7	solver	parse marker impls
+src/clauses.blood:100:13	clause_pattern	if	46a436f85ed957555cb8c33ca6d69137974968f4d942a4ddb6cff2dfb8120958	solver	parse marker impls
+src/clauses.blood:100:16	clause_pattern	unary	f3f6137bcb234aebe180baee28fba56264bf8a65ca4257a79cf98f079eb42c2a	solver	parse marker impls
+src/clauses.blood:101:13	clause_pattern	if	aa9f437334b2a9bf20fa0891d337c8235e3fe9c893241c40e26d34b387026eb7	solver	parse marker impls
+src/clauses.blood:111:26	clause_impl	table	4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945	solver	parse marker impls
+src/clauses.blood:112:30	clause_impl	table	4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945	solver	parse marker impls
+src/clauses.blood:113:5	clause_impl	if	0591f217e1680d99eccd2cc6fe251bdd9945bf8e2cfba7251c331257e8250b6a	solver	parse marker impls
+src/clauses.blood:114:9	clause_impl	while	250214496f81fc095e4c07268c592757fd0fd7a5e4cd112ea8e13d3f8ecf054c	solver	parse marker impls
+src/clauses.blood:115:27	clause_impl	propagate	e160b673d9294070db9a403f6f73722c18cb8bf8d303fd82abf56fc6567f6708	solver	parse marker impls
+src/clauses.blood:116:13	clause_impl	for	42aaa7cd0c7d4a49a5141156a93aec044f0aadcc1dcae1f40fdf3c8e7acd8453	solver	parse marker impls
+src/clauses.blood:117:17	clause_impl	if	9c8aa3b82b1732b3b9d0917d2504d74eff43796bb20a9abe8aebb9f0985a37f9	solver	parse marker impls
+src/clauses.blood:117:20	clause_impl	binary	0a6a663c4f28564877517aa57911d1b6011e65c55b6a66ecc062b54f2d9a6f63	solver	parse marker impls
+src/clauses.blood:120:13	clause_impl	if	13962ebed38e4f8682cbca3c868e0ca06e11d37b6995eca115bed2fafc7c98fb	solver	parse marker impls
+src/clauses.blood:121:17	clause_impl	while	f18dd60c3d0791418a5e83398943b4b6653c650ac705dba2afde83c0e17a273b	solver	parse marker impls
+src/clauses.blood:122:32	clause_impl	propagate	1e145dacac11da4935a84334046c070b43d746f812930019c1d071fd439ff819	solver	parse marker impls
+src/clauses.blood:124:21	clause_impl	if	e17dbae178566f44f369221d0fcf12c1877a2835ad968e8cbf7b7c75566c21b1	solver	parse marker impls
+src/clauses.blood:124:24	clause_impl	unary	576b0573ae56dab780ef0ed3658d8a459a7b2832b593052dd99cc0e43108954f	solver	parse marker impls
+src/clauses.blood:127:13	clause_impl	if	75a00fcc5b1469a31824c79fb87bfdd5bca38fb65d7481c1de4b94f71f157977	solver	parse marker impls
+src/clauses.blood:128:13	clause_impl	if	46a436f85ed957555cb8c33ca6d69137974968f4d942a4ddb6cff2dfb8120958	solver	parse marker impls
+src/clauses.blood:128:16	clause_impl	unary	f3f6137bcb234aebe180baee28fba56264bf8a65ca4257a79cf98f079eb42c2a	solver	parse marker impls
+src/clauses.blood:129:13	clause_impl	if	75a00fcc5b1469a31824c79fb87bfdd5bca38fb65d7481c1de4b94f71f157977	solver	parse marker impls
+src/clauses.blood:133:16	clause_impl	propagate	1e145dacac11da4935a84334046c070b43d746f812930019c1d071fd439ff819	solver	parse marker impls
+src/clauses.blood:134:5	clause_impl	if	45ccc8fa0a9b4016ee7c2b3f6315a8f4a678820e0dc7d4b9779f0026ff5a8403	solver	parse marker impls
+src/clauses.blood:134:8	clause_impl	unary	e4a3c9cead50db67698c225e5e6d0f71b671a7a640bf92df2e3c0b250f6e990d	solver	parse marker impls
+src/clauses.blood:135:20	clause_impl	propagate	4562d0724a4e649ab2daa122e044403a790b6353160b68c06e659d9e9565fbec	solver	parse marker impls
+src/clauses.blood:137:5	clause_impl	if	17347c78c1ff53845ecb2dd9720547b3855cb28efe6bd5a1391d0f3fb1bf7778	solver	parse marker impls
+src/clauses.blood:137:8	clause_impl	unary	5e6c04a626d5b59f18f35a05463c4d311a771b82921f1b75f2f21ebe9e70705b	solver	parse marker impls
+src/clauses.blood:137:8	clause_impl	binary	bb4354598364a8d0f21335a01e864eb7d15c7729cba28e688011ae9844b7af4e	solver	parse marker impls
+src/clauses.blood:137:46	clause_impl	unary	e2da3ea7f02b22a9f2a45c56c287a29da60bee91ac91d9965d08d403358cf464	solver	parse marker impls
+src/clauses.blood:138:5	clause_impl	while	1f1a280064b7845e43e5fbcbb84b0404ccf60c5583a295f5db5855d9119f1383	solver	parse marker impls
+src/clauses.blood:138:11	clause_impl	binary	01ab9831f6d724085e0529b656ccfdc29adbccdd99930f3a1f0fae21700de017	solver	parse marker impls
+src/clauses.blood:140:9	clause_impl	if	c1dc5302a498b5d3e8805a9a979759d81acab1e1895c104ddfcb602074a02ec5	solver	parse marker impls
+src/clauses.blood:140:12	clause_impl	binary	28966ee46e5dbff3dd54c666d2e838b40beee4e1f5402e72cc80d4472ba13b42	solver	parse marker impls
+src/clauses.blood:140:12	clause_impl	binary	1927b1cc1905f2a97d7b5f514dd376ec02dcf2ee2c1b67cc47ec9582303bdb6c	solver	parse marker impls
+src/clauses.blood:140:12	clause_impl	binary	6169ab383a50bacba0f68e79709e5b90763ae31663d2f68d59e631c6586b5d14	solver	parse marker impls
+src/clauses.blood:140:23	clause_impl	binary	38fef0497ed659baa0256a1164bc29bab3090ccbe658c98f82a44729e3bd041f	solver	parse marker impls
+src/clauses.blood:141:9	clause_impl	if	503a8b149967bdcb401818ed4b0d4be14b1615af3f1cc09185ec43373840978a	solver	parse marker impls
+src/clauses.blood:141:12	clause_impl	binary	13387771716313b1e54dace5f2e49c326911ed1c26c4a6d829784fabd4d826b5	solver	parse marker impls
+src/clauses.blood:141:12	clause_impl	binary	9077621e0f3193aa0ffe41a9391c86765e6b7c02119740783efa943b44ccd260	solver	parse marker impls
+src/clauses.blood:141:23	clause_impl	binary	8c639ddfd483e973ad08b38b433d920a7ae40a2609e4d639b6dc9add3fa2f1c0	solver	parse marker impls
+src/clauses.blood:142:9	clause_impl	binary	c66097eede484b42402cd3dcb036297b4d3ad6b2eb1e62339349c70dd2b019f7	solver	parse marker impls
+src/clauses.blood:142:9	clause_impl	assign	c66097eede484b42402cd3dcb036297b4d3ad6b2eb1e62339349c70dd2b019f7	solver	parse marker impls
+src/clauses.blood:152:5	parse_clauses	while	1c4647deb78248845f8012e9ff54ab42c276e56d0b9d928289b707810be1ac62	solver	parse marker impls
+src/clauses.blood:152:11	parse_clauses	binary	01ab9831f6d724085e0529b656ccfdc29adbccdd99930f3a1f0fae21700de017	solver	parse marker impls
+src/clauses.blood:153:9	parse_clauses	if	5116ef4de6447bf21d2305d0134d866ec4d0f0cd3366dc31417f565f461895e8	solver	parse marker impls
+src/clauses.blood:154:13	parse_clauses	if	5e52df3f6155befbef22a13a07d8d3a4220fe388e7d259e07e22b85b27fca957	solver	parse marker impls
+src/clauses.blood:154:16	parse_clauses	is	e05701bd94b8d9b823065e57d9c203105bb923a8eb539314b0f82fcdec85e07c	solver	parse marker impls
+src/direct.blood:7:5	request_type	propagate	9d73849cf4e8a98c48b0f0462851a895006643d45ab5c352736e7c9f42caf769	compiler adapter	compiler process and channel
+src/direct.blood:8:5	request_type	propagate	5c0b4fd9d5c398c1169098563c59b0f769bcffee6d0328fa1ce8fa34d719c326	compiler adapter	compiler process and channel
+src/direct.blood:10:5	request_type	while	073ab9bc2db5730c231e98931a7516de37fa1af72299e5d2ea447762b63f7fd4	compiler adapter	compiler process and channel
+src/direct.blood:10:11	request_type	binary	ff5ffddc3251fa6a9fd74c55aeb4f71c917d698bdc388e97f6221214435d2924	compiler adapter	compiler process and channel
+src/direct.blood:11:9	request_type	if	a95d91ed4d90a98402b99729d7c73843393321eeaefa4ded66726f02a17a1bd1	compiler adapter	compiler process and channel
+src/direct.blood:11:12	request_type	propagate	17863aeb70934974cbedc62325cede6b7be786caf3a866aa4ca7f07aeaf1c9b5	compiler adapter	compiler process and channel
+src/direct.blood:11:12	request_type	binary	a1730b5faf77bd170945605bac60a89176b16ef3d25662d0781ba8454637ceab	compiler adapter	compiler process and channel
+src/direct.blood:12:20	request_type	default	e8be3b5b9bbd9ffdfe14e79972d5bd3db8e1c7d2ba9b57385e1c57062f1b5e84	compiler adapter	compiler process and channel
+src/direct.blood:13:9	request_type	if	d0339c4c6e456c4dfa98dd60d280a539ed7dd58fb36aa991660c31ca051ba659	compiler adapter	compiler process and channel
+src/direct.blood:22:5	launch_driver	propagate	9397e498d25126b0d948a69a8d8067c83d1c8d863707914d09f727c6e1f50fd4	compiler adapter	compiler process and channel
+src/direct.blood:22:74	launch_driver	table	4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945	compiler adapter	compiler process and channel
+src/direct.blood:25:5	launch_driver	propagate	334682d3bc365d566eb449d86f97374ebae30a00472d6d37babd796a9678ef89	compiler adapter	compiler process and channel
+src/direct.blood:33:17	direct_worker	propagate	b364a5ac1fe6e7866fb1daa152ead8206406d476aa398b672ef332e4912e6695	compiler adapter	compiler process and channel
+src/direct.blood:35:37	direct_worker	table	4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945	compiler adapter	compiler process and channel
+src/direct.blood:36:17	direct_worker	propagate	79ef837413cde1d574bde9abf1df7c677618090a893f720fd51cea8b3dc49068	compiler adapter	compiler process and channel
+src/direct.blood:36:17	direct_worker	default	4055ef08dc0e511ca2ffefe7d44dbdce856bca2d45a132939191499fc9f79fc8	compiler adapter	compiler process and channel
+src/direct.blood:38:17	direct_worker	default	161c85013edeb847b591999c4a662430bdb7c721326528e00f60f47fef615daa	compiler adapter	compiler process and channel
+src/direct.blood:39:5	direct_worker	if	c642e353c42ca19d9e8fc66af5d399f4a1c0dc6d7ef774d9d1b90d9313afa81a	compiler adapter	compiler process and channel
+src/direct.blood:39:8	direct_worker	default	567c4e95dc2ca37263c80901ae94be29cf23350034c194fe23af9b1df76cdb9e	compiler adapter	compiler process and channel
+src/direct.blood:39:8	direct_worker	binary	97a99956e719e083c404335b9a884b25219547d6c4e066104fb24900c78d9057	compiler adapter	compiler process and channel
+src/direct.blood:39:9	direct_worker	propagate	6abc47884be4bd6ae3e2549c533a85967e48ea277fcdb2fff3d9da3cc2486aed	compiler adapter	compiler process and channel
+src/direct.blood:40:37	direct_worker	table	4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945	compiler adapter	compiler process and channel
+src/direct.blood:42:19	direct_worker	try	d75adb287479e7843f9f176115c873159d963f46f8225a4575e24ba5575632e7	compiler adapter	compiler process and channel
+src/direct.blood:42:25	direct_worker	propagate	91189477f4e1391dc0dd4f537072c6603347bb79aad226572b4e152926703452	compiler adapter	compiler process and channel
+src/direct.blood:45:13	direct_worker	assign	dceb628f1357fd3a952739b62a46a66a0721ec73bb3d132cd7b02b21c1c8e8ba	typed projection	InputRule: install boot response
+src/direct.blood:45:30	direct_worker	table	4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945	compiler adapter	compiler process and channel
+src/direct.blood:46:13	direct_worker	assign	72639947d175238eb23bf4044d624bc735df647b1c1b5bb1fc8f3007b23759e5	typed projection	InputRule: install boot response
+src/direct.blood:47:13	direct_worker	assign	5ba718bad15693bd27bc35cdc641f6bc0f7cc9709191c40ae488af5bba78b715	typed projection	InputRule: install boot response
+src/direct.blood:49:23	direct_worker	is	5453b6639782f1998c19305a57f5069e39dbe57f7a8502b6a05cd0879b6bbdfa	compiler adapter	compiler process and channel
+src/direct.blood:49:23	direct_worker	binary	5dd16008233887d441d30e8567f85fa15d35a85fa5a1fc2356c2235e3fedf380	typed projection	ForecastRule: consume prediction flag
+src/direct.blood:50:9	direct_worker	if	dbd860f3bcb6eecdacde2e349e1325be1cb437386979edb35af10dca665d20f4	compiler adapter	compiler process and channel
+src/direct.blood:50:12	direct_worker	unary	435154b5577d85a3a4ff2e52c339f7e69d91f764294c7742aa9661222a8b3257	compiler adapter	compiler process and channel
+src/direct.blood:51:9	direct_worker	assign	0276c3469abc166d70a394794b9763d803682cc7124310396e71e31cc3222a8a	compiler adapter	compiler process and channel
+src/direct.blood:51:18	direct_worker	table	4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945	compiler adapter	compiler process and channel
+src/direct.blood:53:73	direct_worker	table	4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945	compiler adapter	compiler process and channel
+src/direct.blood:54:24	direct_worker	propagate	cb7b249abad22c62db6df16524e85673337c1af6dc3f9d730cc1989dc53798d4	compiler adapter	compiler process and channel
+src/direct.blood:54:24	direct_worker	default	2bc864fcb5a0095882828b772af9ff8bf00e4cd4ef9414e4a20e3db9a7914e51	compiler adapter	compiler process and channel
+src/direct.blood:56:13	direct_worker	if	95e32eb52690336e7634f34d782bc2f3abebd4dd5c988bfb33d9a02975b6c168	game schema	ForecastLayout: complete forecast required
+src/direct.blood:56:16	direct_worker	binary	ef972ce950dd10d942888375ab5032b7bb463527821893e98abf2f22f63d1686	game schema	ForecastLayout: complete forecast required
+src/direct.blood:57:27	direct_worker	default	c30bb0ba8d29b6855322d0d9fba337280282ba2fe15dcee47056a7466fa49421	compiler adapter	compiler process and channel
+src/direct.blood:58:13	direct_worker	if	a86524276ac3e97f8d9a535d3f472415273da3f3db2e9068b7f96ee82126bf41	compiler adapter	compiler process and channel
+src/direct.blood:58:16	direct_worker	default	64e7b57ba1d0fa303d233a771492c1e4837b6a72e28327ab62ad636a644eebd5	compiler adapter	compiler process and channel
+src/direct.blood:58:16	direct_worker	binary	d51b5c1c3e18773a6185aed2343ac9f37cd77b77f034d8dee47efddac8095f84	compiler adapter	compiler process and channel
+src/direct.blood:58:17	direct_worker	propagate	fe90b42dc05a3f74d524455c31636a05f86253519f89c785e9853d208d79ec0d	compiler adapter	compiler process and channel
+src/film.blood:15:23	ReelData	table	4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945	codec	wire encoding
+src/film.blood:18:5	wire_nat	if	1383bc21e68ea066e4809def66d854c4acdebd998a703703b2e077e7d1d93faa	codec	wire encoding
+src/film.blood:18:8	wire_nat	binary	a9c155a4ac31b873d959eb65a556b4a827bf5bd8f91f3c518c7e0cb4e29f2ab4	codec	wire encoding
+src/film.blood:19:15	wire_nat	if	b051400efa7ec13a34bc1e65d02de62819f5f782720e85d83dac9feda200e6f0	codec	wire encoding
+src/film.blood:19:18	wire_nat	binary	de62be30a33deda21f38978ebed833b402f4d69034d37f1b2a780d369de8e664	codec	wire encoding
+src/film.blood:19:18	wire_nat	binary	be781b88282530bdd73ac97f796c46c7752208af4af97c591d75831ebdc18c5f	codec	wire encoding
+src/film.blood:20:5	wire_nat	format	6cb1569cd5fb5fcea3bb83f7df2f766dfebd9f65373f4f6a785f7dfc2751bfa3	codec	wire encoding
+src/film.blood:20:6	wire_nat	hole	5256b7274f2dc20d1bf035fde4ca99e46dc44fa805c4d287aa112765bd0e994c	codec	wire encoding
+src/film.blood:20:13	wire_nat	call	eb0f9b0133d4694db0a8c383df283e3d9878316ffafeafabca17bb5f717c456a	codec	wire encoding
+src/film.blood:20:13	wire_nat	hole	eb0f9b0133d4694db0a8c383df283e3d9878316ffafeafabca17bb5f717c456a	codec	wire encoding
+src/film.blood:20:22	wire_nat	binary	7bf009eaa3f23ec6f0a08892c53f06b21290bcc60185691d61dd580c376a8cd7	codec	wire encoding
+src/inference.blood:8:27	Plan	table	4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945	solver	unification and work queue
+src/inference.blood:9:31	Plan	table	4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945	solver	unification and work queue
+src/inference.blood:14:24	Rules	table	4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945	solver	unification and work queue
+src/inference.blood:19:5	slot_for	for	22334a203f1adb1cb1a8ae4158371e0dd5cabc7044f97eb5309d02d430688336	solver	unification and work queue
+src/inference.blood:19:31	slot_for	if	6be13bfd29479dd0aeaa724b8359ca9151f9cd23aa4835bac5986e394b94400e	solver	unification and work queue
+src/inference.blood:19:34	slot_for	index	4156fe3e6033612addf3a41f3d48f5fe27d6d5714f7e1a4ad730320bce71b230	solver	unification and work queue
+src/inference.blood:19:34	slot_for	binary	be9a0f04c5f98f353fd1675c3bd574890805c84111671d3a889afa6b7e12aa53	solver	unification and work queue
+src/inference.blood:23:16	lower_pattern	index	5e46abeea7ed7b101e9b957d0c8c678b5296fe176e1a89280e7ac4a87df93b32	solver	unification and work queue
+src/inference.blood:24:5	lower_pattern	if	3d837b0f5f17f199141a2b69c2a4cb62a21fa61b71d6c69ffe8cf3c87c9b79df	solver	unification and work queue
+src/inference.blood:24:8	lower_pattern	binary	6f7c13836975b79f0d14b5d22ddbac9b1aef82ef2775f3b23f04b934d2faa52d	solver	unification and work queue
+src/inference.blood:24:8	lower_pattern	binary	eb340025ee299ae4bad6b3aa6ec29370ae4707d65465105bcb783636f3f7af2e	solver	unification and work queue
+src/inference.blood:24:32	lower_pattern	is	fc0d5f03f5bb0447ea4c3c52b7d3f2ef36164ee9b0bbbca7e67b9f7e37fe01c5	solver	unification and work queue
+src/inference.blood:25:26	lower_pattern	table	4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945	solver	unification and work queue
+src/inference.blood:26:5	lower_pattern	for	34f7921e9bd85b2becc1138b8435383f51f9efeac450d5da4e28c1072fb6e65b	solver	unification and work queue
+src/inference.blood:33:5	compile_rules	for	12601ce883cf549b931d42c7ac86180148de9a7a2eab0be676c05d896af15ff8	solver	unification and work queue
+src/inference.blood:35:9	compile_rules	for	2f2e0e7062a0e2ebe4403d1878ba04448da0661e163a0761852dc79c61ba38f0	solver	unification and work queue
+src/inference.blood:38:9	compile_rules	assign	e0161172228b641799514a4cb8c29c80ae199e33204045446249a3d043cf4742	solver	unification and work queue
+src/inference.blood:39:9	compile_rules	assign	81bb730881663690c3963361b17dcceb00b18dcf0271ad7714391c2dda22e7c2	solver	unification and work queue
+src/inference.blood:40:9	compile_rules	if	2905af5f8cda33af210ca71ccde7a903af3925e4b27383ad2f3977c97d73382f	solver	unification and work queue
+src/inference.blood:40:12	compile_rules	index	1bae75c678600d35bd96b95bff3da2d287d2ffcc0b3b3fc9f17533702ae715b8	solver	unification and work queue
+src/inference.blood:41:9	compile_rules	for	1a696a2ab1e23935255f58f5715fed052a5b4ae2b4cd6837e8be3ad733cbfecf	solver	unification and work queue
+src/inference.blood:42:27	compile_rules	default	e7683c1abf9c56ee2bfdff147a0cf5435286372247a69597a26cec4932866b48	solver	unification and work queue
+src/inference.blood:46:19	compile_rules	format	0a8934242234059b5d9550f26a7da99124c173f5900003ddead4e5a89bd7bafb	solver	unification and work queue
+src/inference.blood:46:22	compile_rules	index	277e934a7d7130af94d3fb745428734b11d11525dcf2efddfe578ac6d30e1f07	solver	unification and work queue
+src/inference.blood:46:22	compile_rules	hole	2987593e74423f27df5e0cea78bf723b4a408808226c6c25d42a8ce711b1864f	solver	unification and work queue
+src/inference.blood:46:44	compile_rules	index	1bae75c678600d35bd96b95bff3da2d287d2ffcc0b3b3fc9f17533702ae715b8	solver	unification and work queue
+src/inference.blood:46:44	compile_rules	hole	7c314c43c648558ae9e239ef35b35afdf91fa1a822fc21c2f283d959b7b7c1a6	solver	unification and work queue
+src/inference.blood:47:29	compile_rules	call	73f605c85f50117b174885014782c261fb23f1120430cd9a11cf74ca43ea7c8a	solver	unification and work queue
+src/inference.blood:47:29	compile_rules	default	7a2783952e9d9b66541a659bf3f70c7c4ece874f6d01be17b950c1a6f90c466f	solver	unification and work queue
+src/inference.blood:47:60	compile_rules	table	4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945	solver	unification and work queue
+src/inference.blood:58:27	ArenaTypes	table	4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945	solver	unification and work queue
+src/inference.blood:59:23	ArenaTypes	table	4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945	solver	unification and work queue
+src/inference.blood:60:23	ArenaTypes	table	4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945	solver	unification and work queue
+src/inference.blood:61:29	ArenaTypes	table	4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945	solver	unification and work queue
+src/inference.blood:65:5	install_nodes	for	8de345ccd8f12da82c272069dc09005fbc7c4a6be6af5bb704f84224cd2bdf3d	solver	unification and work queue
+src/inference.blood:74:5	root_slot	while	f0d57596ecc85d1ebd7842b5fe745ccbd6449d3e94f57068ff31cbda5bbc0f67	solver	unification and work queue
+src/inference.blood:74:11	root_slot	index	7b9a5f68260ad65ddca058913cf82ebb5d381e7bdeb3b4f2b03584dac4ae13a0	solver	unification and work queue
+src/inference.blood:74:11	root_slot	binary	c99dec31846e3aa768e0798d8b167355678e917b3055bd3a79d5e5febb9265d8	solver	unification and work queue
+src/inference.blood:74:31	root_slot	assign	5df081ba497bf5547cc975d00d2110423142f2e34cbfb53c7e8fd0e5e7a29057	solver	unification and work queue
+src/inference.blood:74:36	root_slot	index	7b9a5f68260ad65ddca058913cf82ebb5d381e7bdeb3b4f2b03584dac4ae13a0	solver	unification and work queue
+src/inference.blood:79:5	contains_slot	if	9e5b2e6a4779c64bb5d13aab7924e885aabda89c349cd7a324e26e658cea98ae	solver	unification and work queue
+src/inference.blood:79:8	contains_slot	binary	1e0c72ce712ed3dfa5bb04328778051bdfd75738befee7aca81393317d560cb9	solver	unification and work queue
+src/inference.blood:79:8	contains_slot	binary	394a7f0ac6856bf514015b6e5fe51321ad41f43b72a1cabd6f51bb5cf4db6dd6	solver	unification and work queue
+src/inference.blood:79:23	contains_slot	binary	c55b2e658a4170cdb5067a874483418a4550e0a51bdefc4ec1874760e2777fde	solver	unification and work queue
+src/inference.blood:80:5	contains_slot	for	935abdf758143e46f0ea7f673e5d1335b5d3d66e082046f92afb3892662a6ca9	solver	unification and work queue
+src/inference.blood:80:18	contains_slot	index	9e690224ba1337f7f4770c58bd4cdad880fec97e7f79edf52da1a1cdd67db2db	solver	unification and work queue
+src/inference.blood:81:9	contains_slot	if	9cd1e175ee642e5671ea672039d14822edcc2bcc7b70297bf5d7d7498462ad71	solver	unification and work queue
+src/inference.blood:81:28	contains_slot	index	881336a103c4a278aeb3eb667f83b6b9ce869699e8fca94645c2559b16634431	solver	unification and work queue
+src/inference.blood:81:28	contains_slot	binary	22d06141cb3d71a0d80d77086ea2587cda56dd1be9a6664ac3fb68a0a3465d70	solver	unification and work queue
+src/inference.blood:81:52	contains_slot	binary	9a7e52eff51130a05e3fb5e66e392302a5b791aaa3cae74ca67ab165ae05420e	solver	unification and work queue
+src/inference.blood:86:5	unify	if	2b7abcf344d87b234dba83420e8df830e10f04ea180f116184aef863139b6434	solver	unification and work queue
+src/inference.blood:86:8	unify	binary	c55b2e658a4170cdb5067a874483418a4550e0a51bdefc4ec1874760e2777fde	solver	unification and work queue
+src/inference.blood:89:5	unify	if	12757d0f58aec1ae87a6d1c73d10d204a4584c792baeab9d80b9f4641cd4c4d3	solver	unification and work queue
+src/inference.blood:89:8	unify	binary	73b8dfdcb2a3f4a8bd4b51b2515655f312edd40c5cabd8ef4a30bad93d84f640	solver	unification and work queue
+src/inference.blood:90:5	unify	if	d3f6fdfad15ff2c0950d2ae576a64b810fcd521791fb3f74159c5025e34f8018	solver	unification and work queue
+src/inference.blood:90:8	unify	index	9e690224ba1337f7f4770c58bd4cdad880fec97e7f79edf52da1a1cdd67db2db	solver	unification and work queue
+src/inference.blood:91:9	unify	if	7781b776dd7c04bb93d8bf9e89f1eb6cb220be2a198550c84a6f06d8ca4e2c12	solver	unification and work queue
+src/inference.blood:92:9	unify	index	97bbade644b73b84c78483ee58e8ecca5e2e6456bc6e7a44ffa42cff87465d5e	solver	unification and work queue
+src/inference.blood:92:9	unify	assign	bf4444a3a1db57a5908081e05688361880a050c0633eeb0718e2fd4e1bdbdec6	solver	unification and work queue
+src/inference.blood:95:5	unify	if	1cf07305521e8799d34635d3af7f6ceaffb02679d8cd1f6b834e639dcb2a45a3	solver	unification and work queue
+src/inference.blood:95:8	unify	index	d550edc6e216c9708a1a736930fc4cd0966e1a18a03b273021d1aa125aa37764	solver	unification and work queue
+src/inference.blood:96:9	unify	if	4196630a2807b50fa94d90c2a8e0229c2ad76daf30c587d7be173c78dd339fa3	solver	unification and work queue
+src/inference.blood:97:9	unify	index	a47df1397c5c4fe0fbbf3afe7cbd9b9326d9731b3b2ef2f029c1b1e8cf8639bc	solver	unification and work queue
+src/inference.blood:97:9	unify	assign	533214ee9b4676d152b677629bc8b1fb1cbfdc982e1672063203cb7864706b98	solver	unification and work queue
+src/inference.blood:100:13	unify	index	9e690224ba1337f7f4770c58bd4cdad880fec97e7f79edf52da1a1cdd67db2db	solver	unification and work queue
+src/inference.blood:101:5	unify	if	f5266f58388e27fabe94e5426707e99f2afcc0375cc80fc78051c650d250785c	solver	unification and work queue
+src/inference.blood:101:8	unify	index	9e690224ba1337f7f4770c58bd4cdad880fec97e7f79edf52da1a1cdd67db2db	solver	unification and work queue
+src/inference.blood:101:8	unify	binary	3e7083a590ceb7cf4d15a2abdcbf561b873e955dce97e072b9df65e77c8a6a4d	solver	unification and work queue
+src/inference.blood:101:8	unify	binary	d96ea740ca2c793807d7b3aa10a52192a1b28b12fcb272861e13b485b8b6d7ef	solver	unification and work queue
+src/inference.blood:101:27	unify	index	d550edc6e216c9708a1a736930fc4cd0966e1a18a03b273021d1aa125aa37764	solver	unification and work queue
+src/inference.blood:101:46	unify	binary	eae51a3256b5abb0456319f02f569cc1e706527a65143d79324be15de74a876c	solver	unification and work queue
+src/inference.blood:101:51	unify	index	d550edc6e216c9708a1a736930fc4cd0966e1a18a03b273021d1aa125aa37764	solver	unification and work queue
+src/inference.blood:102:5	unify	for	6484d3bc983210e0f83ee1818dd0ee4aaf6319a4ce74ccd76b32ee3446ec4086	solver	unification and work queue
+src/inference.blood:103:17	unify	index	881336a103c4a278aeb3eb667f83b6b9ce869699e8fca94645c2559b16634431	solver	unification and work queue
+src/inference.blood:103:17	unify	binary	4af05571861b2f7e1ee781743cd10560f2d11c2b53c840ab07c80661ef66913b	solver	unification and work queue
+src/inference.blood:103:28	unify	index	9e690224ba1337f7f4770c58bd4cdad880fec97e7f79edf52da1a1cdd67db2db	solver	unification and work queue
+src/inference.blood:103:28	unify	index	9a53871f2b0e3a3fa3de28c9e90ff72ca7bec8b2787c7ab974efea04f71a55f5	solver	unification and work queue
+src/inference.blood:104:17	unify	index	2404c7aba320c6d5333c19b9f7f2b92267f8640d22be0a23acfead340162d15a	solver	unification and work queue
+src/inference.blood:104:17	unify	binary	28629f6a7e933ff96dd61f3d4df3eb4577760152eeb8a8e3279b6395b30810f8	solver	unification and work queue
+src/inference.blood:104:28	unify	index	d550edc6e216c9708a1a736930fc4cd0966e1a18a03b273021d1aa125aa37764	solver	unification and work queue
+src/inference.blood:104:28	unify	index	b496f3845d663efd24b3588b0ea5789749f5fb9e1fe43741019bcc1c265d99fa	solver	unification and work queue
+src/inference.blood:105:9	unify	if	dc7bf486410a8acea8a39ce330da88987fbae44f3d19d282860c90e46d319b23	solver	unification and work queue
+src/inference.blood:105:12	unify	unary	fe9cb944bd996fc66fd35fb743a3fec74426243c4c2c617b632e9b799fe81f92	solver	unification and work queue
+src/inference.blood:105:29	unify	binary	9a7e52eff51130a05e3fb5e66e392302a5b791aaa3cae74ca67ab165ae05420e	solver	unification and work queue
+src/inference.blood:114:15	fits	index	50d0a980733dfb1defe9e42fa9a14991c3a8ca1db4c0c69437b0969eca5086ac	solver	unification and work queue
+src/inference.blood:115:5	fits	if	07abb09f4c4ba3f576e5dc47b1dc6d2e4faab3ea6b1db5c0c97f3dc759283c19	solver	unification and work queue
+src/inference.blood:115:8	fits	binary	982c6960e67cb77e0c4a3ce718a28e6cd1e386d4b296b312071e262538b2d1c9	solver	unification and work queue
+src/inference.blood:115:31	fits	index	9e690224ba1337f7f4770c58bd4cdad880fec97e7f79edf52da1a1cdd67db2db	solver	unification and work queue
+src/inference.blood:116:5	fits	if	970e19cb59cc0a52fe5d844c35a25032b381cddda962714919e6994b39358395	solver	unification and work queue
+src/inference.blood:116:8	fits	binary	94be30645e3f8706cea04fb7839fec43a004e8c4e5d84167b0f85fd065d3e2d5	solver	unification and work queue
+src/inference.blood:116:8	fits	binary	79b9d58d5d36b524039af36f66a676cb9bb5748f83e1f9c2ba76e084f6535df2	solver	unification and work queue
+src/inference.blood:116:20	fits	index	9e690224ba1337f7f4770c58bd4cdad880fec97e7f79edf52da1a1cdd67db2db	solver	unification and work queue
+src/inference.blood:116:39	fits	binary	65e6ff7a90bf58059775df89ee813128a1ab6ea4b15601ecbc4a9afa2df6d407	solver	unification and work queue
+src/inference.blood:116:57	fits	index	9e690224ba1337f7f4770c58bd4cdad880fec97e7f79edf52da1a1cdd67db2db	solver	unification and work queue
+src/inference.blood:117:5	fits	for	359f15236e35061cd190adb2c22e085456bd98991535279920ed8d5d341a641f	solver	unification and work queue
+src/inference.blood:118:9	fits	if	d136e88dabd58ab80cbc3ebad1faed10374cd208251399dd7fb59b440a2f0fcd	solver	unification and work queue
+src/inference.blood:118:12	fits	unary	738a312df6c13a571be7fccc1fe5915f2b7d4530777dc4e1df00495170c65547	solver	unification and work queue
+src/inference.blood:118:20	fits	index	881336a103c4a278aeb3eb667f83b6b9ce869699e8fca94645c2559b16634431	solver	unification and work queue
+src/inference.blood:118:20	fits	binary	4af05571861b2f7e1ee781743cd10560f2d11c2b53c840ab07c80661ef66913b	solver	unification and work queue
+src/inference.blood:118:31	fits	index	9e690224ba1337f7f4770c58bd4cdad880fec97e7f79edf52da1a1cdd67db2db	solver	unification and work queue
+src/inference.blood:118:31	fits	index	9a53871f2b0e3a3fa3de28c9e90ff72ca7bec8b2787c7ab974efea04f71a55f5	solver	unification and work queue
+src/inference.blood:118:52	fits	index	c116ccde313e3c3ee3274deea2b90203941c2282f1419772af1dfc5481e5901f	solver	unification and work queue
+src/inference.blood:124:5	solve	while	b5969b20d7c9b5e426769fc6dd26787e609155dce3b424d800e09f1571308989	solver	unification and work queue
+src/inference.blood:124:11	solve	binary	b4d286cfcfc77e2e970dd91bafd340b8304bf23720b72aa9ec6177fb6c9abff4	solver	unification and work queue
+src/inference.blood:127:9	solve	for	5adeaba74b4595bbe9db598905f6627d21f9ff2a4c317b3c553b574dd4449b90	solver	unification and work queue
+src/inference.blood:128:23	solve	index	20384b5a54d7fb86468cbb31420fbf60561090ed7ae5540a05621e5a4a215f98	solver	unification and work queue
+src/inference.blood:130:24	solve	index	9e690224ba1337f7f4770c58bd4cdad880fec97e7f79edf52da1a1cdd67db2db	solver	unification and work queue
+src/inference.blood:131:13	solve	if	d8448de5fa3922dcb93fe43486540daff56b776c96d7400d76b7434fa733d657	solver	unification and work queue
+src/inference.blood:132:23	solve	format	75f8d726c53d6197a72afc62c6b1270b6bb5c8a1ee1fb2d04388be3bcd65e64d	solver	unification and work queue
+src/inference.blood:132:26	solve	index	13a6d3a95ee12f983c4ea454063daf77691dc9e778b873f17a5f5f5a7d7e1c81	solver	unification and work queue
+src/inference.blood:132:26	solve	hole	9c022e4f15049813bbd85a39c198d13ea9021e2ceb830fea2872183b61d56355	solver	unification and work queue
+src/inference.blood:132:50	solve	hole	38a30440f20648d7a5d36eb06f72903fc4aa7f528a18d814d494ea67a38d2e54	solver	unification and work queue
+src/inference.blood:133:23	solve	call	73f605c85f50117b174885014782c261fb23f1120430cd9a11cf74ca43ea7c8a	solver	unification and work queue
+src/inference.blood:133:23	solve	default	8f836882d49e742ba115e01f8d1f6fc7e146ce80a4d87b46e06e2e4132daa070	solver	unification and work queue
+src/inference.blood:136:13	solve	for	937426fb7074cfa589e5584b20ec6560650e7a7fc1520583f1049090678e7de0	solver	unification and work queue
+src/inference.blood:137:17	solve	if	8cfd619f5e8ea6973b971c1c716ee35df19798f0aec91abf00d82f03bb99db31	solver	unification and work queue
+src/inference.blood:137:29	solve	index	c51125f7abf2afeec4d6f55036b5a3c8004fb04452b1a7c8228c5fd19e8d86c2	solver	unification and work queue
+src/inference.blood:137:45	solve	index	c51125f7abf2afeec4d6f55036b5a3c8004fb04452b1a7c8228c5fd19e8d86c2	solver	unification and work queue
+src/inference.blood:138:21	solve	binary	10d2395ef5006eebd300704f5d7cce79eab0c5451565473688f4d3b6f8515216	solver	unification and work queue
+src/inference.blood:138:21	solve	assign	10d2395ef5006eebd300704f5d7cce79eab0c5451565473688f4d3b6f8515216	solver	unification and work queue
+src/inference.blood:139:21	solve	assign	78a1d5912d8d05f6123520e10a2c7a0e36d2a44fe69d2cf7cce2087032aff618	solver	unification and work queue
+src/inference.blood:142:13	solve	if	82647548ce5bb02cd7c0aba2420ea0f43c7b65eaab27bc6f900f713afa517dd9	solver	unification and work queue
+src/inference.blood:142:16	solve	binary	11a81c2bcc25eaca87cd40187c26bc06ec1c098f7eb7f8f8ca7a29460117a53c	solver	unification and work queue
+src/inference.blood:143:13	solve	if	d22e1326f0cc40a11e6bf52610b84f84d2c2c36c405193f4482791d43875c321	solver	unification and work queue
+src/inference.blood:143:16	solve	binary	c2d278d7fb9747a44f65da60f81543a1790f0eb5dee9e5fbd2e4215601a58d0f	solver	unification and work queue
+src/inference.blood:144:21	solve	index	c1999ff29c5f6c2f53dd15c019b4e0aa9cf89c1c85c0a242b823a019ebd8c299	solver	unification and work queue
+src/inference.blood:147:13	solve	if	4341406aa43b7d31a0aed81574f33631d198dcfa9d5387e4be5415269499e29e	solver	unification and work queue
+src/inference.blood:147:16	solve	unary	39ea8a012a05ce51207906a20534dace08d55c09f036fdbb75d84dbeedccb71f	solver	unification and work queue
+src/inference.blood:147:16	solve	binary	2f238b77525086ef28b59d2e125dae6b94caadfdcb2192b342ef159a036b0a82	solver	unification and work queue
+src/inference.blood:147:31	solve	binary	6b2ccfd7e8fa798e3d57b7d276b3d88d9276ebd6a6319a217be4470687544697	solver	unification and work queue
+src/inference.blood:147:53	solve	unary	83c3ce4c8b06632cdc7f444ed3ae6b258c2471ad45e6679f9bb93d37b205ddd3	solver	unification and work queue
+src/inference.blood:147:68	solve	binary	d3409058e979276c69591f6163ea0b2f5c63cc553d0557d369257dc64a4627ff	solver	unification and work queue
+src/inference.blood:148:13	solve	for	24c84b676ff9c31c47d9882e327794f5b1d3155c4de808b388e2504a59ff2ad2	solver	unification and work queue
+src/inference.blood:149:51	solve	binary	fe1a9946796370806b6dd7657bc99277c184ce672fa7e31cdf1329fb212b2793	solver	unification and work queue
+src/inference.blood:149:72	solve	binary	e4d59ddbbd3a67891dbf6667cc0d170853778db6533f7fb56ffa990a1c1bf036	solver	unification and work queue
+src/inference.blood:151:13	solve	assign	a6cb1dc3b91b75da2e8d358240a2a129f7352bc05db4d3b344ee0043af5484d4	solver	unification and work queue
+src/inference.blood:152:13	solve	if	09440017683ea46e6a4262ca4e4e7078a480d10ba1c966cdaff217d873a1cff3	solver	unification and work queue
+src/inference.blood:152:16	solve	binary	c36421a7fb1e73d7072d8b5ce342f23c3356e8a5359e33e7f629de39b4f6d6a7	solver	unification and work queue
+src/inference.blood:152:16	solve	binary	b8da8a96b8ef67d1b69393896a06222f613c7f3e2387a166cd6d29fa8b123db4	solver	unification and work queue
+src/inference.blood:152:43	solve	binary	64750aaf7d4ed96d3e160d874fba494c22e472b64a8895a4c653a3ab80ee2db2	solver	unification and work queue
+src/inference.blood:154:9	solve	if	2e487928cbe96de331f73c0085455450e62e4b8d15ec6671633cde902bc08179	solver	unification and work queue
+src/inference.blood:154:12	solve	unary	ea152e753cb8ec5bd21ec5eecdac7151f526e0c92e8f7d5fc26809690ecf8b1b	solver	unification and work queue
+src/inference.blood:155:9	solve	assign	29e562b6fc56d9940fe63dd428b98958b4d34ffde2e6ed3cdd71c34682c8daf9	solver	unification and work queue
+src/inference.blood:160:5	write_type	if	f0cee0061d344463a885628a896d080bee958419384255c36919fa21cefc528f	codec	serialize or load type terms
+src/inference.blood:160:8	write_type	binary	c55b2e658a4170cdb5067a874483418a4550e0a51bdefc4ec1874760e2777fde	codec	serialize or load type terms
+src/inference.blood:160:8	write_type	binary	076c6f0cee32cfc91098572d4029b86b462052e2b86d82142fa09e0c709abef5	codec	serialize or load type terms
+src/inference.blood:160:23	write_type	binary	1ca1181c8790465f2c38e39527663aa2aa5a6a98727413993339f5de903feb02	codec	serialize or load type terms
+src/inference.blood:162:16	write_type	index	c51410827c63ecbb6de3e13e501e81b2073d6fb5aa47a67146ec50f81930b81f	codec	serialize or load type terms
+src/inference.blood:163:5	write_type	if	6cb5f9bc0d1cc080bce28206e53a815b8f3c79bd812b5cbe977727abbd727a5a	codec	serialize or load type terms
+src/inference.blood:165:5	write_type	if	0c1924716be6de4185ed0eb16fc9e2f618f182b629bb4cacbb5d34eca734532f	codec	serialize or load type terms
+src/inference.blood:165:8	write_type	binary	5370eef404a327cd9d310637e3837c0d2a197dba4256d65c94ac8ee31ad3b666	codec	serialize or load type terms
+src/inference.blood:167:9	write_type	for	163bbbd98666d6179d32f32b9b59dd03376418ccbbd98127fbb266be05284c19	codec	serialize or load type terms
+src/inference.blood:168:13	write_type	if	fbda903730003cf5898633c066c3df2b9599a6d145e9d0a324718b5d4dd16e5b	codec	serialize or load type terms
+src/inference.blood:168:16	write_type	binary	a791d2f67ca9c95f76f9fc4658bb4d896e21e7c9fc0eaaf6ef7ac79e1517345d	codec	serialize or load type terms
+src/inference.blood:169:13	write_type	if	64e406770a263795d3ecd870632207de9a570524715ef45b28df3ef72b383543	codec	serialize or load type terms
+src/inference.blood:169:16	write_type	unary	7534265fccf6c8c17dac98be7881a9fdd2b0c5acb97371ac606be03c7e2328c9	codec	serialize or load type terms
+src/inference.blood:169:30	write_type	index	78bd10ec33a73a370c6bab1c560b40eee93b8d91878a747b34248663471a59ca	codec	serialize or load type terms
+src/inference.blood:169:30	write_type	binary	4510ca58febf21db58b13e7bac129722712b30ae72727feb257c7d259994bb49	codec	serialize or load type terms
+src/inference.blood:169:42	write_type	index	8cc9ecc27b8b825f3a32a96ed0d7d5be552d58b91647a3e56396f3f9cffcda81	codec	serialize or load type terms
+src/inference.blood:169:64	write_type	binary	9a7e52eff51130a05e3fb5e66e392302a5b791aaa3cae74ca67ab165ae05420e	codec	serialize or load type terms
+src/inference.blood:177:5	evaluate_type	if	e2390629b30a23bf9d67fb497ab23cef411d31992b04f1619bc10df48d3018ca	solver	unification and work queue
+src/inference.blood:177:8	evaluate_type	unary	4152e517f88bf296e5f4c34f25349872028bfc89c00f20aba8a6cb8164241952	solver	unification and work queue
+src/inference.blood:177:8	evaluate_type	binary	518042deb563b2a7e2ad6a413d36b52d081bdcb275a0cb82f4922cc2d8dbbb4e	solver	unification and work queue
+src/inference.blood:177:29	evaluate_type	format	8aae655f6baa512512c5740a316ab5734fd86bd28ae6c382e635fbf90cb410ec	solver	unification and work queue
+src/inference.blood:177:53	evaluate_type	hole	e2b7d9a45903a259c77c72d8b2ce34ec5960cb0bd717c5471b2dd41534aa219c	solver	unification and work queue
+src/inference.blood:177:70	evaluate_type	binary	8960bbd69887397a742a07e06e22f301fe98954cf5ed1f7602c4ac4ab44cf9a0	solver	unification and work queue
+src/inference.blood:178:17	evaluate_type	index	57cac78049d1f4907a23f5d9e9f7090999adce646ffd234727a1c33a922c92a4	solver	unification and work queue
+src/inference.blood:179:18	evaluate_type	index	d4e4c1e115be739e65f3e04982834f8ec9406ae221e6284d04bbb7ff7b1dde12	solver	unification and work queue
+src/inference.blood:179:18	evaluate_type	index	0d1942d0a9e7967c32ba1229c74922d48f7947b29db2bf19fc402484b7784d9b	solver	unification and work queue
+src/inference.blood:180:5	evaluate_type	for	f3c3aa43477718462dcddef30fa2b904633fd59e47e7ec7e061a2699d1dd0358	solver	unification and work queue
+src/inference.blood:180:17	evaluate_type	index	d4e4c1e115be739e65f3e04982834f8ec9406ae221e6284d04bbb7ff7b1dde12	solver	unification and work queue
+src/inference.blood:180:44	evaluate_type	index	588c63860ae70a799988f98f184f404fcb0917e71d1bcd563ced59366a8dd92d	solver	unification and work queue
+src/inference.blood:180:44	evaluate_type	assign	6f33f14be11a963a123806d3a5255b2e3a4a36782ff7830e3a54ac29beda5f3f	solver	unification and work queue
+src/inference.blood:184:5	evaluate_type	if	a499ce95ef68396c1e48b5f0fd904510bcf9411bc70bd80b4f7ed49486a06ec9	solver	unification and work queue
+src/inference.blood:184:8	evaluate_type	unary	26a4691ee476506383af5b95ffdb032843f3d91ece3fa4b860fab67d4cb196e9	solver	unification and work queue
+src/inference.blood:185:5	evaluate_type	for	1b79b1f4605cdea87c46a401842c0cf64c68955153b0fb2b60286e2dfc7a0fbd	solver	unification and work queue
+src/inference.blood:186:9	evaluate_type	if	0245280e4becec9414bfe2f3db5ef1dbd2b0c68a6f034c92aafcecabd4188679	solver	unification and work queue
+src/inference.blood:186:12	evaluate_type	index	2dafda53bed093e690a3bb9c17d468bf0a913e7be2dad5e92cada64f32983ef1	solver	unification and work queue
+src/inference.blood:186:12	evaluate_type	binary	3c0d28f8c5e28e75958280e7971cd9959293c110616dbdd194fdc9da8819c0eb	solver	unification and work queue
+src/inference.blood:186:42	evaluate_type	index	e649c5862158b5a6176ea3a939e3a82e27368ec16098c5c60a2a46303be7990c	solver	unification and work queue
+src/inference.blood:186:42	evaluate_type	binary	9517a408324540c35bee8b442eac6bacb1875573d28328e199e9f4af54054214	solver	unification and work queue
+src/inference.blood:189:5	evaluate_type	if	3166c8b2e2a652b7caa8af826430ab647d62e1b787e13900a34ec4aedbd8ef5f	solver	unification and work queue
+src/inference.blood:189:8	evaluate_type	unary	f95165ef41b23e1dfc8da8b6e867cb380ba837d94fc92e9c122e1a53f8b05d23	solver	unification and work queue
+src/inference.blood:195:5	load_rules	for	ad126cdbdd2a45e85040efd625e573bbcb69b66cf3a6c8e7d130d9efd022cbff	host I/O	serialize or load type terms
+src/inference.blood:196:22	load_rules	default	422d778871f11c37b045b7bb4fdb999f03032698ea7ac6e40017eccff0d14357	host I/O	serialize or load type terms
+src/inference.blood:197:9	load_rules	if	5a2d016397b7be68b7d166a7b5d327a82cf8ac6ea85866ba2c3be8127f721028	host I/O	serialize or load type terms
+src/inference.blood:197:12	load_rules	unary	ba690b7bf8e681e67d0d6fb13d2987e5a324814def0ce11eadd10d07aff56d37	host I/O	serialize or load type terms
+src/pixels.blood:87:5	decode_cell	let-else	3f0411c7dad433259abe54de7017a2e243fd42ed197190111963145092bea37b	codec	decode raster syntax
+src/pixels.blood:87:29	decode_cell	index	8c006ca73165cbb9553d00d8c63bc1ddc693ed122eb6d1a08f63205b19efe7ec	codec	decode raster syntax
+src/pixels.blood:90:16	decode_cell	index	79932a02392a042d8fefa46e1e8efcc27145148ba0cc8bb04ee09c209dddf1ec	codec	decode raster syntax
+src/pixels.blood:104:42	decode_rows	index	591872d397a18f2248f633e9fc43e9abb2dc1586c2dfef3df4d8777f88e1ac12	codec	decode raster syntax
+src/pixels.blood:106:28	decode_rows	table	4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945	codec	decode raster syntax
+src/pixels.blood:107:16	decode_rows	index	1998a1f74a1fe42218ead020ad8b83e5b8a52ffdfe291080defb800ad333e119	codec	decode raster syntax
+src/pixels.blood:110:43	decode_rows	index	b1ca1aac56efc67238e36af8606c7b3739ffde5689dba53b7bbb4c313d69f494	codec	decode raster syntax
+src/pixels.blood:111:20	decode_rows	index	d9136bdd6f106e153bbf8797dca81b66724476ebc85cb4a1d5017fa6af6fe433	codec	decode raster syntax
+src/pixels.blood:111:74	decode_rows	default	fb9167ee498e99bb17d42fb33e0f477fdc8350065a2b0f4f3dcb980fa5686e43	codec	decode raster syntax
+src/pixels.blood:111:81	decode_rows	index	d9136bdd6f106e153bbf8797dca81b66724476ebc85cb4a1d5017fa6af6fe433	codec	decode raster syntax
+src/pixels.blood:113:12	decode_rows	binary	e1281e0c591ca76d1f99ce0f76928b3c1bb99959b85962300edb1c54e1221ac4	codec	decode raster syntax
+src/pixels.blood:113:60	decode_rows	index	4ac71ffaa1e2606dfb26d345386c3e5d525aa69a68fccdb7b5603373bdcdbb79	codec	decode raster syntax
+src/pixels.blood:113:66	decode_rows	binary	f9a9224eecf4fcfb5f9f4fdc8bcedb57b96d320259269d8ea457919adefd319f	codec	decode raster syntax
+src/pixels.blood:114:12	decode_rows	index	2a917cd7dc0409f6d5d9a165dc5674c0be9150a80a92d2185fe21dca35a4f65b	codec	decode raster syntax
+src/pixels.blood:115:48	decode_rows	index	2a917cd7dc0409f6d5d9a165dc5674c0be9150a80a92d2185fe21dca35a4f65b	codec	decode raster syntax
+src/pixels.blood:116:48	decode_rows	index	8c006ca73165cbb9553d00d8c63bc1ddc693ed122eb6d1a08f63205b19efe7ec	codec	decode raster syntax
+src/pixels.blood:117:49	decode_rows	index	79932a02392a042d8fefa46e1e8efcc27145148ba0cc8bb04ee09c209dddf1ec	codec	decode raster syntax
+src/pixels.blood:122:48	decode_rows	index	2a917cd7dc0409f6d5d9a165dc5674c0be9150a80a92d2185fe21dca35a4f65b	codec	decode raster syntax
+src/pixels.blood:124:9	decode_rows	assign	7a500c7a6e3d106576cd6fae4deeabd9a8014291c0656e6f061664d450f8b218	codec	decode raster syntax
+src/pixels.blood:124:16	decode_rows	index	5731af8814fb1c56438db19506ff60345274ce5e7ff19abf1d367305083bc28f	codec	decode raster syntax
+src/play.blood:24:8	worker	is	c6cd3c4e26d410d7bf8a579a3b3dc14b65cee98c2b7f74e0cbfb68635d7da088	host I/O	OS timer, worker and file access
+src/play.blood:26:23	worker	try	480ccd1fadfcbe09a9aa59c9f4b69fa533cb636c5261c14a45fcc2119d90a8af	host I/O	OS timer, worker and file access
+src/play.blood:26:29	worker	propagate	91189477f4e1391dc0dd4f537072c6603347bb79aad226572b4e152926703452	host I/O	OS timer, worker and file access
+src/play.blood:30:17	worker	if	18c0a9d971d1910fc17feaf9f42dab043c5bf85c7bcd30a115b7e1b6b4394d7a	host I/O	OS timer, worker and file access
+src/play.blood:30:20	worker	unary	67f15b9152dc966c076417fca64f60f691b3d3f08d90a6b7fe2eabc8a5e127fe	host I/O	OS timer, worker and file access
+src/play.blood:34:13	worker	if	cb863be1df447969600d5dabffe26f00671f86aba865704be4941d1259271e55	host I/O	OS timer, worker and file access
+src/play.blood:34:16	worker	unary	ae999d94a1aba45ef2d6b5653cbd22df5ad4c5773ad0a549a355f4f9c6652e20	host I/O	OS timer, worker and file access
+src/play.blood:38:5	worker	if	bc67296856164ec28241d19b7f28776a539af85356e38dc7137c55237bbe1ba1	host I/O	OS timer, worker and file access
+src/play.blood:38:8	worker	unary	f657177fb172bed04f944d97c266c0ba2346e972889034081ee52f6e89626047	host I/O	OS timer, worker and file access
+src/play.blood:39:9	worker	if	a41df4768046fb029b1dc63d81e4b3c4f8285cf05cf4fabcfd10a9616456813c	host I/O	OS timer, worker and file access
+src/play.blood:39:12	worker	default	b7ccf779bdad1e8e2f9a22c1223e4f644afe6bb72c36ff852fa2380a0b53f618	host I/O	OS timer, worker and file access
+src/play.blood:44:34	worker	table	4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945	host I/O	OS timer, worker and file access
+src/play.blood:45:13	worker	default	5b97d46843ae4be695a32805fb63869678eb02461668c0ba963120a30bf07b48	host I/O	OS timer, worker and file access
+src/play.blood:46:37	worker	table	4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945	host I/O	OS timer, worker and file access
+src/play.blood:48:19	worker	try	1a1e0c674b9f0f8437fa927e531f649a3eb5db1a8f01d0a510696f23a2e9856c	host I/O	OS timer, worker and file access
+src/play.blood:48:25	worker	propagate	91189477f4e1391dc0dd4f537072c6603347bb79aad226572b4e152926703452	host I/O	OS timer, worker and file access
+src/play.blood:50:9	worker	if	baca4de38519460763b8eafa045fb035c73addb3af106d645cae12355bd7b44e	host I/O	OS timer, worker and file access
+src/play.blood:50:12	worker	is	4d14f08a28c705fcbf56d1801c76e2fb1e2d97aea9055fff2b897ad895ecaa49	host I/O	OS timer, worker and file access
+src/play.blood:50:28	worker	assign	f478e7cdeefa93d2391a2cdc3e1c2660721aaeba3fda96bb316938b94f8d6703	host I/O	OS timer, worker and file access
+src/play.blood:51:23	worker	is	5453b6639782f1998c19305a57f5069e39dbe57f7a8502b6a05cd0879b6bbdfa	host I/O	OS timer, worker and file access
+src/play.blood:52:9	worker	if	9cefc78ba84ebe0cd0fa0625aa9a28621be120507ee0667967626674c7b79d17	host I/O	OS timer, worker and file access
+src/play.blood:52:12	worker	unary	435154b5577d85a3a4ff2e52c339f7e69d91f764294c7742aa9661222a8b3257	host I/O	OS timer, worker and file access
+src/play.blood:53:9	worker	assign	0276c3469abc166d70a394794b9763d803682cc7124310396e71e31cc3222a8a	host I/O	OS timer, worker and file access
+src/play.blood:53:18	worker	table	4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945	host I/O	OS timer, worker and file access
+src/play.blood:180:5	desktop	if	7e9b896eb1c3399c83be92a957dfc9015b50db762accd54230b8933489881b22	host I/O	OS timer, worker and file access
+src/play.blood:180:8	desktop	unary	68a1e560349b814265320601735313cc56fd64f117739324596c52aefd7d984f	host I/O	OS timer, worker and file access
+src/play.blood:181:5	desktop	while	ef6064ac4801f73e77a516dec1b26a4f05179a29a5f08af134cff246988abbde	host I/O	OS timer, worker and file access
+src/play.blood:187:5	compiler_path	if	032ab1461ad3bdf2c9d25225fcca44fcacce2a6424bab6a7d07ee593398a486a	host I/O	OS timer, worker and file access
+src/play.blood:187:8	compiler_path	is	b42cba7b43cd4d31632cfc01f2bee06b66bfe02212b3e1ad5e633ec6c92bde45	host I/O	OS timer, worker and file access
+src/play.blood:188:5	compiler_path	if	79a1b0fe0657357e329ebc48459ec82291a61c97716d06b29e9984e4cd7adaba	host I/O	OS timer, worker and file access
+src/play.blood:188:8	compiler_path	is	156335b88d6d272f001c940a312224363f045a88243a118b686a371f27d065e1	host I/O	OS timer, worker and file access
+src/play.blood:189:19	compiler_path	format	8bb615975e46edabfb167d28a737ec928b341efda08c7542b9acb33af132b02f	host I/O	OS timer, worker and file access
+src/play.blood:189:20	compiler_path	hole	cd98963ce256dfda13d928c1634c2aa30aa6e60d1320637c745d6920d25ec0d3	host I/O	OS timer, worker and file access
+src/play.blood:190:9	compiler_path	if	56b5b0fd31506d895e3b513d6205c166ba5fca2e5b192bd4f6886b4d99e37166	host I/O	OS timer, worker and file access
+src/play.blood:190:12	compiler_path	default	dbe265372ebfa23f3d5aa2e75a94c7c5447ce1e7533b56d11b90ab88628d99a3	host I/O	OS timer, worker and file access
+src/play.blood:195:15	sibling	default	366653619e08fcb7c231cc0303b5f4b66a4eec4adf1db72aecfe273de99b5800	host I/O	OS timer, worker and file access
+src/play.blood:196:15	sibling	default	0469a069e83daef911df8146a0d499f921da4c0d438ed86460072a17c37623e1	host I/O	OS timer, worker and file access
+src/play.blood:198:5	sibling	if	d75ba874eb1655094f2ae9f57be3596a1d6968d13bbd162ba4002d7a43aeef04	host I/O	OS timer, worker and file access
+src/play.blood:198:8	sibling	default	dbe265372ebfa23f3d5aa2e75a94c7c5447ce1e7533b56d11b90ab88628d99a3	host I/O	OS timer, worker and file access
+src/play.blood:201:5	rule_files	table	5386ed857cc2cde51df4c9ce79960fc933ca9587d565451eb94686864d6560c3	host I/O	OS timer, worker and file access
+src/play.blood:205:17	prepare_game	if	b2c904f819704dbea8621f2651c06ebe766a4128e1302513b0b82b76f13b1a71	host I/O	OS timer, worker and file access
+src/play.blood:208:5	prepare_game	for	5f23008606a84818c588ebbf05f6225e24cbd9969030f07a2de3dac2b238ab16	host I/O	OS timer, worker and file access
+src/play.blood:209:17	prepare_game	propagate	17cbdde1172968b04808bed012490ed0dac05a917926d3f4b71411937be2c12c	host I/O	OS timer, worker and file access
+src/play.blood:209:61	prepare_game	propagate	897e901b7c89b3fcb45bbef6a2aab158ec62dd385c36d613f988005794952a5b	host I/O	OS timer, worker and file access
+src/play.blood:214:18	main	propagate	863d56926fc9f2b98dd4029b7e8cdb6b4729044dd915575cc928f8f4aff9847a	host I/O	OS timer, worker and file access
+src/play.blood:216:9	main	propagate	d259413eb56a554389d883e9a211d7d2b259b3f05d054f9bc67b4338d6713e2a	host I/O	OS timer, worker and file access
+src/play.blood:219:30	main	if	f7bef71e4616b3e8a36a894fb4a4b44bd8ac1c83466c69c806203d63fce00e01	host I/O	OS timer, worker and file access
+src/play.blood:219:33	main	is	46d8554d49ffbb7f73b3c76d629fda3b6f19218a32fbc61b730558aef45ca208	host I/O	OS timer, worker and file access
+src/sfx_pokey.blood:234:42	render_pokey	index	c8db98f33d0f995ab78c6c5c5043ac4038b3e3324ceb6480086ef60bedbbff0c	device	POKEY emulation and PCM
+src/sfx_pokey.blood:234:49	render_pokey	binary	0a260c6eb5557bc0b942317e1b0664c48214c718cb45a8dfbbd2f3d76cb45342	device	POKEY emulation and PCM
+src/sfx_pokey.blood:239:5	render_pokey	for	774b523234b083fcd70fb6bf0a823e0cb099f95ed56c768425ce6fb7a820e141	device	POKEY emulation and PCM
+src/sfx_pokey.blood:241:9	render_pokey	for	a6f255ce5c0d58dae1babda7b81d99ce986c4492f8bd3bff0c0e41c4236b938f	device	POKEY emulation and PCM
+src/sfx_pokey.blood:252:26	render_pokey	binary	7b68f02fc7490eecf6f3913d6e9f6e8acdd5b56fe705cdca97a46258bfde0c23	device	POKEY emulation and PCM
+src/stages.blood:7:48	StageTape	table	4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945	device	stage buffer
+src/wave_art.blood:197:9	submit	assign	273fdbfe48b5d75f0107a65bde32d89e2950bbd167fbb828b09df86eaab7da45	device	restore canvas clip
+src/wave_art.blood:329:20	wave_line	index	a0de3ed345cbbc1613f2dbcc11b1332f261b2d2b7d35e69e692790acd72970d9	device	merge glyph runs
+src/window.blood:7:52	bar	binary	d0d4aecd4db3b3df4f4c01ee823855d06934855abc3d935d0df7ce96e5feced8	device	canvas coordinates

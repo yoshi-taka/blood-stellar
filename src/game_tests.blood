@@ -1,105 +1,328 @@
 namespace stellar;
 
-priv fn playing() -> Game {
-    let g = game(17)
-    assert start(mut g) is .Intro
-    for _ in 0..36 { let _ = tick(mut g,Controls {}) }
-    assert g.phase is .Fall && g.humans == 10
-    g
-}
-priv fn advance(mut g: Game, n: u64) {
-    for _ in 0..n { let _ = tick(mut g,Controls {}) }
-}
-test "title timeout, inactive help, pause and replay" {
-    let g = game(31)
-    advance(mut g,751)
-    assert g.phase is .Intro
-    g.phase = .Help
-    advance(mut g,300)
-    assert g.phase is .Help
-    let _ = start(mut g)
-    advance(mut g,36)
-    g.paused = true
-    advance(mut g,50)
-    assert g.y == 0
-    g.paused = false
-    g.score = 400
-    advance(mut g,2500)
-    assert g.phase is .End && g.humans == 0 && g.high == 400
-    let _ = start(mut g)
-    assert g.humans == 10 && g.wave == 1 && g.high == 400 && g.score == 0
-}
-test "firing locks both actors until the beam reaches the target" {
-    for row in 1u64..21u64 {
-        let g = playing()
-        g.y = row - 1
-        g.x = 16
-        assert descend(mut g,Controls { right: true, fire: true },25) is .Fire
-        for _ in 0..(21-row) {
-            let _ = tick(mut g,Controls { left: true, fire: true })
+test "six raster projections preserve literal rows, ink and clipping boundaries" {
+    // No production encoder or decoder builds these expectations. Set the
+    // display-only y to a contradictory value to catch a second ink policy.
+    let events = ["Walk","Hit","Clear","Lost","Miss","Over"]
+    let columns = ["","Z","Odd<Odd<Even<Even<Odd<Z>>>>>","Even<Even<Odd<Even<Odd<Z>>>>>","Even<Even<Odd<Even<Odd<Z>>>>>"]
+    let xs = [8u64,9,28,29,30]
+    let rows = ["Z","Odd<Z>","Even<Odd<Z>>"]
+    let tail = "RowCons<Row<GunRow,Px<Odd<Z>,InkGun>>,NoRows>"
+    for event in events {
+        for row in rows {
+            for i in 0..xs.len() {
+                let b = Snapshot { event:event.clone(),gun:10,x:xs[i],y:if row == "Z" { 1 } else { 0 },
+                    row_type:row.clone(),shots:0,hits:0,quota:10,humans:10,wave:1,score:0 }
+                let actual = expected_raster(b)
+                if event == "Over" {
+                    assert actual == .Some("Tag<Raster<$tail>>")
+                } else if i == 0 || (i == 4 && (event == "Hit" || event == "Clear")) {
+                    assert actual is .None
+                } else {
+                    let ink = if event == "Miss" { "InkEnemy" } else if row == "Z" { "InkSpawn" }
+                        else if event == "Lost" { "InkRetreat" } else { "InkEnemy" }
+                    assert actual == .Some("Tag<Raster<RowCons<Row<$row,Px<${columns[i]},$ink>>,$tail>>>")
+                }
+                b.gun = 30
+                assert expected_raster(b) is .None
+            }
         }
-        assert g.gun == 16 && g.x == 16 && g.y == row
-        assert g.shots == 1 && g.hits == 1 && g.score == (20-row)*10+100
-        assert g.phase is .Flash
-        advance(mut g,17)
-        assert g.phase is .Fall && g.y == 0 && g.gun == 16
-    }
-}
-test "last shot misses or hits below quota" {
-    for x in 15u64..17u64 {
-        let g = playing()
-        g.shots = 74
-        g.x = x
-        let _ = descend(mut g,Controls { fire: true },25)
-        advance(mut g,37)
-        assert g.phase is .End && g.shots == 75
-        assert g.high == (if x == 15 { 290u64 } else { 0u64 })
-    }
-}
-test "line 420 beats line 425: final round wins and bonus uses pre-award population" {
-    let g = playing()
-    g.shots = 74
-    g.wave = 3
-    g.quota = 9
-    g.hits = 8
-    g.x = 15
-    let _ = descend(mut g,Controls { fire: true },25)
-    advance(mut g,37)
-    assert g.phase is .Bonus && g.bonus == 2700 && g.score == 2990 && g.humans == 11
-    advance(mut g,121)
-    assert g.wave == 4 && g.gun == 15 && g.shots == 0 && g.hits == 0
-    assert g.quota >= 9 && g.quota <= 14
-}
-test "breach preempts firing even off target, then resumes at the shifted column" {
-    let g = playing()
-    g.y = 20
-    g.x = 27
-    let _ = descend(mut g,Controls { fire: true },25)
-    assert g.phase is .Retreat && g.shots == 0
-    advance(mut g,21)
-    assert g.humans == 9 && g.x == 14 && g.y == 0
-}
-test "display lists fit the canvas during each animation" {
-    let g = playing()
-    for phase in [Phase.Fall,Phase.Beam,Phase.Retreat,Phase.Flash] {
-        g.phase = phase
-        g.y = 12
-        let c = ui.canvas.Ctx.new(ui.Rect.new(0.0,0.0,504.0,506.0),0)
-        paint(g,mut c)
-        assert c.len() >= 59 && c.dropped() == 0
     }
 }
 
-test "two full waves through the normal clock using only stick and trigger" {
-    let g = playing()
-    for _ in 0..12000 {
-        if g.wave == 3 { break }
-        // Enemies move before the trigger is sampled. A one-cell offset
-        // catches a zig or zag; only 9 of 51 rolls hold the same column.
-        let ready = g.x + 1 == g.gun || g.gun + 1 == g.x
-        let keys = Controls { left: !ready && g.x < g.gun, right: !ready && g.x >= g.gun, fire: ready }
-        let _ = tick(mut g,keys)
+test "source bank routes silence and all ten cues independently" {
+    let expected:Vec<Cue> = [.Intro,.Step,.Fire,.Hit,.Lost,.Bonus,.End,.Explosion,.LastDrop,.Human]
+    let actual = cues()
+    assert actual.len() == 10
+    for i in 0..10 {
+        assert actual[i] == expected[i]
+        assert source_command(SourceBank {},.Quiet,actual[i]) is .Stop
+        for j in 0..10 {
+            let action = source_command(SourceBank {},expected[j],actual[i])
+            if i == j { assert action is .Play } else { assert action is .Skip }
+        }
     }
-    assert g.wave == 3 && g.hits == 0 && g.shots == 0
-    assert g.score > 0 && g.humans > 0
+}
+
+test "seed decoder consumes exactly one 24-bit register" {
+    for n in 0u64..49u64 {
+        let wire = "Seed<"
+        for _i in 0..n { wire.push("RBit<RB1,") }
+        wire.push("REnd>")
+        for _i in 0..n { wire.push(">") }
+        let result = parse_seed(wire,0)
+        if n == 24 {
+            let .Some(p) = result else { assert false; return }
+            assert p.next == wire.len && p.value == 24
+        } else { assert result is .None }
+    }
+}
+
+test "cards cover all arena layers and an absent final board has the opening tally" {
+    let (id,text) = PanelCaption.caption(Widget<FinalTally> {},TypedApp { page:.Over })
+    assert id == "score" && text == "Score  0       Wave  1"
+    for card in [WaveCard.Blank,WaveCard.Title,WaveCard.Reward,WaveCard.Human,WaveCard.Reset] {
+        assert scene_for(card,0) is .Card && scene_for(card,290) is .Card
+    }
+    assert scene_for(.None,0) is .Field && scene_for(.None,290) is .Award
+    for ink in [Ink.Enemy,Ink.Retreat,Ink.Spawn,Ink.Gun,Ink.Beam,Ink.Score] {
+        assert digit_ink(ink) == (ink is .Score)
+    }
+}
+
+test "mute stops sources once while a quiet tick and unmute leave audio untouched" {
+    let (muted,stop) = sound_step(false,true,.Quiet)
+    assert muted && stop is .Some(.Quiet)
+    let (enabled,resume) = sound_step(true,true,.Quiet)
+    assert !enabled && resume is .None
+    for cue in cues() {
+        let (_,silent) = sound_step(true,false,cue)
+        let (_,played) = sound_step(false,false,cue)
+        assert silent is .None && played is .Some(actual) && actual == cue
+    }
+    let (_,idle) = sound_step(false,false,.Quiet)
+    assert idle is .None
+}
+
+test "failure blocks input pause and replies until restart" {
+    let jobs = std.sync.Channel.new<TypedMsg>(1)
+    let results = std.sync.Channel.new<Option<Snapshot>>(1)
+    defer std.sync.Channel.release(move jobs)
+    defer std.sync.Channel.release(move results)
+    let s = TypedApp { page:.Playing,failed:true,flight:.Waiting,pending:.Left }
+    assert results.try_send(.None).is_ok()
+    for msg in [TypedMsg.Fire,TypedMsg.Pause,TypedMsg.Clock] {
+        assert drive(mut s,msg,5,jobs,results) is .Quiet
+        assert s.failed && s.flight is .Waiting && s.pending is .Left && s.page is .Playing
+    }
+    assert drive(mut s,.New,6,jobs,results) is .Intro
+    assert !s.failed && s.flight is .Draining && s.page is .Intro
+    assert drive(mut s,.Clock,7,jobs,results) is .Quiet
+    assert jobs.try_recv() is .Ok(.New) && s.flight is .Waiting
+}
+
+test "HUD counters and sound notice vary independently of failure and board presence" {
+    let board = Snapshot { event:"Hit",gun:15,x:13,y:0,shots:4,hits:3,quota:10,humans:9,wave:2,score:470 }
+    assert decode_signal("PlaysHit","Effects<Continue,Silence,AfterHit>",mut board)
+    for failed in [false,true] {
+        for muted in [false,true] {
+            for present in [false,true] {
+                let app = TypedApp { page:.Playing,failed,muted }
+                if present { app.board = .Some(board.clone()) }
+                let counters = if present { "SCORE 470    WAVE 2    GUN 15" }
+                    else { "SCORE 0    WAVE -    GUN -" }
+                let suffix = if muted { "   MUTED" } else { "" }
+                assert panel_words<JoinText<Counters,MuteNotice>>(app) == "$counters$suffix"
+                assert HudFlag.read(Widget<HasFailed> {},app) == failed
+                if present { assert panel_words<BoardStats>(app) == "HIT   HUMANS 9       SHOTS 4/75       HITS 3/10" }
+                else { assert panel_words<BoardStats>(app) == "" }
+            }
+        }
+    }
+}
+
+priv fn verify_route<E: Navigate<O>,O>(_step: E) -> Panel<O> { Panel<O> {} }
+test "navigation destinations are inferred by the compiler" {
+    let help = verify_route(Edge<TitleCard,Explain> {})
+    let _help: Panel<Directions> = help
+    let ready = verify_route(Edge<Directions,Begin> {})
+    let _ready: Panel<Ready> = ready
+    let running = verify_route(Edge<Ready,Timeout> {})
+    let _running: Panel<Arena> = running
+    let pause = verify_route(Edge<Arena,Toggle> {})
+    let _pause: Panel<Frozen> = pause
+    let resume = verify_route(Edge<Frozen,Toggle> {})
+    let _resume: Panel<Arena> = resume
+    let end = verify_route(Edge<Arena,Defeat> {})
+    let _end: Panel<FinalScore> = end
+}
+
+test "only one Reveal diagnostic can supply a rendered board" {
+    let message = "[check] rejected type_mismatch: expected `arcade.StateReveal`, found `arcade.Output<Tag<Finished<Board<Odd<Even<Even<Odd<Z>>>>,Z,Z,Z,Z,Z,Z,Z,Z>>>,Tag<Raster<RowCons<Row<GunRow,Px<Z,InkGun>>,NoRows>>>,Effects<Final,EndSound,Halt>>`"
+    let report = CheckReport { diagnostics: [message] }
+    let frame = parse_output(reported_type(std.json.encode(report)) ?? "")
+    assert frame is .Some(b) && b.snap.event == "Over" && b.snap.pixels[0].ink is .Gun
+    assert frame is .Some(end) && end.snap.page is .Over && end.snap.cue is .End && end.snap.delay_ns == duration(EndFade {})
+    let text = reported_type(std.json.encode(report)) ?? ""
+    assert parse_output(text.replace("Px<Z,InkGun>","Px<Odd<Z>,InkGun>")) is .None
+    assert parse_output(text.replace("Board<Odd<Even<Even<Odd<Z>>>>","Board<Z")) is .None
+    assert parse_output(text.replace("Halt","Pulse")) is .None
+    assert parse_output(text.replace("EndSound","Unknown")) is .None
+    assert parse_output(text.replace("EndSound","StepSound")) is .None
+    assert parse_output("Film<Still<Steered>,$text>") is .None
+    assert parse_output("Film<Still<Pulse>,$text>") is .Some(done) && done.snap.page is .Over
+    assert parse_output("Film<Base,$text>") is .None
+    let good = std.json.encode(report)
+    report.diagnostics.push("unexpected error")
+    assert reported_type(std.json.encode(report)) is .None
+    assert reported_type("invalid") is .None
+    // Exercise generated array, field and unknown-value failure paths
+    // even when the input contains a valid Reveal marker.
+    for broken in [good.replace("[","[0,"),good.replace("[","[false,"),
+        good.replace("]}","] ?}"),good.replace("]}", "],\"extra\":[}"),
+        good.replace("]}", "],\"diagnostics\":[]}") ] {
+        assert broken != good && reported_type(broken) is .None
+    }
+}
+
+test "signal decoder accepts exactly the sixteen supported witnesses" {
+    let count = 0u64
+    for event in ["Walk","Miss","Hit","Lost","Clear","Over"] {
+        for mode in ["Base","Still<Pulse>","Still<Steered>","PlaysHit","PlaysMiss","PlaysLoss","PlaysLast","PlaysClear"] {
+            for page in ["Continue","Final"] {
+                for sound in ["StepSound","Silence","EndSound"] {
+                    for clock in ["Pulse","Steered","AfterShot","AfterHit","AfterEscape","Intermission","Halt"] {
+                        let snap = Snapshot { event:event.clone(),gun:0,x:0,y:0,shots:0,hits:0,quota:0,humans:0,wave:0,score:0 }
+                        let ok = decode_signal(mode,"Effects<$page,$sound,$clock>",mut snap)
+                        if !ok { continue }
+                        count += 1
+                        assert (snap.page is .Over) == (event == "Over")
+                        assert (snap.cue is .End) == (event == "Over")
+                        assert (snap.cue is .Step) == (event == "Walk")
+                        if event == "Walk" {
+                            assert mode == "Base" || mode.starts_with("Still<")
+                            if mode == "Still<Steered>" { assert snap.delay_ns == ntsc(249) && clock == "Steered" }
+                            else { assert snap.delay_ns == ntsc(227) && clock == "Pulse" }
+                        } else {
+                            assert mode != "Still<Steered>"
+                            if event != "Over" { assert snap.cue is .Quiet && mode != "Still<Pulse>" }
+                            match event {
+                                "Hit" => assert snap.delay_ns == drop_ns(831312)-drop_ns(758423)
+                                "Miss" => assert snap.delay_ns == miss_recovery()
+                                "Lost" => assert snap.delay_ns == after_escape()
+                                "Clear" => assert snap.delay_ns == wave_recovery()
+                                _ => assert snap.delay_ns == duration(EndFade {})
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+    assert count == 16
+}
+
+test "the UI submits only a starting type and typed key presses" {
+    let keys: Vec<TypedMsg> = [.Left,.RightFire]
+    let src = query_state(.None,keys,false)
+    assert src.contains("infer(Tag<Start<Origin>> {})")
+    assert src.contains("advance(t0,Tag<Left> {},Tag<Wait> {})")
+    assert src.contains("film(prepare(t1),Tag<Right> {},Tag<Fire> {})")
+}
+
+priv fn typed_scene(s: TypedApp, mut v: ui.View<TypedMsg>) { typed_draw(1,s,mut v) }
+priv fn typed_key(mut s: TypedApp, move msg: TypedMsg, move cmds: ui.Cmds<TypedMsg>) -> ui.Cmds<TypedMsg> {
+    if msg is .RightFire { s.flight = .Waiting }
+    if msg is .Help { s.page = destination(Edge<TitleCard,Explain> {}) }
+    if msg is .Start { s.page = start_panel(s.page,msg) }
+    cmds
+}
+test "Blood UI title opens directions on Space and starts on Enter" {
+    provide { ui.WindowHost } {
+        let sh = ui.Window.headless(.Dark)
+        let w = ui.Scene.open<TypedMsg>(128,590.0,690.0)
+        let s = TypedApp {}
+        let _ = w.step_with(s,mut sh,ui.OutlineText {},typed_scene)
+        w.input_with(mut s,.Key { key: .Space, mods: ui.Mods {} },typed_scene,typed_key)
+        assert s.page is .Help
+        let _ = w.step_with(s,mut sh,ui.OutlineText {},typed_scene)
+        w.input_with(mut s,.Key { key: .Enter, mods: ui.Mods {} },typed_scene,typed_key)
+        assert s.page is .Intro
+    }
+}
+test "Blood UI renders the typed board and maps C to a combined move" {
+    provide { ui.WindowHost } {
+        let sh = ui.Window.headless(.Dark)
+        let w = ui.Scene.open<TypedMsg>(128,590.0,690.0)
+        let s = TypedApp { page: .Playing, board: .Some(Snapshot {
+            event: "Walk", gun: 15, x: 16, y: 0, shots: 0, hits: 0,
+            quota: 9, humans: 10, wave: 1, score: 0,
+            pixels: [Cell { col:7, row:0, ink:.Spawn },Cell { col:6, row:22, ink:.Gun }]
+        }) }
+        let _ = w.step_with(s,mut sh,ui.OutlineText {},typed_scene)
+        w.input_with(mut s,.Key { key: .Char { ch: 99 }, mods: ui.Mods {} },typed_scene,typed_key)
+        assert s.flight is .Waiting
+    }
+}
+
+test "malformed raster data cannot reach the canvas" {
+    assert decode_pixels("Tag<Raster<RowCons<Row<Z,Px<Z,Unknown>>,NoRows>>>") is .None
+    assert decode_pixels("Tag<Raster<RowCons<Row<Z,Px<Odd<Even<Odd<Even<Odd<Z>>>>>,InkEnemy>>,NoRows>>>") is .None
+    assert decode_pixels("Tag<Raster<RowCons<Row<GunRow,TwoPx<Px<Z,InkGun>>>,NoRows>>>") is .None
+    assert decode_pixels("Tag<Raster<NoRows>>") is .None
+}
+
+test "typed title waits for start, instructions suspend the countdown" {
+    let jobs = std.sync.Channel.new<TypedMsg>(1)
+    let results = std.sync.Channel.new<Option<Snapshot>>(1)
+    defer std.sync.Channel.release(move jobs)
+    defer std.sync.Channel.release(move results)
+    let s = TypedApp {}
+    let _ = drive(mut s,.Clock,1,jobs,results)
+    assert s.page is .Title && s.flight is .Idle
+    let _ = drive(mut s,.Help,2,jobs,results)
+    let _ = drive(mut s,.Clock,13_000_000_000,jobs,results)
+    assert s.page is .Help && jobs.try_recv() is .Err(.Empty)
+    assert drive(mut s,.Start,14_000_000_000,jobs,results) is .Intro
+    assert jobs.try_recv() is .Ok(.New)
+}
+
+test "idle clock advances once, buffers a shot and respects pause" {
+    let jobs = std.sync.Channel.new<TypedMsg>(1)
+    let results = std.sync.Channel.new<Option<Snapshot>>(1)
+    defer std.sync.Channel.release(move jobs)
+    defer std.sync.Channel.release(move results)
+    let s = TypedApp {}
+    let _ = drive(mut s,.Clock,1,jobs,results)
+    assert s.deadline == 1 + ntsc(175900)
+    assert drive(mut s,.Start,12_000_000_000,jobs,results) is .Intro
+    assert jobs.try_recv() is .Ok(.New)
+    let initial = Snapshot { event:"Walk",gun:15,x:13,y:0,shots:0,hits:0,quota:10,humans:10,wave:1,score:0,delay_ns:turn_ns() }
+    assert results.try_send(.Some(initial.clone())).is_ok()
+    let _ = drive(mut s,.Clock,13_000_000_000,jobs,results)
+    assert s.page is .Playing && s.flight is .Idle
+    let _ = drive(mut s,.Clock,14_000_000_000,jobs,results)
+    assert jobs.try_recv() is .Ok(.Wait)
+    let _ = drive(mut s,.Clock,15_000_000_000,jobs,results)
+    assert jobs.try_recv() is .Err(.Empty)
+    let _ = drive(mut s,.Left,15_000_000_001,jobs,results)
+    let _ = drive(mut s,.Fire,15_000_000_002,jobs,results)
+    assert results.try_send(.Some(initial.clone())).is_ok()
+    let _ = drive(mut s,.Clock,16_000_000_000,jobs,results)
+    let _ = drive(mut s,.Clock,16_010_000_000,jobs,results)
+    assert jobs.try_recv() is .Err(.Empty)
+    let _ = drive(mut s,.Clock,16_000_000_000+turn_ns(),jobs,results)
+    assert jobs.try_recv() is .Ok(.LeftFire)
+    let _ = drive(mut s,.Pause,17_000_000_000,jobs,results)
+    assert results.try_send(.Some(initial)).is_ok()
+    let _ = drive(mut s,.Clock,18_000_000_000,jobs,results)
+    assert s.page is .Paused && s.flight is .Waiting && jobs.try_recv() is .Err(.Empty)
+    let _ = drive(mut s,.Pause,19_000_000_000,jobs,results)
+    let _ = drive(mut s,.Clock,20_000_000_000,jobs,results)
+    assert s.flight is .Idle && s.page is .Playing
+}
+
+test "new game discards an outstanding frame and game over stops the clock" {
+    let jobs = std.sync.Channel.new<TypedMsg>(1)
+    let results = std.sync.Channel.new<Option<Snapshot>>(1)
+    defer std.sync.Channel.release(move jobs)
+    defer std.sync.Channel.release(move results)
+    let s = TypedApp { page: .Playing, flight: .Waiting }
+    let over = Snapshot { event:"Over",gun:12,x:21,y:1,shots:75,hits:2,quota:10,humans:8,wave:1,score:500,page:.Over,cue:.End,delay_ns:0 }
+    let _ = drive(mut s,.New,0,jobs,results)
+    assert s.flight is .Draining && jobs.try_recv() is .Err(.Empty)
+    assert results.try_send(.Some(over.clone())).is_ok()
+    let _ = drive(mut s,.Clock,1,jobs,results)
+    assert jobs.try_recv() is .Ok(.New) && s.board is .None && s.flight is .Waiting
+    assert results.try_send(.Some(Snapshot { event:"Walk",gun:15,x:13,y:0,shots:0,hits:0,quota:10,humans:10,wave:1,score:0 })).is_ok()
+    let _ = drive(mut s,.Clock,1_000_000_000,jobs,results)
+    let _ = drive(mut s,.Fire,1_010_000_000,jobs,results)
+    let _ = drive(mut s,.Clock,s.deadline-1,jobs,results)
+    assert jobs.try_recv() is .Err(.Empty)
+    let _ = drive(mut s,.Clock,s.deadline,jobs,results)
+    assert jobs.try_recv() is .Ok(.Fire)
+    assert results.try_send(.Some(over)).is_ok()
+    assert drive(mut s,.Clock,2_000_000_000,jobs,results) is .End
+    let _ = drive(mut s,.Clock,3_000_000_000,jobs,results)
+    assert s.page is .Over && jobs.try_recv() is .Err(.Empty)
 }

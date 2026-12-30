@@ -1,0 +1,158 @@
+namespace stellar;
+
+// Subdued approximation of the sixteen Atari hues, indexed by shadow byte.
+// GRAPHICS 0 combines COLOR2 hue with COLOR1 luminance for the glyphs.
+@derive(Copy) priv struct AwardPalette {}
+priv trait ColorByte<Hues,Levels> {}
+impl ColorByte<Dec<D1,D6>,Dec<D1,D6>> for AwardPalette {}
+priv fn color_byte<P:ColorByte<H,L>,H:SfxNumber,L:SfxNumber>(_p:P,value:u64) -> (u64,u64) {
+    let levels = SfxNumber.value(SfxType<L> {})
+    (value/levels%SfxNumber.value(SfxType<H> {}),value%levels)
+}
+@derive(Copy) priv struct NightInk {}
+@derive(Copy) priv struct PlainInk {}
+@derive(Copy) priv struct BrightInk {}
+@derive(Copy) priv struct WhiteInk {}
+priv trait FieldRule<Threshold,Zero,Low,High> {}
+impl FieldRule<D8,NightInk,PlainInk,BrightInk> for AwardPalette {}
+priv trait TextRule<Level,Normal,Highlight> {}
+impl TextRule<Dec<D1,D4>,PlainInk,WhiteInk> for AwardPalette {}
+priv trait Shade { fn paint(_p:Panel<Self>,base:u32) -> u32 }
+impl Shade for NightInk { fn paint(_p:Panel<NightInk>,_base:u32) -> u32 { 0x080e1d } }
+impl Shade for PlainInk { fn paint(_p:Panel<PlainInk>,base:u32) -> u32 { base } }
+impl Shade for BrightInk { fn paint(_p:Panel<BrightInk>,base:u32) -> u32 { base+0x303030 } }
+impl Shade for WhiteInk { fn paint(_p:Panel<WhiteInk>,base:u32) -> u32 { base+0xaaaaaa } }
+priv fn field_shade<P:FieldRule<T,Z,L,H>,T:SfxNumber,Z:Shade,L:Shade,H:Shade>(_p:P,value:u64,ink:u32) -> u32 {
+    if value == 0 { return Shade.paint(Panel<Z> {},ink) }
+    let (_,level) = color_byte(AwardPalette {},value)
+    if level >= SfxNumber.value(SfxType<T> {}) { Shade.paint(Panel<H> {},ink) }
+    else { Shade.paint(Panel<L> {},ink) }
+}
+priv fn text_shade<P:TextRule<T,N,H>,T:SfxNumber,N:Shade,H:Shade>(_p:P,value:u64,ink:u32) -> u32 {
+    let (_,level) = color_byte(AwardPalette {},value)
+    if level == SfxNumber.value(SfxType<T> {}) { Shade.paint(Panel<H> {},ink) }
+    else { Shade.paint(Panel<N> {},ink) }
+}
+@derive(Copy) priv struct Hue<R,G,B> {}
+impl<R:SfxNumber,G:SfxNumber,B:SfxNumber> ArtPaint for Hue<R,G,B> {
+    fn rgb(_tag:ArtTag<Hue<R,G,B>>) -> u32 {
+        (SfxNumber.value(SfxType<R> {})*65536 + SfxNumber.value(SfxType<G> {})*256
+            + SfxNumber.value(SfxType<B> {})).to_u32()
+    }
+}
+priv trait HueOrder<A,B,C,D,E,F,G,H,I,J,K,L,M,N,O,P> {}
+impl HueOrder<
+    Hue<Dec<D4,D0>,Dec<D4,D0>,Dec<D4,D0>>,Hue<Dec<D7,D2>,Dec<D5,D6>,Dec<D2,D8>>,
+    Hue<Dec<D8,D0>,Dec<D4,D9>,Dec<D2,D7>>,Hue<Dec<D8,D4>,Dec<D3,D9>,Dec<D3,D1>>,
+    Hue<Dec<D8,D0>,Dec<D3,D3>,Dec<D5,D1>>,Hue<Dec<D7,D0>,Dec<D3,D2>,Dec<D6,D2>>,
+    Hue<Dec<D5,D4>,Dec<D3,D5>,Dec<D7,D8>>,Hue<Dec<D4,D0>,Dec<D3,D6>,Dec<D8,D7>>,
+    Hue<Dec<D2,D9>,Dec<D4,D3>,Dec<D8,D9>>,Hue<Dec<D2,D5>,Dec<D5,D4>,Dec<D8,D8>>,
+    Hue<Dec<D2,D1>,Dec<D6,D2>,Dec<D7,D4>>,Hue<Dec<D1,D9>,Dec<D6,D6>,Dec<D5,D6>>,
+    Hue<Dec<D3,D2>,Dec<D6,D8>,Dec<D4,D1>>,Hue<Dec<D4,D8>,Dec<D6,D9>,Dec<D3,D0>>,
+    Hue<Dec<D5,D9>,Dec<D6,D7>,Dec<D2,D9>>,Hue<Dec<D7,D1>,Dec<D6,D4>,Dec<D2,D6>>
+> for AwardPalette {}
+priv fn hue_table<T:HueOrder<A,B,C,D,E,F,G,H,I,J,K,L,M,N,O,P>,
+    A:ArtPaint,B:ArtPaint,C:ArtPaint,D:ArtPaint,E:ArtPaint,F:ArtPaint,G:ArtPaint,H:ArtPaint,
+    I:ArtPaint,J:ArtPaint,K:ArtPaint,L:ArtPaint,M:ArtPaint,N:ArtPaint,O:ArtPaint,P:ArtPaint>(_t:T) -> Vec<u32> {
+    [ArtPaint.rgb(ArtTag<A> {}),ArtPaint.rgb(ArtTag<B> {}),ArtPaint.rgb(ArtTag<C> {}),ArtPaint.rgb(ArtTag<D> {}),
+     ArtPaint.rgb(ArtTag<E> {}),ArtPaint.rgb(ArtTag<F> {}),ArtPaint.rgb(ArtTag<G> {}),ArtPaint.rgb(ArtTag<H> {}),
+     ArtPaint.rgb(ArtTag<I> {}),ArtPaint.rgb(ArtTag<J> {}),ArtPaint.rgb(ArtTag<K> {}),ArtPaint.rgb(ArtTag<L> {}),
+     ArtPaint.rgb(ArtTag<M> {}),ArtPaint.rgb(ArtTag<N> {}),ArtPaint.rgb(ArtTag<O> {}),ArtPaint.rgb(ArtTag<P> {})]
+}
+priv fn field_rgb(value:u64) -> u32 {
+    let hues = hue_table(AwardPalette {})
+    let (hue,_) = color_byte(AwardPalette {},value)
+    field_shade(AwardPalette {},value,hues[hue])
+}
+@derive(Copy) priv struct ArenaFrame {}
+priv trait FrameRule<X,Y,Width,Height,Inset> {}
+impl FrameRule<D0,D0,Dec<Dec<D5,D0>,D4>,Dec<Dec<D5,D0>,D6>,D4> for ArenaFrame {}
+priv fn frame_rect<T:FrameRule<X,Y,W,H,I>,X:SfxNumber,Y:SfxNumber,W:SfxNumber,H:SfxNumber,I:SfxNumber>(
+    _t:T) -> (ui.Rect,f32) {
+    (ui.Rect.new(SfxNumber.value(SfxType<X> {}).to_f32(),SfxNumber.value(SfxType<Y> {}).to_f32(),
+        SfxNumber.value(SfxType<W> {}).to_f32(),SfxNumber.value(SfxType<H> {}).to_f32()),
+        SfxNumber.value(SfxType<I> {}).to_f32())
+}
+priv fn arena_size() -> ui.Size {
+    let (r,_) = frame_rect(ArenaFrame {})
+    ui.Size { w:r.w,h:r.h }
+}
+priv fn award_field<T:ArtTarget>(reg:Registers,mut c:T) {
+    let (r,d) = frame_rect(ArenaFrame {})
+    let mid = r.y+r.h/2.0
+    c.stroke(ArtStroke { x:r.x,y:mid,w:r.w,h:r.h,ink:field_rgb(reg.border) })
+    c.stroke(ArtStroke { x:r.x+d,y:mid,w:r.w-d-d,h:r.h-d-d,ink:field_rgb(reg.field) })
+}
+priv trait Glyph { fn mask(_t:ArtTag<Self>) -> u64 }
+priv trait GlyphRows<Width,A,B,C,D,E> {}
+priv fn pack_rows<G:GlyphRows<W,A,B,C,D,E>,W:SfxNumber,A:SfxNumber,B:SfxNumber,C:SfxNumber,D:SfxNumber,E:SfxNumber>(
+    _tag:ArtTag<G>) -> u64 {
+    let w = SfxNumber.value(SfxType<W> {})
+    let ab = (SfxNumber.value(SfxType<A> {}) << w) | SfxNumber.value(SfxType<B> {})
+    let abc = (ab << w) | SfxNumber.value(SfxType<C> {})
+    let abcd = (abc << w) | SfxNumber.value(SfxType<D> {})
+    (abcd << w) | SfxNumber.value(SfxType<E> {})
+}
+impl GlyphRows<D3,D7,D5,D5,D5,D7> for D0 {}
+impl GlyphRows<D3,D2,D6,D2,D2,D7> for D1 {}
+impl GlyphRows<D3,D7,D1,D7,D4,D7> for D2 {}
+impl GlyphRows<D3,D7,D1,D7,D1,D7> for D3 {}
+impl GlyphRows<D3,D5,D5,D7,D1,D1> for D4 {}
+impl GlyphRows<D3,D7,D4,D7,D1,D7> for D5 {}
+impl GlyphRows<D3,D7,D4,D7,D5,D7> for D6 {}
+impl GlyphRows<D3,D7,D1,D2,D2,D2> for D7 {}
+impl GlyphRows<D3,D7,D5,D7,D5,D7> for D8 {}
+impl GlyphRows<D3,D7,D5,D7,D1,D7> for D9 {}
+impl Glyph for D0 { fn mask(t:ArtTag<D0>) -> u64 { pack_rows(t) } }
+impl Glyph for D1 { fn mask(t:ArtTag<D1>) -> u64 { pack_rows(t) } }
+impl Glyph for D2 { fn mask(t:ArtTag<D2>) -> u64 { pack_rows(t) } }
+impl Glyph for D3 { fn mask(t:ArtTag<D3>) -> u64 { pack_rows(t) } }
+impl Glyph for D4 { fn mask(t:ArtTag<D4>) -> u64 { pack_rows(t) } }
+impl Glyph for D5 { fn mask(t:ArtTag<D5>) -> u64 { pack_rows(t) } }
+impl Glyph for D6 { fn mask(t:ArtTag<D6>) -> u64 { pack_rows(t) } }
+impl Glyph for D7 { fn mask(t:ArtTag<D7>) -> u64 { pack_rows(t) } }
+impl Glyph for D8 { fn mask(t:ArtTag<D8>) -> u64 { pack_rows(t) } }
+impl Glyph for D9 { fn mask(t:ArtTag<D9>) -> u64 { pack_rows(t) } }
+@derive(Copy) priv struct DecimalFont {}
+priv trait DigitOrder<A,B,C,D,E,F,G,H,I,J> {}
+impl DigitOrder<D0,D1,D2,D3,D4,D5,D6,D7,D8,D9> for DecimalFont {}
+priv fn digit_masks<T:DigitOrder<A,B,C,D,E,F,G,H,I,J>,A:Glyph,B:Glyph,C:Glyph,D:Glyph,E:Glyph,
+    F:Glyph,G:Glyph,H:Glyph,I:Glyph,J:Glyph>(_font:T) -> Vec<u64> {
+    [Glyph.mask(ArtTag<A> {}),Glyph.mask(ArtTag<B> {}),Glyph.mask(ArtTag<C> {}),
+        Glyph.mask(ArtTag<D> {}),Glyph.mask(ArtTag<E> {}),Glyph.mask(ArtTag<F> {}),
+        Glyph.mask(ArtTag<G> {}),Glyph.mask(ArtTag<H> {}),Glyph.mask(ArtTag<I> {}),Glyph.mask(ArtTag<J> {})]
+}
+priv trait AwardLayout<Digits,Radix,Right,Up> {}
+impl AwardLayout<D3,Dec<D1,D0>,Dec<D1,D8>,D6> for ScorePaint {}
+priv trait DigitGrid<Columns,Rows,Width,Height> {}
+impl DigitGrid<D3,D5,D4,D3> for DecimalFont {}
+priv fn award_digits<T:ArtTarget>(px:Cell,reg:Registers,mut c:T) {
+    stamp_award(ScorePaint {},DecimalFont {},px,reg,mut c)
+}
+priv fn stamp_award<P:AwardLayout<N,B,L,U>,F:DigitGrid<C,R,W,H>,T:ArtTarget,
+    N:SfxNumber,B:SfxNumber,L:SfxNumber,U:SfxNumber,
+    C:SfxNumber,R:SfxNumber,W:SfxNumber,H:SfxNumber>(_p:P,_font:F,px:Cell,reg:Registers,mut c:T) {
+    let count = SfxNumber.value(SfxType<N> {})
+    let radix = SfxNumber.value(SfxType<B> {})
+    let (cx,cy,stride) = cell_anchor(ArenaGrid {},px.col,px.row)
+    let x = cx+SfxNumber.value(SfxType<L> {}).to_f32()
+    let y = cy-SfxNumber.value(SfxType<U> {}).to_f32()
+    let columns = SfxNumber.value(SfxType<C> {})
+    let area = columns*SfxNumber.value(SfxType<R> {})
+    let w = SfxNumber.value(SfxType<W> {}).to_f32()
+    let h = SfxNumber.value(SfxType<H> {}).to_f32()
+    let masks = digit_masks(DecimalFont {})
+    let ink = text_shade(AwardPalette {},reg.text,field_rgb(reg.field))
+    let digits = reg.points
+    for d in 0u64..count {
+        let bits = masks[digits%radix]
+        digits = digits/radix
+        for i in 0u64..area {
+            let (row,col,bit) = glyph_cell(DecimalFont {},i,columns)
+            if (bits & bit) != 0 {
+                c.stroke(ArtStroke { x:x-d.to_f32()*stride+col.to_f32()*w,
+                    y:y+row.to_f32()*h,w,h,ink })
+            }
+        }
+    }
+}

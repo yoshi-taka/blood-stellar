@@ -1,0 +1,49 @@
+namespace stellar;
+
+priv trait ProbeSelect { fn pick(_t:Self,flag:bool,_unused:bool) -> u64 }
+@derive(Copy) priv struct ProbeSwitch {}
+impl ProbeSelect for ProbeSwitch {
+    fn pick(_t:ProbeSwitch,flag:bool,_unused:bool) -> u64 {
+        if flag { return 12 }
+        34
+    }
+}
+pub fn probe_dispatch(flag:bool,unused:bool) -> u64 {
+    ProbeSelect.pick(ProbeSwitch {},flag,unused)
+}
+@derive(Copy) priv struct ProbeOther {}
+impl ProbeSelect for ProbeOther {
+    fn pick(_t:ProbeOther,_flag:bool,other:bool) -> u64 {
+        if other { 56 } else { 78 }
+    }
+}
+priv fn probe_generic<T:ProbeSelect>(t:T,a:bool,b:bool) -> u64 {
+    ProbeSelect.pick(t,a,b)
+}
+pub fn probe_left(a:bool,b:bool) -> u64 { probe_generic(ProbeSwitch {},a,b) }
+pub fn probe_right(a:bool,b:bool) -> u64 { probe_generic(ProbeOther {},a,b) }
+pub fn probe_merge(flag:bool,a:u64) -> u64 {
+    let scratch = if flag { 1u64 } else { 2u64 }
+    if scratch == 0 { let _ = scratch }
+    a
+}
+
+priv fn probe_choose(a:u64,b:u64,_unused:u64,flag:bool) -> u64 {
+    let value = if flag { a } else { b }
+    value+1
+}
+priv fn probe_write(mut target:u64,value:u64) { target = value }
+pub struct ProbePair { left:u64,right:u64 }
+pub fn probe_project(mut pair:ProbePair,value:u64) {
+    probe_write(mut pair.left,value)
+    pair.right = value
+}
+pub fn probe_flow(left:u64,right:u64,unused:u64,flag:bool) -> u64 {
+    let dst = 0u64
+    probe_write(mut dst,probe_choose(left,right,unused,flag))
+    dst
+}
+pub fn probe_bind(value:Option<u64>) -> u64 {
+    let .Some(x) = value else { return 0 }
+    x
+}

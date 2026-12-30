@@ -1,0 +1,68 @@
+namespace stellar;
+
+// One bit per physical key, including aliases. Z and C each hold two
+// joystick switches. A tap still goes into pending until sampled once.
+priv fn held_input(bits:u8) -> TypedMsg {
+    let left = (bits & 41) != 0
+    let right = (bits & 82) != 0
+    let axis = if left == right { TypedMsg.Wait } else if left { TypedMsg.Left } else { TypedMsg.Right }
+    if (bits & 100) != 0 { return combine_keys(axis,.Fire) }
+    axis
+}
+priv fn sampled_input(bits:u8,pending:TypedMsg) -> TypedMsg {
+    let held = held_input(bits)
+    if pending is .Wait { return held }
+    combine_keys(held,pending)
+}
+
+@derive(Copy) priv struct JoyWait {}
+@derive(Copy) priv struct JoyLeft {}
+@derive(Copy) priv struct JoyRight {}
+@derive(Copy) priv struct JoyFire {}
+@derive(Copy) priv struct JoyLeftFire {}
+@derive(Copy) priv struct JoyRightFire {}
+
+// Each previous sample determines one output type per incoming joystick key.
+priv trait JoystickRow<W,L,R,F,LF,RF> {}
+impl JoystickRow<JoyWait,JoyLeft,JoyRight,JoyFire,JoyLeftFire,JoyRightFire> for JoyWait {}
+impl JoystickRow<JoyWait,JoyLeft,JoyRight,JoyLeftFire,JoyLeftFire,JoyRightFire> for JoyLeft {}
+impl JoystickRow<JoyWait,JoyLeft,JoyRight,JoyRightFire,JoyLeftFire,JoyRightFire> for JoyRight {}
+impl JoystickRow<JoyWait,JoyLeftFire,JoyRightFire,JoyFire,JoyLeftFire,JoyRightFire> for JoyFire {}
+impl JoystickRow<JoyWait,JoyLeftFire,JoyRightFire,JoyLeftFire,JoyLeftFire,JoyRightFire> for JoyLeftFire {}
+impl JoystickRow<JoyWait,JoyLeftFire,JoyRightFire,JoyRightFire,JoyLeftFire,JoyRightFire> for JoyRightFire {}
+
+@derive(Copy) priv struct JoySample<T> {}
+priv trait JoystickMessage { fn message(_sample: JoySample<Self>) -> TypedMsg }
+impl JoystickMessage for JoyWait { fn message(_sample: JoySample<JoyWait>) -> TypedMsg { .Wait } }
+impl JoystickMessage for JoyLeft { fn message(_sample: JoySample<JoyLeft>) -> TypedMsg { .Left } }
+impl JoystickMessage for JoyRight { fn message(_sample: JoySample<JoyRight>) -> TypedMsg { .Right } }
+impl JoystickMessage for JoyFire { fn message(_sample: JoySample<JoyFire>) -> TypedMsg { .Fire } }
+impl JoystickMessage for JoyLeftFire { fn message(_sample: JoySample<JoyLeftFire>) -> TypedMsg { .LeftFire } }
+impl JoystickMessage for JoyRightFire { fn message(_sample: JoySample<JoyRightFire>) -> TypedMsg { .RightFire } }
+
+priv fn combine_joystick<P: JoystickRow<W,L,R,F,LF,RF>,
+    W: JoystickMessage,L: JoystickMessage,R: JoystickMessage,
+    F: JoystickMessage,LF: JoystickMessage,RF: JoystickMessage>(
+    _prev: P, key: TypedMsg
+) -> TypedMsg {
+    match key {
+        .Wait => JoystickMessage.message(JoySample<W> {})
+        .Left => JoystickMessage.message(JoySample<L> {})
+        .Right => JoystickMessage.message(JoySample<R> {})
+        .Fire => JoystickMessage.message(JoySample<F> {})
+        .LeftFire => JoystickMessage.message(JoySample<LF> {})
+        .RightFire => JoystickMessage.message(JoySample<RF> {})
+        _ => key
+    }
+}
+
+priv fn combine_keys(prev: TypedMsg, key: TypedMsg) -> TypedMsg {
+    match prev {
+        .Left => combine_joystick(JoyLeft {},key)
+        .Right => combine_joystick(JoyRight {},key)
+        .Fire => combine_joystick(JoyFire {},key)
+        .LeftFire => combine_joystick(JoyLeftFire {},key)
+        .RightFire => combine_joystick(JoyRightFire {},key)
+        _ => combine_joystick(JoyWait {},key)
+    }
+}

@@ -1,0 +1,48 @@
+namespace arcade;
+
+// A game is a type: Start<Seed> followed by any number of Press<...>.
+// Its unique Play implementation computes both the board and the next seed.
+// Via carries the intermediate types inferred by Blood.
+// It is never stored in Running, returned by infer, or supplied by the UI.
+@derive(Copy) pub struct Start<S> {}
+@derive(Copy) pub struct Press<P,D,T> {}
+@derive(Copy) pub struct Running<F,S> {}
+@derive(Copy) pub struct Finished<B> {}
+
+pub trait Save<N,O> {}
+impl<B,N> Save<N,Running<Frame<B,Walk>,N>> for Frame<B,Walk> {}
+impl<B,N> Save<N,Running<Frame<B,Hit>,N>> for Frame<B,Hit> {}
+impl<B,N> Save<N,Running<Frame<B,Miss>,N>> for Frame<B,Miss> {}
+impl<B,N> Save<N,Running<Frame<B,Lost>,N>> for Frame<B,Lost> {}
+impl<B,N> Save<N,Running<Frame<B,Clear>,N>> for Frame<B,Clear> {}
+impl<B,N> Save<N,Finished<B>> for Frame<B,Over> {}
+
+// Finished is absorbing: no further dice, hits, or movement.
+pub trait Advance<Via,D,T,O> {}
+impl<B,D,T> Advance<Z,D,T,Finished<B>> for Finished<B> {}
+impl<B: Resolve<Via1,D,T,R,X,Q,F>,E,S: Roll<Via2,R,X,Q,N>,D,T,R,X,Q,N,F: Save<N,O>,O,Via1,Via2>
+    Advance<(R,X,Q,N,F,Via1,Via2),D,T,O> for Running<Frame<B,E>,S> {}
+
+pub trait Play<Via,O> {}
+impl<P: Play<Via1,A>,A: Advance<Via2,D,T,O>,D,T,O,Via1,Via2> Play<(A,Via1,Via2),O> for Press<P,D,T> {}
+
+// Clamp the first spawn to 13..28 and the quota to at least 9.
+impl<
+    S: Initialize<I>,I: Roll<Via1,R,X,Q,N>,R,N,
+    X: Cmp<Via2,Odd<Even<Odd<Odd<Z>>>>,Low>,
+    Q: Cmp<Via3,Odd<Even<Even<Odd<Z>>>>,Limit>,
+    Low: Pick<Odd<Even<Odd<Odd<Z>>>>,X,X,M>,
+    M: Cmp<Via4,Even<Even<Odd<Odd<Odd<Z>>>>>,High>,
+    High: Pick<M,M,Even<Even<Odd<Odd<Odd<Z>>>>>,Spawn>,
+    Limit: Pick<Odd<Even<Even<Odd<Z>>>>,Q,Q,Quota>,
+    Spawn,Quota,Via1,Via2,Via3,Via4> Play<(I,R,X,Q,Low,M,High,Limit,Via1,Via2,Via3,Via4),Running<Frame<Board<Odd<Odd<Odd<Odd<Z>>>>,Spawn,Z,Z,Z,Quota,Even<Odd<Even<Odd<Z>>>>,Odd<Z>,Z>,Walk>,N>> for Start<S> {}
+
+// Empty witnesses make the inferred types visible to the compiler.
+pub fn infer<P: Play<Via1,O>,O,Via1>(_p: Tag<P>) -> Tag<O> { Tag<O> {} }
+pub fn advance<S: Advance<Via1,D,T,O>,D,T,O,Via1>(_s: Tag<S>,_d: Tag<D>,_t: Tag<T>) -> Tag<O> { Tag<O> {} }
+
+// Projection for the UI. It cannot recover the random stream from a frame.
+pub trait Visible<F> {}
+impl<F,S> Visible<F> for Running<F,S> {}
+impl<B> Visible<Frame<B,Over>> for Finished<B> {}
+pub fn screen<S: Visible<F>,F>(_s: Tag<S>) -> Tag<F> { Tag<F> {} }

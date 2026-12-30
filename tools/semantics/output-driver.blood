@@ -1,0 +1,57 @@
+namespace stellar;
+
+// The context owns the mock device resources. The vector owns only
+// numeric IDs. Replace its storage after the final successful push.
+priv fn alternate_bank(mut a:Audio) needs { AudioHost } {
+    let variant = AudioHost.variant()
+    if (variant != 36 && variant != 37) || a.sources.len() != 10 { return }
+    let ids:Vec<u32> = []
+    if variant == 36 {
+        for i in 0u64..9u64 { ids.push(a.sources[9-i]) }
+    }
+    a.sources = move ids
+}
+
+pub fn main() -> u8 {
+    provide { std.Unsafe, AudioHost } {
+        AudioHost.phase(1)
+        panels(AudioHost.variant())
+        AudioHost.phase(2)
+        canvas_cases(AudioHost.variant())
+        AudioHost.phase(3)
+        assert samples(.Quiet).is_empty()
+        for muted in [false,true] {
+            for cue in [Cue.Step,.Quiet] {
+                let (after,out) = sound_step(muted,false,cue)
+                assert after == muted
+                if muted || cue == .Quiet { assert out is .None }
+                else { assert out == .Some(.Step) }
+            }
+        }
+        for platform in 0u64..3u64 {
+            AudioHost.phase(4+platform)
+            if AudioHost.variant() >= 40 {
+                let audio = Audio.open()
+                let failed = AudioHost.variant() == 44+platform
+                assert audio.available() == !failed
+                assert audio.sources.len() == if failed { 0u64 } else { 10u64 }
+                if failed { assert audio.lib == 0 && audio.ctx == 0 && audio.dev == 0 }
+                for cue in [Cue.Intro,.Step,.Fire,.Hit,.Lost,.Bonus,.End,.Explosion,.LastDrop,.Human,.Quiet] {
+                    audio.sound(cue)
+                }
+                audio.close()
+                AudioHost.finished()
+                continue
+            }
+            let a = Audio {}
+            assert init(mut a)
+            let bank = AudioHost.variant()
+            assert a.sources.len() == if bank == 36 { 9u64 } else if bank == 37 { 0u64 } else { 10u64 }
+            for cue in [Cue.Intro,.Step,.Fire,.Hit,.Lost,.Bonus,.End,.Explosion,.LastDrop,.Human,.Quiet] {
+                a.sound(cue)
+            }
+            a.close()
+        }
+        0u8
+    }
+}

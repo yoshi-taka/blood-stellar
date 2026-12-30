@@ -1,0 +1,235 @@
+namespace arcade;
+
+@derive(Copy)
+pub struct Board<Gun,X,Y,Shots,Hits,Quota,Humans,Wave,Score> {}
+@derive(Copy)
+pub struct Frame<B,E> {}
+@derive(Copy)
+pub struct Left {}
+@derive(Copy)
+pub struct Right {}
+@derive(Copy)
+pub struct Stay {}
+@derive(Copy)
+pub struct Fire {}
+@derive(Copy)
+pub struct Wait {}
+@derive(Copy)
+pub struct Walk {}
+@derive(Copy)
+pub struct Miss {}
+@derive(Copy)
+pub struct Hit {}
+@derive(Copy)
+pub struct Lost {}
+@derive(Copy)
+pub struct Clear {}
+@derive(Copy)
+pub struct Over {}
+@derive(Copy)
+pub struct BeamMiss {}
+@derive(Copy)
+pub struct BeamHit<P> {}
+
+pub trait GunStep<Via,Gun,O> {}
+impl<Gun: Dec<Gm1>,Gm1: Cmp<Via1,Even<Odd<Even<Odd<Z>>>>,RG11>,RG11: Pick<Gm1,Gun,Gm1,O>,O,Via1> GunStep<(Gm1,RG11,Via1),Gun,O> for Left {}
+impl<Gun: Inc<Gp1>,Gp1: Cmp<Via1,Odd<Even<Odd<Odd<Odd<Z>>>>>,RG28>,RG28: Pick<Gp1,Gun,Gp1,O>,O,Via1> GunStep<(Gp1,RG28,Via1),Gun,O> for Right {}
+impl<Gun> GunStep<Z,Gun,Gun> for Stay {}
+
+pub trait DriftStep<Via,DR,X,O> {}
+impl<DR,X: Dec<Xm1>,Xm1: Cmp<Via1,Odd<Odd<Even<Odd<Z>>>>,RX12>,RX12: Pick<Xm1,X,Xm1,O>,O,Via1> DriftStep<(Xm1,RX12,Via1),DR,X,O> for LT {}
+impl<DR,X: Dec<Xm1>,Xm1: Cmp<Via1,Odd<Odd<Even<Odd<Z>>>>,RX12>,RX12: Pick<Xm1,X,Xm1,O>,O,Via1> DriftStep<(Xm1,RX12,Via1),DR,X,O> for EQ {}
+impl<DR: Inc<DRp>,DRp: Cmp<Via1,Even<Odd<Odd<Odd<Odd<Z>>>>>,R30>,R30: DriftHigh<Via2,X,O>,X,O,Via1,Via2> DriftStep<(DRp,R30,Via1,Via2),DR,X,O> for GT {}
+pub trait DriftHigh<Via,X,O> {}
+impl<X> DriftHigh<Z,X,X> for LT {}
+impl<X> DriftHigh<Z,X,X> for EQ {}
+impl<X: Inc<Xp1>,Xp1: Cmp<Via1,Even<Even<Odd<Odd<Odd<Z>>>>>,RX27>,RX27: Pick<Xp1,Odd<Odd<Even<Odd<Odd<Z>>>>>,Odd<Odd<Even<Odd<Odd<Z>>>>>,O>,O,Via1> DriftHigh<(Xp1,RX27,Via1),X,O> for GT {}
+
+pub trait Pick2<L1,E1,G1,O1,L2,E2,G2,O2> {}
+impl<L1,E1,G1,L2,E2,G2> Pick2<L1,E1,G1,L1,L2,E2,G2,L2> for LT {}
+impl<L1,E1,G1,L2,E2,G2> Pick2<L1,E1,G1,E1,L2,E2,G2,E2> for EQ {}
+impl<L1,E1,G1,L2,E2,G2> Pick2<L1,E1,G1,G1,L2,E2,G2,G2> for GT {}
+
+// A vertical ray cannot hit another column. Resolve its row only when
+// aligned, avoiding three full sweeps in most six-way predictions.
+pub trait Trace<Via,Y,O> {}
+impl<Y> Trace<Z,Y,BeamMiss> for LT {}
+impl<Y> Trace<Z,Y,BeamMiss> for GT {}
+
+pub trait BeamPoints<O> {}
+impl BeamPoints<Z> for BeamMiss {}
+impl<P> BeamPoints<P> for BeamHit<P> {}
+
+pub trait BeamOrder<O> {}
+impl BeamOrder<LT> for BeamMiss {}
+impl<P> BeamOrder<EQ> for BeamHit<P> {}
+
+
+// The output is determined solely by the board, controls and three type-level
+// rolls. Even the beam sweep is resolved by constraints on the type arguments.
+pub trait Resolve<Via,D,T,DR,SR,QR,O> {}
+pub trait ResolveBy<Via,B,D,DR,SR,QR,O,M> {}
+
+impl<Gun,X,Y,Shots,Hits,Quota,Humans,Wave,Score,D,T: ResolveBy<Via1,Board<Gun,X,Y,Shots,Hits,Quota,Humans,Wave,Score>,D,DR,SR,QR,O,M>,DR,SR,QR,O,Via1,M>
+    Resolve<(Via1,M),D,T,DR,SR,QR,O> for Board<Gun,X,Y,Shots,Hits,Quota,Humans,Wave,Score> {}
+
+// Idle ticks (Wait) skip the beam, score and hit tables entirely.
+pub trait IdleOutcome<Via,Gun1,X1,Y1,Shots,Hits,Quota,Humans,Wave,Score,O> {}
+impl<Gun1,X1,Y1,Shots,Hits,Quota,Humans,Wave,Score>
+    IdleOutcome<Z,Gun1,X1,Y1,Shots,Hits,Quota,Humans,Wave,Score,Frame<Board<Gun1,X1,Y1,Shots,Hits,Quota,Humans,Wave,Score>,Walk>> for LT {}
+impl<Gun1,X1,Y1,Shots,Hits,Quota,Humans,Wave,Score>
+    IdleOutcome<Z,Gun1,X1,Y1,Shots,Hits,Quota,Humans,Wave,Score,Frame<Board<Gun1,X1,Y1,Shots,Hits,Quota,Humans,Wave,Score>,Walk>> for GT {}
+impl<
+    Gun1,
+    X1: Inc<X1p> + Cmp<Via1,Odd<Odd<Even<Odd<Odd<Z>>>>>,RXB>,
+    X1p,
+    RXB: Pick<X1p,Even<Odd<Odd<Odd<Z>>>>,X1p,XBreach>,
+    XBreach,
+    Y1,
+    Shots,
+    Hits,
+    Quota,
+    Humans: Dec<HumansDec> + Cmp<Via2,Odd<Z>,RH>,
+    HumansDec,
+    Wave,
+    Score,
+    RH: Pick<Frame<Board<Gun1,X1,Odd<Z>,Shots,Hits,Quota,Z,Wave,Score>,Over>,Frame<Board<Gun1,X1,Odd<Z>,Shots,Hits,Quota,Z,Wave,Score>,Over>,Frame<Board<Gun1,XBreach,Z,Shots,Hits,Quota,HumansDec,Wave,Score>,Lost>,O>,
+    O,Via1,Via2> IdleOutcome<(X1p,RXB,XBreach,HumansDec,RH,Via1,Via2),Gun1,X1,Y1,Shots,Hits,Quota,Humans,Wave,Score,O> for EQ {}
+
+impl<
+    Y: Inc<Y1>,
+    Shots,
+    Hits,
+    Quota,
+    Humans,
+    Wave,
+    Score,
+    D: GunStep<Via1,Gun,Gun1>,
+    DR: Cmp<Via2,Even<Even<Odd<Even<Odd<Z>>>>>,RDR20>,
+    SR,
+    QR,
+    Gun,
+    X,
+    Gun1,
+    X1,
+    RDR20: DriftStep<Via3,DR,X,X1>,
+    Y1: Cmp<Via4,Odd<Even<Odd<Even<Odd<Z>>>>>,RB>,
+    RB: IdleOutcome<Via5,Gun1,X1,Y1,Shots,Hits,Quota,Humans,Wave,Score,O> + Pick<Still<D>,Escape<Gun1,X1,Odd<Z>,Humans>,Still<D>,M>,
+    M,O,Via1,Via2,Via3,Via4,Via5> ResolveBy<(Gun1,X1,RDR20,Y1,RB,Via1,Via2,Via3,Via4,Via5),Board<Gun,X,Y,Shots,Hits,Quota,Humans,Wave,Score>,D,DR,SR,QR,O,M> for Wait {}
+
+impl<
+    Gun,
+    X,
+    Y: Inc<Y1>,
+    Shots: Inc<ShotsFire>,
+    Hits: Inc<HitsHit>,
+    Quota,
+    Humans: Times<Via1,Wave,HW> + Inc<HumansInc> + Dec<HumansDec> + Cmp<Via2,Odd<Z>,RH>,
+    Wave: Inc<WaveInc>,
+    Score: Add<Via3,Points,ScoreHit>,
+    D: GunStep<Via4,Gun,Gun1>,
+    DR: Cmp<Via5,Even<Even<Odd<Even<Odd<Z>>>>>,RDR20>,
+    SR: Cmp<Via6,Odd<Even<Odd<Odd<Z>>>>,RS13>,
+    QR: Cmp<Via7,Odd<Even<Even<Odd<Z>>>>,RQ9>,
+
+    RDR20: DriftStep<Via8,DR,X,X1>,
+    Y1: Cmp<Via9,Odd<Even<Odd<Even<Odd<Z>>>>>,RB>,
+    X1: Inc<X1p> + Cmp<Via10,Odd<Odd<Even<Odd<Odd<Z>>>>>,RXB>,
+    Gun1: Cmp<Via11,X1,RGH>,
+    X1p,
+    RGH: Trace<Via12,Y1,B20>,
+    RXB: Pick<X1p,Even<Odd<Odd<Odd<Z>>>>,X1p,XBreach>,
+    XBreach,
+    B20: BeamPoints<Points> + BeamOrder<HitOrder>,
+    Points,
+    HitsHit: Cmp<Via13,Quota,RQ>,
+    ShotsFire: Cmp<Via14,Odd<Odd<Even<Odd<Even<Even<Odd<Z>>>>>>>,RE>,
+    HW: Times<Via15,HitsHit,HWH>,
+    HWH: Times<Via16,Even<Odd<Even<Odd<Z>>>>,Bonus>,
+    Bonus,
+    ScoreHit: Add<Via17,Bonus,ScoreBonus>,
+    ScoreBonus,
+    HumansInc,
+    HumansDec,
+    WaveInc,
+    RQ9: Pick<Odd<Even<Even<Odd<Z>>>>,QR,QR,QuotaN>,
+    QuotaN,
+    RS13: Pick<Odd<Even<Odd<Odd<Z>>>>,SR,SR,SpawnLow>,
+    SpawnLow: Cmp<Via18,Even<Even<Odd<Odd<Odd<Z>>>>>,RS28>,
+    RS28: Pick<SpawnLow,SpawnLow,Even<Even<Odd<Odd<Odd<Z>>>>>,SpawnN>,
+    SpawnN,
+    RH: Pick<Frame<Board<Gun1,X1,Odd<Z>,Shots,Hits,Quota,Z,Wave,Score>,Over>,Frame<Board<Gun1,X1,Odd<Z>,Shots,Hits,Quota,Z,Wave,Score>,Over>,Frame<Board<Gun1,XBreach,Z,Shots,Hits,Quota,HumansDec,Wave,Score>,Lost>,BreachOutcome>,
+    BreachOutcome,
+    RE: Pick2<Frame<Board<Gun1,X1,Y1,ShotsFire,Hits,Quota,Humans,Wave,Score>,Miss>,Frame<Board<Gun1,X1,Y1,ShotsFire,Hits,Quota,Humans,Wave,Score>,Over>,Frame<Board<Gun1,X1,Y1,ShotsFire,Hits,Quota,Humans,Wave,Score>,Miss>,MissOutcome,Frame<Board<Gun1,SpawnN,Z,ShotsFire,HitsHit,Quota,Humans,Wave,ScoreHit>,Hit>,Frame<Board<Gun1,X1,Y1,ShotsFire,HitsHit,Quota,Humans,Wave,ScoreHit>,Over>,Frame<Board<Gun1,SpawnN,Z,ShotsFire,HitsHit,Quota,Humans,Wave,ScoreHit>,Hit>,HitNonQuota>,
+    MissOutcome,
+    HitNonQuota,
+    RQ: Pick2<HitNonQuota,Frame<Board<Odd<Odd<Odd<Odd<Z>>>>,SpawnN,Z,Z,Z,QuotaN,HumansInc,WaveInc,ScoreBonus>,Clear>,HitNonQuota,HitOutcome,Explosion13,Celebrate<Explosion13,Wave,Bonus>,Explosion13,Outro>,
+    Outro,
+    HitOutcome,
+    HitOrder: Pick<MissOutcome,HitOutcome,MissOutcome,FireOutcome>,
+    FireOutcome,
+    RB: Pick2<FireOutcome,BreachOutcome,FireOutcome,O,Ray<Gun1,X1,Y1,HitOrder,Points,Outro>,Escape<Gun1,X1,Odd<Z>,Humans>,Still<D>,M>,
+    M,O,Via1,Via2,Via3,Via4,Via5,Via6,Via7,Via8,Via9,Via10,Via11,Via12,Via13,Via14,Via15,Via16,Via17,Via18> ResolveBy<(RDR20,Y1,X1,Gun1,X1p,RGH,RXB,XBreach,B20,Points,HitsHit,ShotsFire,HW,HWH,Bonus,ScoreHit,ScoreBonus,HumansInc,HumansDec,WaveInc,RQ9,QuotaN,RS13,SpawnLow,RS28,SpawnN,RH,BreachOutcome,RE,MissOutcome,HitNonQuota,RQ,HitOutcome,HitOrder,FireOutcome,RB,Outro,Via1,Via2,Via3,Via4,Via5,Via6,Via7,Via8,Via9,Via10,Via11,Via12,Via13,Via14,Via15,Via16,Via17,Via18),Board<Gun,X,Y,Shots,Hits,Quota,Humans,Wave,Score>,D,DR,SR,QR,O,M> for Fire {}
+
+impl<
+    Y1: Inc<Z1>,
+    Z1: Inc<Z2> + Cmp<Via1,Odd<Even<Odd<Even<Odd<Z>>>>>,H20>,
+    Z2: Inc<Z3> + Cmp<Via2,Odd<Even<Odd<Even<Odd<Z>>>>>,H19>,
+    Z3: Inc<Z4> + Cmp<Via3,Odd<Even<Odd<Even<Odd<Z>>>>>,H18>,
+    Z4: Inc<Z5> + Cmp<Via4,Odd<Even<Odd<Even<Odd<Z>>>>>,H17>,
+    Z5: Inc<Z6> + Cmp<Via5,Odd<Even<Odd<Even<Odd<Z>>>>>,H16>,
+    Z6: Inc<Z7> + Cmp<Via6,Odd<Even<Odd<Even<Odd<Z>>>>>,H15>,
+    Z7: Inc<Z8> + Cmp<Via7,Odd<Even<Odd<Even<Odd<Z>>>>>,H14>,
+    Z8: Inc<Z9> + Cmp<Via8,Odd<Even<Odd<Even<Odd<Z>>>>>,H13>,
+    Z9: Inc<Z10> + Cmp<Via9,Odd<Even<Odd<Even<Odd<Z>>>>>,H12>,
+    Z10: Inc<Z11> + Cmp<Via10,Odd<Even<Odd<Even<Odd<Z>>>>>,H11>,
+    Z11: Inc<Z12> + Cmp<Via11,Odd<Even<Odd<Even<Odd<Z>>>>>,H10>,
+    Z12: Inc<Z13> + Cmp<Via12,Odd<Even<Odd<Even<Odd<Z>>>>>,H9>,
+    Z13: Inc<Z14> + Cmp<Via13,Odd<Even<Odd<Even<Odd<Z>>>>>,H8>,
+    Z14: Inc<Z15> + Cmp<Via14,Odd<Even<Odd<Even<Odd<Z>>>>>,H7>,
+    Z15: Inc<Z16> + Cmp<Via15,Odd<Even<Odd<Even<Odd<Z>>>>>,H6>,
+    Z16: Inc<Z17> + Cmp<Via16,Odd<Even<Odd<Even<Odd<Z>>>>>,H5>,
+    Z17: Inc<Z18> + Cmp<Via17,Odd<Even<Odd<Even<Odd<Z>>>>>,H4>,
+    Z18: Inc<Z19> + Cmp<Via18,Odd<Even<Odd<Even<Odd<Z>>>>>,H3>,
+    Z19: Inc<Z20> + Cmp<Via19,Odd<Even<Odd<Even<Odd<Z>>>>>,H2>,
+    Z20: Cmp<Via20,Odd<Even<Odd<Even<Odd<Z>>>>>,H1>,
+    H1: Pick<BeamMiss,BeamHit<Even<Odd<Even<Even<Even<Odd<Even<Even<Odd<Z>>>>>>>>>>,BeamMiss,B1>,
+    H2: Pick<B1,BeamHit<Even<Even<Even<Odd<Odd<Even<Even<Even<Odd<Z>>>>>>>>>>,B1,B2>,
+    H3: Pick<B2,BeamHit<Even<Odd<Odd<Odd<Even<Even<Even<Even<Odd<Z>>>>>>>>>>,B2,B3>,
+    H4: Pick<B3,BeamHit<Even<Even<Odd<Even<Even<Even<Even<Even<Odd<Z>>>>>>>>>>,B3,B4>,
+    H5: Pick<B4,BeamHit<Even<Odd<Even<Odd<Odd<Odd<Odd<Odd<Z>>>>>>>>>,B4,B5>,
+    H6: Pick<B5,BeamHit<Even<Even<Even<Even<Odd<Odd<Odd<Odd<Z>>>>>>>>>,B5,B6>,
+    H7: Pick<B6,BeamHit<Even<Odd<Odd<Even<Even<Odd<Odd<Odd<Z>>>>>>>>>,B6,B7>,
+    H8: Pick<B7,BeamHit<Even<Even<Odd<Odd<Odd<Even<Odd<Odd<Z>>>>>>>>>,B7,B8>,
+    H9: Pick<B8,BeamHit<Even<Odd<Even<Even<Odd<Even<Odd<Odd<Z>>>>>>>>>,B8,B9>,
+    H10: Pick<B9,BeamHit<Even<Even<Even<Odd<Even<Even<Odd<Odd<Z>>>>>>>>>,B9,B10>,
+    H11: Pick<B10,BeamHit<Even<Odd<Odd<Odd<Odd<Odd<Even<Odd<Z>>>>>>>>>,B10,B11>,
+    H12: Pick<B11,BeamHit<Even<Even<Odd<Even<Odd<Odd<Even<Odd<Z>>>>>>>>>,B11,B12>,
+    H13: Pick<B12,BeamHit<Even<Odd<Even<Odd<Even<Odd<Even<Odd<Z>>>>>>>>>,B12,B13>,
+    H14: Pick<B13,BeamHit<Even<Even<Even<Even<Even<Odd<Even<Odd<Z>>>>>>>>>,B13,B14>,
+    H15: Pick<B14,BeamHit<Even<Odd<Odd<Even<Odd<Even<Even<Odd<Z>>>>>>>>>,B14,B15>,
+    H16: Pick<B15,BeamHit<Even<Even<Odd<Odd<Even<Even<Even<Odd<Z>>>>>>>>>,B15,B16>,
+    H17: Pick<B16,BeamHit<Even<Odd<Even<Even<Even<Even<Even<Odd<Z>>>>>>>>>,B16,B17>,
+    H18: Pick<B17,BeamHit<Even<Even<Even<Odd<Odd<Odd<Odd<Z>>>>>>>>,B17,B18>,
+    H19: Pick<B18,BeamHit<Even<Odd<Odd<Odd<Even<Odd<Odd<Z>>>>>>>>,B18,B19>,
+    H20: Pick<B19,BeamHit<Even<Even<Odd<Even<Even<Odd<Odd<Z>>>>>>>>,B19,B20>,
+    B1,
+    B2,
+    B3,
+    B4,
+    B5,
+    B6,
+    B7,
+    B8,
+    B9,
+    B10,
+    B11,
+    B12,
+    B13,
+    B14,
+    B15,
+    B16,
+    B17,
+    B18,
+    B19,
+    B20,Via1,Via2,Via3,Via4,Via5,Via6,Via7,Via8,Via9,Via10,Via11,Via12,Via13,Via14,Via15,Via16,Via17,Via18,Via19,Via20> Trace<(Z1,Z2,Z3,Z4,Z5,Z6,Z7,Z8,Z9,Z10,Z11,Z12,Z13,Z14,Z15,Z16,Z17,Z18,Z19,Z20,H1,H2,H3,H4,H5,H6,H7,H8,H9,H10,H11,H12,H13,H14,H15,H16,H17,H18,H19,H20,B1,B2,B3,B4,B5,B6,B7,B8,B9,B10,B11,B12,B13,B14,B15,B16,B17,B18,B19,Via1,Via2,Via3,Via4,Via5,Via6,Via7,Via8,Via9,Via10,Via11,Via12,Via13,Via14,Via15,Via16,Via17,Via18,Via19,Via20),Y1,B20> for EQ {}

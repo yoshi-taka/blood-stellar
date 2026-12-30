@@ -1,0 +1,1105 @@
+file:line:column	function	category	responsibility	token	source
+src/art_scene.blood:80:5	stamp_cell	presentation	sprite or card dispatch	match	match px.ink {
+src/art_scene.blood:81:16	stamp_cell	presentation	sprite or card dispatch	=>	.Enemy => stamp_ink(InkEnemy {},px,reg,mut dest)
+src/art_scene.blood:82:18	stamp_cell	presentation	sprite or card dispatch	=>	.Retreat => stamp_ink(InkRetreat {},px,reg,mut dest)
+src/art_scene.blood:83:16	stamp_cell	presentation	sprite or card dispatch	=>	.Spawn => stamp_ink(InkSpawn {},px,reg,mut dest)
+src/art_scene.blood:84:15	stamp_cell	presentation	sprite or card dispatch	=>	.Beam => stamp_ink(InkBeam {},px,reg,mut dest)
+src/art_scene.blood:85:14	stamp_cell	presentation	sprite or card dispatch	=>	.Gun => stamp_ink(InkGun {},px,reg,mut dest)
+src/art_scene.blood:86:16	stamp_cell	presentation	sprite or card dispatch	=>	.Score => stamp_ink(InkScore {},px,reg,mut dest)
+src/audio.blood:26:5	library	device	PCM or OpenAL	if	if std.os.target_os() == 2u8 {
+src/audio.blood:30:5	library	device	PCM or OpenAL	if	if std.os.target_os() == 1u8 {
+src/audio.blood:36:5	lookup	device	PCM or OpenAL	if	if std.os.target_os() == 2u8 { return AudioHost.proc(lib,name) }
+src/audio.blood:46:5	Audio.close	device	PCM or OpenAL	if	if a.ctx != 0 {
+src/audio.blood:50:5	Audio.close	device	PCM or OpenAL	if	if a.dev != 0 { let _ = AudioHost.bind(a.close_device,a.dev) }
+src/audio.blood:51:5	Audio.close	device	PCM or OpenAL	if	if a.lib != 0 {
+src/audio.blood:52:9	Audio.close	device	PCM or OpenAL	if	if std.os.target_os() == 2u8 { let _ = AudioHost.free(a.lib) }
+src/audio.blood:53:9	Audio.close	device	PCM or OpenAL	else	else { let _ = AudioHost.close(a.lib) }
+src/audio.blood:78:9	hz	presentation	PhaseRule / DutyRule	match	match curve {
+src/audio.blood:79:40	hz	presentation	PhaseRule / DutyRule	=>	.Linear { from_hz, to_hz } => from_hz + (to_hz - from_hz) * t
+src/audio.blood:98:5	advance_phase	presentation	PhaseRule / DutyRule	if	if p < cycle { return PhaseAction.phase(SfxType<A> {},p,cycle) }
+src/audio.blood:99:5	advance_phase	presentation	PhaseRule / DutyRule	if	if p == cycle { return PhaseAction.phase(SfxType<B> {},p,cycle) }
+src/audio.blood:117:5	square_level	presentation	PhaseRule / DutyRule	if	if p < duty { return SampleSign.sweep(SfxType<A> {},amp) }
+src/audio.blood:118:5	square_level	presentation	PhaseRule / DutyRule	if	if p == duty { return SampleSign.sweep(SfxType<B> {},amp) }
+src/audio.blood:144:5	sfx_amplitude	presentation	EnvelopeRule	match	match curve {
+src/audio.blood:145:58	sfx_amplitude	presentation	EnvelopeRule	=>	.LinearAttackDecay { attack_samples, amplitude } => {
+src/audio.blood:146:26	sfx_amplitude	presentation	EnvelopeRule	if	let attack = if i < attack_samples { AttackLevel.level(SfxType<A> {},i,attack_samples) }
+src/audio.blood:147:17	sfx_amplitude	presentation	EnvelopeRule	else	else if i == attack_samples { AttackLevel.level(SfxType<B> {},i,attack_samples) }
+src/audio.blood:147:22	sfx_amplitude	presentation	EnvelopeRule	if	else if i == attack_samples { AttackLevel.level(SfxType<B> {},i,attack_samples) }
+src/audio.blood:148:17	sfx_amplitude	presentation	EnvelopeRule	else	else { AttackLevel.level(SfxType<C> {},i,attack_samples) }
+src/audio.blood:159:5	render_sfx	device	PCM or OpenAL	for	for i in 0..count {
+src/audio.blood:163:22	render_sfx	device	PCM or OpenAL	match	let sample = match desc.oscillator {
+src/audio.blood:164:21	render_sfx	device	PCM or OpenAL	=>	.Square => square_level(SfxSquare {},phase,duty,amp)
+src/audio.blood:171:5	samples	presentation	cue dispatch	match	match sfx_description(cue) {
+src/audio.blood:172:22	samples	presentation	cue dispatch	=>	.Sweep(desc) => render_sfx(desc)
+src/audio.blood:173:24	samples	presentation	cue dispatch	=>	.Pokey(stages) => render_pokey(stages.view_of())
+src/audio.blood:174:17	samples	presentation	cue dispatch	=>	.Silent => []
+src/audio.blood:199:5	source_command	presentation	cue dispatch	if	if cue is .Quiet { return SourceAction.command(SfxType<S> {}) }
+src/audio.blood:200:5	source_command	presentation	cue dispatch	if	if cue == slot { return SourceAction.command(SfxType<M> {}) }
+src/audio.blood:205:5	init	device	PCM or OpenAL	if	if lib == 0 { return false }
+src/audio.blood:219:5	init	device	PCM or OpenAL	for	for fp in [open,create,a.close_device,a.current,a.destroy,gen_buffer,gen_source,upload,attach,error,a.play,a.stop] {
+src/audio.blood:220:9	init	device	PCM or OpenAL	if	if fp == 0 { return false }
+src/audio.blood:223:5	init	device	PCM or OpenAL	if	if a.dev == 0 { return false }
+src/audio.blood:225:5	init	device	PCM or OpenAL	if	if a.ctx == 0 || AudioHost.bind(a.current,a.ctx) == 0 { return false }
+src/audio.blood:225:19	init	device	PCM or OpenAL	||	if a.ctx == 0 || AudioHost.bind(a.current,a.ctx) == 0 { return false }
+src/audio.blood:226:5	init	device	PCM or OpenAL	for	for cue in cues() {
+src/audio.blood:234:9	init	device	PCM or OpenAL	if	if AudioHost.error(error) != 0 { return false }
+src/audio.blood:241:5	Audio.open	device	PCM or OpenAL	if	if init(mut a) { return move a }
+src/audio.blood:247:5	Audio.sound	device	PCM or OpenAL	if	if !a.available() { return }
+src/audio.blood:249:5	Audio.sound	device	PCM or OpenAL	for	for i in 0..a.sources.len() {
+src/audio.blood:250:9	Audio.sound	device	PCM or OpenAL	match	match source_command(SourceBank {},cue,order[i]) {
+src/audio.blood:251:19	Audio.sound	device	PCM or OpenAL	=>	.Stop => AudioHost.control(a.stop,a.sources[i])
+src/audio.blood:252:19	Audio.sound	device	PCM or OpenAL	=>	.Play => { AudioHost.control(a.play,a.sources[i]) }
+src/audio.blood:253:19	Audio.sound	device	PCM or OpenAL	=>	.Skip => {}
+src/award_art.blood:26:5	field_shade	presentation	FieldRule / TextRule	if	if value == 0 { return Shade.paint(Panel<Z> {},ink) }
+src/award_art.blood:28:5	field_shade	presentation	FieldRule / TextRule	if	if level >= SfxNumber.value(SfxType<T> {}) { Shade.paint(Panel<H> {},ink) }
+src/award_art.blood:29:5	field_shade	presentation	FieldRule / TextRule	else	else { Shade.paint(Panel<L> {},ink) }
+src/award_art.blood:33:5	text_shade	presentation	FieldRule / TextRule	if	if level == SfxNumber.value(SfxType<T> {}) { Shade.paint(Panel<H> {},ink) }
+src/award_art.blood:34:5	text_shade	presentation	FieldRule / TextRule	else	else { Shade.paint(Panel<N> {},ink) }
+src/award_art.blood:147:5	stamp_award	presentation	FieldRule / TextRule	for	for d in 0u64..count {
+src/award_art.blood:150:9	stamp_award	presentation	FieldRule / TextRule	for	for i in 0u64..area {
+src/award_art.blood:152:13	stamp_award	presentation	FieldRule / TextRule	if	if (bits & bit) != 0 {
+src/beam_program.blood:592:5	beam_program	presentation	typed stage dispatch	match	match "$mode:$rows" {
+src/beam_program.blood:593:543	beam_program	presentation	typed stage dispatch	=>	"miss:At<Odd<Z>,At<Even<Odd<Z>>,At<Odd<Odd<Z>>,At<Even<Even<Odd<Z>>>,At<Odd<Even<Odd<Z>>>,At<Even<Odd<Odd<Z>>>,At<Odd<Odd<Odd<Z>>>,At<Even<Even<Even<O
+src/beam_program.blood:594:542	beam_program	presentation	typed stage dispatch	=>	"hit:At<Odd<Z>,At<Even<Odd<Z>>,At<Odd<Odd<Z>>,At<Even<Even<Odd<Z>>>,At<Odd<Even<Odd<Z>>>,At<Even<Odd<Odd<Z>>>,At<Odd<Odd<Odd<Z>>>,At<Even<Even<Even<Od
+src/beam_program.blood:595:531	beam_program	presentation	typed stage dispatch	=>	"hit:At<Even<Odd<Z>>,At<Odd<Odd<Z>>,At<Even<Even<Odd<Z>>>,At<Odd<Even<Odd<Z>>>,At<Even<Odd<Odd<Z>>>,At<Odd<Odd<Odd<Z>>>,At<Even<Even<Even<Odd<Z>>>>,At
+src/beam_program.blood:596:514	beam_program	presentation	typed stage dispatch	=>	"hit:At<Odd<Odd<Z>>,At<Even<Even<Odd<Z>>>,At<Odd<Even<Odd<Z>>>,At<Even<Odd<Odd<Z>>>,At<Odd<Odd<Odd<Z>>>,At<Even<Even<Even<Odd<Z>>>>,At<Odd<Even<Even<O
+src/beam_program.blood:597:498	beam_program	presentation	typed stage dispatch	=>	"hit:At<Even<Even<Odd<Z>>>,At<Odd<Even<Odd<Z>>>,At<Even<Odd<Odd<Z>>>,At<Odd<Odd<Odd<Z>>>,At<Even<Even<Even<Odd<Z>>>>,At<Odd<Even<Even<Odd<Z>>>>,At<Eve
+src/beam_program.blood:598:475	beam_program	presentation	typed stage dispatch	=>	"hit:At<Odd<Even<Odd<Z>>>,At<Even<Odd<Odd<Z>>>,At<Odd<Odd<Odd<Z>>>,At<Even<Even<Even<Odd<Z>>>>,At<Odd<Even<Even<Odd<Z>>>>,At<Even<Odd<Even<Odd<Z>>>>,A
+src/beam_program.blood:599:453	beam_program	presentation	typed stage dispatch	=>	"hit:At<Even<Odd<Odd<Z>>>,At<Odd<Odd<Odd<Z>>>,At<Even<Even<Even<Odd<Z>>>>,At<Odd<Even<Even<Odd<Z>>>>,At<Even<Odd<Even<Odd<Z>>>>,At<Odd<Odd<Even<Odd<Z>
+src/beam_program.blood:600:431	beam_program	presentation	typed stage dispatch	=>	"hit:At<Odd<Odd<Odd<Z>>>,At<Even<Even<Even<Odd<Z>>>>,At<Odd<Even<Even<Odd<Z>>>>,At<Even<Odd<Even<Odd<Z>>>>,At<Odd<Odd<Even<Odd<Z>>>>,At<Even<Even<Odd<
+src/beam_program.blood:601:410	beam_program	presentation	typed stage dispatch	=>	"hit:At<Even<Even<Even<Odd<Z>>>>,At<Odd<Even<Even<Odd<Z>>>>,At<Even<Odd<Even<Odd<Z>>>>,At<Odd<Odd<Even<Odd<Z>>>>,At<Even<Even<Odd<Odd<Z>>>>,At<Odd<Eve
+src/beam_program.blood:602:381	beam_program	presentation	typed stage dispatch	=>	"hit:At<Odd<Even<Even<Odd<Z>>>>,At<Even<Odd<Even<Odd<Z>>>>,At<Odd<Odd<Even<Odd<Z>>>>,At<Even<Even<Odd<Odd<Z>>>>,At<Odd<Even<Odd<Odd<Z>>>>,At<Even<Odd<
+src/beam_program.blood:603:353	beam_program	presentation	typed stage dispatch	=>	"hit:At<Even<Odd<Even<Odd<Z>>>>,At<Odd<Odd<Even<Odd<Z>>>>,At<Even<Even<Odd<Odd<Z>>>>,At<Odd<Even<Odd<Odd<Z>>>>,At<Even<Odd<Odd<Odd<Z>>>>,At<Odd<Odd<Od
+src/beam_program.blood:604:325	beam_program	presentation	typed stage dispatch	=>	"hit:At<Odd<Odd<Even<Odd<Z>>>>,At<Even<Even<Odd<Odd<Z>>>>,At<Odd<Even<Odd<Odd<Z>>>>,At<Even<Odd<Odd<Odd<Z>>>>,At<Odd<Odd<Odd<Odd<Z>>>>,At<Even<Even<Ev
+src/beam_program.blood:605:298	beam_program	presentation	typed stage dispatch	=>	"hit:At<Even<Even<Odd<Odd<Z>>>>,At<Odd<Even<Odd<Odd<Z>>>>,At<Even<Odd<Odd<Odd<Z>>>>,At<Odd<Odd<Odd<Odd<Z>>>>,At<Even<Even<Even<Even<Odd<Z>>>>>,At<Odd<
+src/beam_program.blood:606:270	beam_program	presentation	typed stage dispatch	=>	"hit:At<Odd<Even<Odd<Odd<Z>>>>,At<Even<Odd<Odd<Odd<Z>>>>,At<Odd<Odd<Odd<Odd<Z>>>>,At<Even<Even<Even<Even<Odd<Z>>>>>,At<Odd<Even<Even<Even<Odd<Z>>>>>,A
+src/beam_program.blood:607:243	beam_program	presentation	typed stage dispatch	=>	"hit:At<Even<Odd<Odd<Odd<Z>>>>,At<Odd<Odd<Odd<Odd<Z>>>>,At<Even<Even<Even<Even<Odd<Z>>>>>,At<Odd<Even<Even<Even<Odd<Z>>>>>,At<Even<Odd<Even<Even<Odd<Z
+src/beam_program.blood:608:216	beam_program	presentation	typed stage dispatch	=>	"hit:At<Odd<Odd<Odd<Odd<Z>>>>,At<Even<Even<Even<Even<Odd<Z>>>>>,At<Odd<Even<Even<Even<Odd<Z>>>>>,At<Even<Odd<Even<Even<Odd<Z>>>>>,At<Odd<Odd<Even<Even
+src/beam_program.blood:609:190	beam_program	presentation	typed stage dispatch	=>	"hit:At<Even<Even<Even<Even<Odd<Z>>>>>,At<Odd<Even<Even<Even<Odd<Z>>>>>,At<Even<Odd<Even<Even<Odd<Z>>>>>,At<Odd<Odd<Even<Even<Odd<Z>>>>>,At<Even<Even<
+src/beam_program.blood:610:155	beam_program	presentation	typed stage dispatch	=>	"hit:At<Odd<Even<Even<Even<Odd<Z>>>>>,At<Even<Odd<Even<Even<Odd<Z>>>>>,At<Odd<Odd<Even<Even<Odd<Z>>>>>,At<Even<Even<Odd<Even<Odd<Z>>>>>,Stop>>>>" => s
+src/beam_program.blood:611:121	beam_program	presentation	typed stage dispatch	=>	"hit:At<Even<Odd<Even<Even<Odd<Z>>>>>,At<Odd<Odd<Even<Even<Odd<Z>>>>>,At<Even<Even<Odd<Even<Odd<Z>>>>>,Stop>>>" => shot_18(mut tape,fixed,moving)
+src/beam_program.blood:612:87	beam_program	presentation	typed stage dispatch	=>	"hit:At<Odd<Odd<Even<Even<Odd<Z>>>>>,At<Even<Even<Odd<Even<Odd<Z>>>>>,Stop>>" => shot_19(mut tape,fixed,moving)
+src/beam_program.blood:613:54	beam_program	presentation	typed stage dispatch	=>	"hit:At<Even<Even<Odd<Even<Odd<Z>>>>>,Stop>" => shot_20(mut tape,fixed,moving)
+src/beam_program.blood:614:11	beam_program	presentation	typed stage dispatch	=>	_ => return false
+src/beam_program.blood:616:5	beam_program	presentation	typed stage dispatch	for	for frame in tape.frames { frames.push(frame.clone()) }
+src/bridge.blood:27:5	query_state	game	InputRule / forecast identity	match	match start {
+src/bridge.blood:28:18	query_state	game	InputRule / forecast identity	=>	.Some(s) => {
+src/bridge.blood:32:15	query_state	game	InputRule / forecast identity	=>	.None => {
+src/bridge.blood:37:17	query_state	game	InputRule / forecast identity	if	let count = if !forecast && inputs.len() > 0 { inputs.len()-1 } else { inputs.len() }
+src/bridge.blood:37:30	query_state	game	InputRule / forecast identity	&&	let count = if !forecast && inputs.len() > 0 { inputs.len()-1 } else { inputs.len() }
+src/bridge.blood:37:69	query_state	game	InputRule / forecast identity	else	let count = if !forecast && inputs.len() > 0 { inputs.len()-1 } else { inputs.len() }
+src/bridge.blood:38:5	query_state	game	InputRule / forecast identity	for	for i in 0..count {
+src/bridge.blood:39:40	query_state	game	InputRule / forecast identity	??	let key = key_types(inputs[i]) ?? return ""
+src/bridge.blood:42:5	query_state	game	InputRule / forecast identity	if	if forecast {
+src/bridge.blood:45:9	query_state	game	InputRule / forecast identity	if	if !complete_batch(keys.len()) { return "" }
+src/bridge.blood:47:9	query_state	game	InputRule / forecast identity	for	for i in 0..keys.len() {
+src/bridge.blood:48:42	query_state	game	InputRule / forecast identity	??	let key = key_types(keys[i]) ?? return ""
+src/bridge.blood:50:13	query_state	game	InputRule / forecast identity	if	if i > 0 { packed.push(",") }
+src/bridge.blood:54:7	query_state	game	InputRule / forecast identity	else	} else if count < inputs.len() {
+src/bridge.blood:54:12	query_state	game	InputRule / forecast identity	if	} else if count < inputs.len() {
+src/bridge.blood:55:44	query_state	game	InputRule / forecast identity	??	let key = key_types(inputs[count]) ?? return ""
+src/bridge.blood:57:7	query_state	game	InputRule / forecast identity	else	} else {
+src/bridge.blood:80:35	number	device	compiler transport, parser or solver	else	let .Some(p) = parse_nat(s,0) else { return .None }
+src/bridge.blood:81:5	number	device	compiler transport, parser or solver	if	if p.next != s.len { return .None }
+src/bridge.blood:117:5	parse_nat	device	compiler transport, parser or solver	while	while true {
+src/bridge.blood:118:9	parse_nat	device	compiler transport, parser or solver	if	if pos >= s.len { return .None }
+src/bridge.blood:119:9	parse_nat	device	compiler transport, parser or solver	if	if s[pos..s.len].starts_with("Z") {
+src/bridge.blood:123:9	parse_nat	device	compiler transport, parser or solver	if	if digits >= 64 { return .None }
+src/bridge.blood:124:9	parse_nat	device	compiler transport, parser or solver	if	if s[pos..s.len].starts_with("Odd<") {
+src/bridge.blood:127:11	parse_nat	device	compiler transport, parser or solver	else	} else if s[pos..s.len].starts_with("Even<") {
+src/bridge.blood:127:16	parse_nat	device	compiler transport, parser or solver	if	} else if s[pos..s.len].starts_with("Even<") {
+src/bridge.blood:129:11	parse_nat	device	compiler transport, parser or solver	else	} else {
+src/bridge.blood:136:5	parse_nat	device	compiler transport, parser or solver	if	if digits > 0 && (n >> (digits-1)) == 0 { return .None }
+src/bridge.blood:136:19	parse_nat	device	compiler transport, parser or solver	&&	if digits > 0 && (n >> (digits-1)) == 0 { return .None }
+src/bridge.blood:137:5	parse_nat	device	compiler transport, parser or solver	if	if pos + digits > s.len { return .None }
+src/bridge.blood:138:5	parse_nat	device	compiler transport, parser or solver	for	for j in 0..digits {
+src/bridge.blood:139:9	parse_nat	device	compiler transport, parser or solver	if	if s.byte(pos + j) != 62u8 { return .None }
+src/bridge.blood:145:5	parse_bit	device	compiler transport, parser or solver	if	if start >= s.len { return .None }
+src/bridge.blood:146:5	parse_bit	device	compiler transport, parser or solver	if	if s[start..s.len].starts_with("RB0") {
+src/bridge.blood:149:5	parse_bit	device	compiler transport, parser or solver	if	if s[start..s.len].starts_with("RB1") {
+src/bridge.blood:163:5	parse_seed	device	compiler transport, parser or solver	if	if start >= s.len || !s[start..s.len].starts_with("Seed<") { return .None }
+src/bridge.blood:163:23	parse_seed	device	compiler transport, parser or solver	||	if start >= s.len || !s[start..s.len].starts_with("Seed<") { return .None }
+src/bridge.blood:166:5	parse_seed	device	compiler transport, parser or solver	while	while true {
+src/bridge.blood:167:9	parse_seed	device	compiler transport, parser or solver	if	if pos >= s.len { return .None }
+src/bridge.blood:168:9	parse_seed	device	compiler transport, parser or solver	if	if s[pos..s.len].starts_with("REnd") {
+src/bridge.blood:172:9	parse_seed	device	compiler transport, parser or solver	if	if !s[pos..s.len].starts_with("RBit<") { return .None }
+src/bridge.blood:173:45	parse_seed	device	compiler transport, parser or solver	else	let .Some(b) = parse_bit(s,pos + 5) else { return .None }
+src/bridge.blood:175:9	parse_seed	device	compiler transport, parser or solver	if	if pos >= s.len || s.byte(pos) != 44u8 { return .None }
+src/bridge.blood:175:25	parse_seed	device	compiler transport, parser or solver	||	if pos >= s.len || s.byte(pos) != 44u8 { return .None }
+src/bridge.blood:178:9	parse_seed	device	compiler transport, parser or solver	if	if bits > width { return .None }
+src/bridge.blood:180:5	parse_seed	device	compiler transport, parser or solver	if	if bits != width || pos + bits + 1 > s.len { return .None }
+src/bridge.blood:180:22	parse_seed	device	compiler transport, parser or solver	||	if bits != width || pos + bits + 1 > s.len { return .None }
+src/bridge.blood:181:5	parse_seed	device	compiler transport, parser or solver	for	for j in 0..bits+1 {
+src/bridge.blood:182:9	parse_seed	device	compiler transport, parser or solver	if	if s.byte(pos + j) != 62u8 { return .None }
+src/bridge.blood:188:5	parse_board	device	compiler transport, parser or solver	if	if start >= s.len || !s[start..s.len].starts_with("Board<") { return .None }
+src/bridge.blood:188:23	parse_board	device	compiler transport, parser or solver	||	if start >= s.len || !s[start..s.len].starts_with("Board<") { return .None }
+src/bridge.blood:193:5	parse_board	device	compiler transport, parser or solver	for	for i in 0..slots.count {
+src/bridge.blood:194:41	parse_board	device	compiler transport, parser or solver	else	let .Some(p) = parse_nat(s,pos) else { return .None }
+src/bridge.blood:195:9	parse_board	device	compiler transport, parser or solver	if	if i == slots.y { row_type = s[pos..p.next].clone() }
+src/bridge.blood:198:9	parse_board	device	compiler transport, parser or solver	if	if i+1 < slots.count {
+src/bridge.blood:199:13	parse_board	device	compiler transport, parser or solver	if	if pos >= s.len || s.byte(pos) != 44u8 { return .None }
+src/bridge.blood:199:29	parse_board	device	compiler transport, parser or solver	||	if pos >= s.len || s.byte(pos) != 44u8 { return .None }
+src/bridge.blood:203:5	parse_board	device	compiler transport, parser or solver	if	if pos >= s.len || s.byte(pos) != 62u8 { return .None }
+src/bridge.blood:203:21	parse_board	device	compiler transport, parser or solver	||	if pos >= s.len || s.byte(pos) != 62u8 { return .None }
+src/bridge.blood:208:5	parse_state_type	device	compiler transport, parser or solver	if	if s.len == 0 || s.len > 4096 { return .None }
+src/bridge.blood:208:19	parse_state_type	device	compiler transport, parser or solver	||	if s.len == 0 || s.len > 4096 { return .None }
+src/bridge.blood:209:5	parse_state_type	device	compiler transport, parser or solver	if	if !s.starts_with("Tag<") || !s.ends_with(">") { return .None }
+src/bridge.blood:209:31	parse_state_type	device	compiler transport, parser or solver	||	if !s.starts_with("Tag<") || !s.ends_with(">") { return .None }
+src/bridge.blood:214:5	parse_state_type	device	compiler transport, parser or solver	if	if s[pos..s.len].starts_with("Running<") {
+src/bridge.blood:216:9	parse_state_type	device	compiler transport, parser or solver	if	if pos >= s.len || !s[pos..s.len].starts_with("Frame<") { return .None }
+src/bridge.blood:216:25	parse_state_type	device	compiler transport, parser or solver	||	if pos >= s.len || !s[pos..s.len].starts_with("Frame<") { return .None }
+src/bridge.blood:218:44	parse_state_type	device	compiler transport, parser or solver	else	let .Some(bp) = parse_board(s,pos) else { return .None }
+src/bridge.blood:222:9	parse_state_type	device	compiler transport, parser or solver	if	if pos >= s.len || s.byte(pos) != 44u8 { return .None }
+src/bridge.blood:222:25	parse_state_type	device	compiler transport, parser or solver	||	if pos >= s.len || s.byte(pos) != 44u8 { return .None }
+src/bridge.blood:225:9	parse_state_type	device	compiler transport, parser or solver	while	while pos < s.len && s.byte(pos) != 62u8 { pos += 1 }
+src/bridge.blood:225:27	parse_state_type	device	compiler transport, parser or solver	&&	while pos < s.len && s.byte(pos) != 62u8 { pos += 1 }
+src/bridge.blood:226:9	parse_state_type	device	compiler transport, parser or solver	if	if pos >= s.len { return .None }
+src/bridge.blood:227:46	parse_state_type	device	compiler transport, parser or solver	??	label = running_event(s[start..pos]) ?? return .None
+src/bridge.blood:229:9	parse_state_type	device	compiler transport, parser or solver	if	if pos >= s.len || s.byte(pos) != 44u8 { return .None }
+src/bridge.blood:229:25	parse_state_type	device	compiler transport, parser or solver	||	if pos >= s.len || s.byte(pos) != 44u8 { return .None }
+src/bridge.blood:231:43	parse_state_type	device	compiler transport, parser or solver	else	let .Some(sp) = parse_seed(s,pos) else { return .None }
+src/bridge.blood:233:9	parse_state_type	device	compiler transport, parser or solver	if	if pos >= s.len || s.byte(pos) != 62u8 { return .None }
+src/bridge.blood:233:25	parse_state_type	device	compiler transport, parser or solver	||	if pos >= s.len || s.byte(pos) != 62u8 { return .None }
+src/bridge.blood:235:7	parse_state_type	device	compiler transport, parser or solver	else	} else if s[pos..s.len].starts_with("Finished<") {
+src/bridge.blood:235:12	parse_state_type	device	compiler transport, parser or solver	if	} else if s[pos..s.len].starts_with("Finished<") {
+src/bridge.blood:237:44	parse_state_type	device	compiler transport, parser or solver	else	let .Some(bp) = parse_board(s,pos) else { return .None }
+src/bridge.blood:242:9	parse_state_type	device	compiler transport, parser or solver	if	if pos >= s.len || s.byte(pos) != 62u8 { return .None }
+src/bridge.blood:242:25	parse_state_type	device	compiler transport, parser or solver	||	if pos >= s.len || s.byte(pos) != 62u8 { return .None }
+src/bridge.blood:244:7	parse_state_type	device	compiler transport, parser or solver	else	} else { return .None }
+src/bridge.blood:245:5	parse_state_type	device	compiler transport, parser or solver	if	if pos >= s.len || s.byte(pos) != 62u8 { return .None }
+src/bridge.blood:245:21	parse_state_type	device	compiler transport, parser or solver	||	if pos >= s.len || s.byte(pos) != 62u8 { return .None }
+src/bridge.blood:248:5	parse_state_type	device	compiler transport, parser or solver	if	if pos != s.len || board.len() != slots.count { return .None }
+src/bridge.blood:248:21	parse_state_type	device	compiler transport, parser or solver	||	if pos != s.len || board.len() != slots.count { return .None }
+src/bridge.blood:264:58	reported_type	device	compiler transport, parser or solver	?	let report = try { std.json.decode<CheckReport>(json)? } catch {
+src/bridge.blood:264:62	reported_type	device	compiler transport, parser or solver	catch	let report = try { std.json.decode<CheckReport>(json)? } catch {
+src/bridge.blood:265:29	reported_type	device	compiler transport, parser or solver	=>	std.json.Bad { .. } => return .None
+src/bridge.blood:267:5	reported_type	device	compiler transport, parser or solver	if	if report.diagnostics.len() != 1 { return .None }
+src/bridge.blood:269:5	reported_type	device	compiler transport, parser or solver	if	if d.starts_with("[check] rejected type_mismatch: expected `arcade.StateReveal`, found `arcade.") {
+src/bridge.blood:271:9	reported_type	device	compiler transport, parser or solver	if	if parts.len() < 5 { return .None }
+src/bridge.blood:280:60	compiler_check	device	compiler transport, parser or solver	?	std.sys.write_text(std.path.join(dir,"main.blood"),src)?
+src/bridge.blood:282:5	compiler_check	device	compiler transport, parser or solver	for	for arg in ["check","main.blood","--json","--all-errors","--db",std.path.join(dir,".check-db")] { std.sys.arg(mut cmd,arg) }
+src/bridge.blood:285:46	compiler_check	device	compiler transport, parser or solver	?	let out = std.sys.Process.run_status(cmd)?
+src/bridge.blood:286:5	compiler_check	device	compiler transport, parser or solver	if	if out.status is .Code { code } && code == expected { return .Some(out.stdout) }
+src/bridge.blood:286:37	compiler_check	device	compiler transport, parser or solver	&&	if out.status is .Code { code } && code == expected { return .Some(out.stdout) }
+src/bridge.blood:291:39	run_check	device	compiler transport, parser or solver	?	compiler_check(compiler,dir,src,1)?
+src/bridge.blood:296:5	confirmation_source	device	compiler transport, parser or solver	if	if text.is_empty() || text.len > 65536 || !source.contains("let _state = result") { return .None }
+src/bridge.blood:296:24	confirmation_source	device	compiler transport, parser or solver	||	if text.is_empty() || text.len > 65536 || !source.contains("let _state = result") { return .None }
+src/bridge.blood:296:44	confirmation_source	device	compiler transport, parser or solver	||	if text.is_empty() || text.len > 65536 || !source.contains("let _state = result") { return .None }
+src/bridge.blood:297:5	confirmation_source	device	compiler transport, parser or solver	for	for i in 0..text.len {
+src/bridge.blood:299:9	confirmation_source	device	compiler transport, parser or solver	if	if !clause_ident_part(ch) && ch != 60 && ch != 62 && ch != 44 { return .None }
+src/bridge.blood:299:35	confirmation_source	device	compiler transport, parser or solver	&&	if !clause_ident_part(ch) && ch != 60 && ch != 62 && ch != 44 { return .None }
+src/bridge.blood:299:47	confirmation_source	device	compiler transport, parser or solver	&&	if !clause_ident_part(ch) && ch != 60 && ch != 62 && ch != 44 { return .None }
+src/bridge.blood:299:59	confirmation_source	device	compiler transport, parser or solver	&&	if !clause_ident_part(ch) && ch != 60 && ch != 62 && ch != 44 { return .None }
+src/bridge.blood:307:5	check_frame	device	compiler transport, parser or solver	if	if source.is_empty() { return .None }
+src/bridge.blood:308:19	check_frame	device	compiler transport, parser or solver	if	let request = if inputs.is_empty() { encode_request(Restart {}) }
+src/bridge.blood:309:9	check_frame	device	compiler transport, parser or solver	else	else { request_for(inputs[inputs.len()-1]) ?? return .None }
+src/bridge.blood:309:52	check_frame	device	compiler transport, parser or solver	??	else { request_for(inputs[inputs.len()-1]) ?? return .None }
+src/bridge.blood:310:57	check_frame	device	compiler transport, parser or solver	?	let text = stock_answer(compiler,dir,source,request)? ?? return .None
+src/bridge.blood:310:59	check_frame	device	compiler transport, parser or solver	??	let text = stock_answer(compiler,dir,source,request)? ?? return .None
+src/bridge.blood:316:61	stock_answer	device	compiler transport, parser or solver	?	let .Some(json) = run_check(compiler,dir,reveal(source))? else { return .None }
+src/bridge.blood:316:63	stock_answer	device	compiler transport, parser or solver	else	let .Some(json) = run_check(compiler,dir,reveal(source))? else { return .None }
+src/bridge.blood:317:36	stock_answer	device	compiler transport, parser or solver	??	let text = reported_type(json) ?? return .None
+src/bridge.blood:318:5	stock_answer	device	compiler transport, parser or solver	if	if read_response(request,text) is .None { return .None }
+src/bridge.blood:319:50	stock_answer	device	compiler transport, parser or solver	??	let check = confirmation_source(source,text) ?? return .None
+src/bridge.blood:320:5	stock_answer	device	compiler transport, parser or solver	if	if compiler_check(compiler,dir,check,0)? is .None { return .None }
+src/bridge.blood:320:44	stock_answer	device	compiler transport, parser or solver	?	if compiler_check(compiler,dir,check,0)? is .None { return .None }
+src/bridge.blood:328:5	arguments	device	compiler transport, parser or solver	if	if !s.starts_with(prefix) || !s.ends_with(">") || s.len <= prefix.len { return [] }
+src/bridge.blood:328:31	arguments	device	compiler transport, parser or solver	||	if !s.starts_with(prefix) || !s.ends_with(">") || s.len <= prefix.len { return [] }
+src/bridge.blood:328:52	arguments	device	compiler transport, parser or solver	||	if !s.starts_with(prefix) || !s.ends_with(">") || s.len <= prefix.len { return [] }
+src/bridge.blood:331:5	arguments	device	compiler transport, parser or solver	for	for i in prefix.len..s.len-1 {
+src/bridge.blood:333:9	arguments	device	compiler transport, parser or solver	if	if ch == 60u8 { depth += 1 }
+src/bridge.blood:334:9	arguments	device	compiler transport, parser or solver	else	else if ch == 62u8 {
+src/bridge.blood:334:14	arguments	device	compiler transport, parser or solver	if	else if ch == 62u8 {
+src/bridge.blood:335:13	arguments	device	compiler transport, parser or solver	if	if depth == 0 { return [] }
+src/bridge.blood:337:11	arguments	device	compiler transport, parser or solver	else	} else if ch == 44u8 && depth == 0 {
+src/bridge.blood:337:16	arguments	device	compiler transport, parser or solver	if	} else if ch == 44u8 && depth == 0 {
+src/bridge.blood:337:30	arguments	device	compiler transport, parser or solver	&&	} else if ch == 44u8 && depth == 0 {
+src/bridge.blood:342:5	arguments	device	compiler transport, parser or solver	if	if depth != 0 || args.len()+1 != count { return [] }
+src/bridge.blood:342:19	arguments	device	compiler transport, parser or solver	||	if depth != 0 || args.len()+1 != count { return [] }
+src/bridge.blood:349:5	predictions	device	compiler transport, parser or solver	if	if parse_state_type(state) is .None { return [] }
+src/bridge.blood:351:59	predictions	device	compiler transport, parser or solver	??	let .Some(json) = run_check(compiler,dir,reveal(src)) ?? Option.None else { return [] }
+src/bridge.blood:351:74	predictions	device	compiler transport, parser or solver	else	let .Some(json) = run_check(compiler,dir,reveal(src)) ?? Option.None else { return [] }
+src/bridge.blood:352:36	predictions	device	compiler transport, parser or solver	??	let text = reported_type(json) ?? return []
+src/bridge.blood:354:5	predictions	device	compiler transport, parser or solver	if	if !complete_batch(frames.len()) { return [] }
+src/bridge.blood:355:47	predictions	device	compiler transport, parser or solver	??	let check = confirmation_source(src,text) ?? return []
+src/bridge.blood:356:51	predictions	device	compiler transport, parser or solver	??	let ok = compiler_check(compiler,dir,check,0) ?? Option.None
+src/bridge.blood:357:5	predictions	device	compiler transport, parser or solver	if	if ok is .None { return [] }
+src/bridge.blood:364:5	decode_predictions	game	InputRule / forecast identity	if	if !complete_batch(keys.len()) { return [] }
+src/bridge.blood:365:5	decode_predictions	game	InputRule / forecast identity	for	for item in arguments(text,"Six<",keys.len()) {
+src/bridge.blood:366:55	decode_predictions	game	InputRule / forecast identity	??	let request = request_for(keys[frames.len()]) ?? return []
+src/bridge.blood:367:52	decode_predictions	game	InputRule / forecast identity	else	let .Some(p) = read_response(request,item) else { return [] }
+src/bridge.blood:376:36	choose	game	InputRule / forecast identity	??	let request = request_for(key) ?? return .None
+src/bridge.blood:377:35	choose	game	InputRule / forecast identity	else	let .Turn(_,_,i) = request.op else { return .None }
+src/bridge.blood:378:5	choose	game	InputRule / forecast identity	if	if !complete_batch(frames.len()) || i >= frames.len() { return .None }
+src/bridge.blood:378:38	choose	game	InputRule / forecast identity	||	if !complete_batch(frames.len()) || i >= frames.len() { return .None }
+src/bridge.blood:379:5	choose	game	InputRule / forecast identity	if	if frames[i].forecast_from != session.checkpoint || frames[i].forecast_key != key { return .None }
+src/bridge.blood:379:54	choose	game	InputRule / forecast identity	||	if frames[i].forecast_from != session.checkpoint || frames[i].forecast_key != key { return .None }
+src/bridge.blood:389:36	compile_frame	game	InputRule / forecast identity	??	let request = request_for(key) ?? return .None
+src/bridge.blood:390:5	compile_frame	game	InputRule / forecast identity	if	if request.op is .Turn(_,_,_) {
+src/bridge.blood:391:9	compile_frame	game	InputRule / forecast identity	if	if session.checkpoint.len > 0 {
+src/bridge.blood:392:13	compile_frame	game	InputRule / forecast identity	if	if parse_state_type(session.checkpoint) is .None { return .None }
+src/bridge.blood:397:56	compile_frame	game	InputRule / forecast identity	??	let checked = check_frame(compiler,dir,start,keys) ?? Option.None
+src/bridge.blood:398:5	compile_frame	game	InputRule / forecast identity	match	match checked {
+src/bridge.blood:399:22	compile_frame	game	InputRule / forecast identity	=>	.Some(frame) => {
+src/bridge.blood:400:13	compile_frame	game	InputRule / forecast identity	if	if frame.state.len == 0 { return .None }
+src/bridge.blood:401:13	compile_frame	game	InputRule / forecast identity	if	if request.op is .Boot { session.inputs = [] }
+src/bridge.blood:402:13	compile_frame	game	InputRule / forecast identity	else	else { session.inputs.push(key) }
+src/bridge.blood:406:15	compile_frame	game	InputRule / forecast identity	=>	.None => .None
+src/clauses.blood:26:14	clause_ident_start	device	compiler transport, parser or solver	&&	(b >= 65 && b <= 90) || (b >= 97 && b <= 122) || b == 95
+src/clauses.blood:26:26	clause_ident_start	device	compiler transport, parser or solver	||	(b >= 65 && b <= 90) || (b >= 97 && b <= 122) || b == 95
+src/clauses.blood:26:38	clause_ident_start	device	compiler transport, parser or solver	&&	(b >= 65 && b <= 90) || (b >= 97 && b <= 122) || b == 95
+src/clauses.blood:26:51	clause_ident_start	device	compiler transport, parser or solver	||	(b >= 65 && b <= 90) || (b >= 97 && b <= 122) || b == 95
+src/clauses.blood:30:27	clause_ident_part	device	compiler transport, parser or solver	||	clause_ident_start(b) || (b >= 48 && b <= 57)
+src/clauses.blood:30:39	clause_ident_part	device	compiler transport, parser or solver	&&	clause_ident_start(b) || (b >= 48 && b <= 57)
+src/clauses.blood:34:26	clause_comment	device	compiler transport, parser or solver	&&	pos + 1 < source.len && source.byte(pos) == 47 && source.byte(pos + 1) == 47
+src/clauses.blood:34:52	clause_comment	device	compiler transport, parser or solver	&&	pos + 1 < source.len && source.byte(pos) == 47 && source.byte(pos + 1) == 47
+src/clauses.blood:38:5	clause_line_end	device	compiler transport, parser or solver	while	while pos < source.len && source.byte(pos) != 10 && source.byte(pos) != 13 {
+src/clauses.blood:38:28	clause_line_end	device	compiler transport, parser or solver	&&	while pos < source.len && source.byte(pos) != 10 && source.byte(pos) != 13 {
+src/clauses.blood:38:54	clause_line_end	device	compiler transport, parser or solver	&&	while pos < source.len && source.byte(pos) != 10 && source.byte(pos) != 13 {
+src/clauses.blood:44:5	clause_skip	device	compiler transport, parser or solver	while	while pos < source.len {
+src/clauses.blood:46:9	clause_skip	device	compiler transport, parser or solver	if	if b == 32 || (b >= 9 && b <= 13) {
+src/clauses.blood:46:20	clause_skip	device	compiler transport, parser or solver	||	if b == 32 || (b >= 9 && b <= 13) {
+src/clauses.blood:46:31	clause_skip	device	compiler transport, parser or solver	&&	if b == 32 || (b >= 9 && b <= 13) {
+src/clauses.blood:48:11	clause_skip	device	compiler transport, parser or solver	else	} else if clause_comment(source, pos) {
+src/clauses.blood:48:16	clause_skip	device	compiler transport, parser or solver	if	} else if clause_comment(source, pos) {
+src/clauses.blood:50:11	clause_skip	device	compiler transport, parser or solver	else	} else {
+src/clauses.blood:58:5	clause_take	device	compiler transport, parser or solver	if	if pos >= source.len || source.byte(pos) != b { return false }
+src/clauses.blood:58:26	clause_take	device	compiler transport, parser or solver	||	if pos >= source.len || source.byte(pos) != b { return false }
+src/clauses.blood:66:5	clause_keyword	device	compiler transport, parser or solver	if	if !source[pos..source.len].starts_with(word) { return false }
+src/clauses.blood:67:5	clause_keyword	device	compiler transport, parser or solver	if	if end < source.len && clause_ident_part(source.byte(end)) { return false }
+src/clauses.blood:67:25	clause_keyword	device	compiler transport, parser or solver	&&	if end < source.len && clause_ident_part(source.byte(end)) { return false }
+src/clauses.blood:74:5	clause_name	device	compiler transport, parser or solver	if	if pos >= source.len || !clause_ident_start(source.byte(pos)) { return .None }
+src/clauses.blood:74:26	clause_name	device	compiler transport, parser or solver	||	if pos >= source.len || !clause_ident_start(source.byte(pos)) { return .None }
+src/clauses.blood:77:5	clause_name	device	compiler transport, parser or solver	while	while pos < source.len && clause_ident_part(source.byte(pos)) { pos += 1 }
+src/clauses.blood:77:28	clause_name	device	compiler transport, parser or solver	&&	while pos < source.len && clause_ident_part(source.byte(pos)) { pos += 1 }
+src/clauses.blood:79:5	clause_name	device	compiler transport, parser or solver	if	if name == "for" || name == "impl" || name == "trait" { return .None }
+src/clauses.blood:79:22	clause_name	device	compiler transport, parser or solver	||	if name == "for" || name == "impl" || name == "trait" { return .None }
+src/clauses.blood:79:40	clause_name	device	compiler transport, parser or solver	||	if name == "for" || name == "impl" || name == "trait" { return .None }
+src/clauses.blood:84:29	clause_pattern	device	compiler transport, parser or solver	&&	let tuple = allow_tuple && clause_take(source, mut pos, 40) // (
+src/clauses.blood:85:16	clause_pattern	device	compiler transport, parser or solver	if	let name = if tuple { "Tuple" } else { clause_name(source, mut pos)? }
+src/clauses.blood:85:37	clause_pattern	device	compiler transport, parser or solver	else	let name = if tuple { "Tuple" } else { clause_name(source, mut pos)? }
+src/clauses.blood:85:72	clause_pattern	device	compiler transport, parser or solver	?	let name = if tuple { "Tuple" } else { clause_name(source, mut pos)? }
+src/clauses.blood:86:21	clause_pattern	device	compiler transport, parser or solver	if	let close: u8 = if tuple {
+src/clauses.blood:88:7	clause_pattern	device	compiler transport, parser or solver	else	} else if clause_take(source, mut pos, 60) { // <
+src/clauses.blood:88:12	clause_pattern	device	compiler transport, parser or solver	if	} else if clause_take(source, mut pos, 60) { // <
+src/clauses.blood:90:7	clause_pattern	device	compiler transport, parser or solver	else	} else {
+src/clauses.blood:95:5	clause_pattern	device	compiler transport, parser or solver	if	if close != 0 && !(tuple && clause_take(source, mut pos, close)) {
+src/clauses.blood:95:19	clause_pattern	device	compiler transport, parser or solver	&&	if close != 0 && !(tuple && clause_take(source, mut pos, close)) {
+src/clauses.blood:95:30	clause_pattern	device	compiler transport, parser or solver	&&	if close != 0 && !(tuple && clause_take(source, mut pos, close)) {
+src/clauses.blood:96:9	clause_pattern	device	compiler transport, parser or solver	while	while true {
+src/clauses.blood:97:67	clause_pattern	device	compiler transport, parser or solver	?	let arg = clause_pattern(mut g, source, mut pos, true)?
+src/clauses.blood:99:13	clause_pattern	device	compiler transport, parser or solver	if	if clause_take(source, mut pos, close) { break }
+src/clauses.blood:100:13	clause_pattern	device	compiler transport, parser or solver	if	if !clause_take(source, mut pos, 44) { return .None } // ,
+src/clauses.blood:101:13	clause_pattern	device	compiler transport, parser or solver	if	if clause_take(source, mut pos, close) { break }
+src/clauses.blood:113:5	clause_impl	device	compiler transport, parser or solver	if	if clause_take(source, mut pos, 60) { // <
+src/clauses.blood:114:9	clause_impl	device	compiler transport, parser or solver	while	while true {
+src/clauses.blood:115:55	clause_impl	device	compiler transport, parser or solver	?	let subject = clause_name(source, mut pos)?
+src/clauses.blood:116:13	clause_impl	device	compiler transport, parser or solver	for	for previous in vars {
+src/clauses.blood:117:17	clause_impl	device	compiler transport, parser or solver	if	if previous == subject { return .None }
+src/clauses.blood:120:13	clause_impl	device	compiler transport, parser or solver	if	if clause_take(source, mut pos, 58) { // :
+src/clauses.blood:121:17	clause_impl	device	compiler transport, parser or solver	while	while true {
+src/clauses.blood:122:77	clause_impl	device	compiler transport, parser or solver	?	let goal = clause_pattern(mut g, source, mut pos, false)?
+src/clauses.blood:124:21	clause_impl	device	compiler transport, parser or solver	if	if !clause_take(source, mut pos, 43) { break } // +
+src/clauses.blood:127:13	clause_impl	device	compiler transport, parser or solver	if	if clause_take(source, mut pos, 62) { break } // >
+src/clauses.blood:128:13	clause_impl	device	compiler transport, parser or solver	if	if !clause_take(source, mut pos, 44) { return .None } // ,
+src/clauses.blood:129:13	clause_impl	device	compiler transport, parser or solver	if	if clause_take(source, mut pos, 62) { break }
+src/clauses.blood:133:61	clause_impl	device	compiler transport, parser or solver	?	let head = clause_pattern(mut g, source, mut pos, false)?
+src/clauses.blood:134:5	clause_impl	device	compiler transport, parser or solver	if	if !clause_keyword(source, mut pos, "for") { return .None }
+src/clauses.blood:135:64	clause_impl	device	compiler transport, parser or solver	?	let receiver = clause_pattern(mut g, source, mut pos, true)?
+src/clauses.blood:137:5	clause_impl	device	compiler transport, parser or solver	if	if !clause_take(source, mut pos, 123) || !clause_take(source, mut pos, 125) { return .None }
+src/clauses.blood:137:43	clause_impl	device	compiler transport, parser or solver	||	if !clause_take(source, mut pos, 123) || !clause_take(source, mut pos, 125) { return .None }
+src/clauses.blood:138:5	clause_impl	device	compiler transport, parser or solver	while	while pos < source.len {
+src/clauses.blood:140:9	clause_impl	device	compiler transport, parser or solver	if	if b == 10 || b == 13 || clause_comment(source, pos) { break }
+src/clauses.blood:140:20	clause_impl	device	compiler transport, parser or solver	||	if b == 10 || b == 13 || clause_comment(source, pos) { break }
+src/clauses.blood:140:31	clause_impl	device	compiler transport, parser or solver	||	if b == 10 || b == 13 || clause_comment(source, pos) { break }
+src/clauses.blood:141:9	clause_impl	device	compiler transport, parser or solver	if	if b != 32 && b != 9 { return .None }
+src/clauses.blood:141:20	clause_impl	device	compiler transport, parser or solver	&&	if b != 32 && b != 9 { return .None }
+src/clauses.blood:152:5	parse_clauses	device	compiler transport, parser or solver	while	while pos < source.len {
+src/clauses.blood:153:9	parse_clauses	device	compiler transport, parser or solver	if	if clause_keyword(source, mut pos, "impl") {
+src/clauses.blood:154:13	parse_clauses	device	compiler transport, parser or solver	if	if clause_impl(mut g, source, mut pos) is .Some(parsed) {
+src/clauses.blood:156:15	parse_clauses	device	compiler transport, parser or solver	else	} else {
+src/clauses.blood:161:11	parse_clauses	device	compiler transport, parser or solver	else	} else {
+src/derivation.blood:20:5	ground_node	device	ground derivation checker	if	if id >= n || depth > 256 || t.height[id] == 1 { return false }
+src/derivation.blood:20:16	ground_node	device	ground derivation checker	||	if id >= n || depth > 256 || t.height[id] == 1 { return false }
+src/derivation.blood:20:31	ground_node	device	ground derivation checker	||	if id >= n || depth > 256 || t.height[id] == 1 { return false }
+src/derivation.blood:21:5	ground_node	device	ground derivation checker	if	if t.height[id] > 1 { return true }
+src/derivation.blood:24:5	ground_node	device	ground derivation checker	if	if node.name.is_empty() {
+src/derivation.blood:26:9	ground_node	device	ground derivation checker	if	if !node.args.is_empty() || !ground_node(a,mut t,dest,depth+1) { return false }
+src/derivation.blood:26:34	ground_node	device	ground derivation checker	||	if !node.args.is_empty() || !ground_node(a,mut t,dest,depth+1) { return false }
+src/derivation.blood:31:5	ground_node	device	ground derivation checker	if	if a.links[id] != id || a.bases[id] >= n { return false }
+src/derivation.blood:31:26	ground_node	device	ground derivation checker	||	if a.links[id] != id || a.bases[id] >= n { return false }
+src/derivation.blood:32:5	ground_node	device	ground derivation checker	for	for i in 0u64..node.name.len {
+src/derivation.blood:34:9	ground_node	device	ground derivation checker	if	if !(b >= 65 && b <= 90 || b >= 97 && b <= 122 || b == 95 || i > 0 && b >= 48 && b <= 57) { return false }
+src/derivation.blood:34:22	ground_node	device	ground derivation checker	&&	if !(b >= 65 && b <= 90 || b >= 97 && b <= 122 || b == 95 || i > 0 && b >= 48 && b <= 57) { return false }
+src/derivation.blood:34:33	ground_node	device	ground derivation checker	||	if !(b >= 65 && b <= 90 || b >= 97 && b <= 122 || b == 95 || i > 0 && b >= 48 && b <= 57) { return false }
+src/derivation.blood:34:44	ground_node	device	ground derivation checker	&&	if !(b >= 65 && b <= 90 || b >= 97 && b <= 122 || b == 95 || i > 0 && b >= 48 && b <= 57) { return false }
+src/derivation.blood:34:56	ground_node	device	ground derivation checker	||	if !(b >= 65 && b <= 90 || b >= 97 && b <= 122 || b == 95 || i > 0 && b >= 48 && b <= 57) { return false }
+src/derivation.blood:34:67	ground_node	device	ground derivation checker	||	if !(b >= 65 && b <= 90 || b >= 97 && b <= 122 || b == 95 || i > 0 && b >= 48 && b <= 57) { return false }
+src/derivation.blood:34:76	ground_node	device	ground derivation checker	&&	if !(b >= 65 && b <= 90 || b >= 97 && b <= 122 || b == 95 || i > 0 && b >= 48 && b <= 57) { return false }
+src/derivation.blood:34:87	ground_node	device	ground derivation checker	&&	if !(b >= 65 && b <= 90 || b >= 97 && b <= 122 || b == 95 || i > 0 && b >= 48 && b <= 57) { return false }
+src/derivation.blood:37:5	ground_node	device	ground derivation checker	for	for arg in node.args {
+src/derivation.blood:38:9	ground_node	device	ground derivation checker	if	if arg >= n-a.bases[id] { return false }
+src/derivation.blood:40:9	ground_node	device	ground derivation checker	if	if !ground_node(a,mut t,child,depth+1) { return false }
+src/derivation.blood:41:9	ground_node	device	ground derivation checker	if	if h <= t.height[child] { h = t.height[child]+1 }
+src/derivation.blood:43:5	ground_node	device	ground derivation checker	if	if h > 258 { return false }
+src/derivation.blood:50:5	equal_ground	device	ground derivation checker	if	if t.fuel == 0 { return false }
+src/derivation.blood:54:5	equal_ground	device	ground derivation checker	if	if x == y { return true }
+src/derivation.blood:57:5	equal_ground	device	ground derivation checker	if	if l.name != r.name || l.args.len() != r.args.len() { return false }
+src/derivation.blood:57:25	equal_ground	device	ground derivation checker	||	if l.name != r.name || l.args.len() != r.args.len() { return false }
+src/derivation.blood:58:5	equal_ground	device	ground derivation checker	for	for i in 0u64..l.args.len() {
+src/derivation.blood:59:9	equal_ground	device	ground derivation checker	if	if !equal_ground(a,mut t,a.bases[x]+l.args[i],a.bases[y]+r.args[i]) { return false }
+src/derivation.blood:67:5	bind_ground	device	ground derivation checker	if	if subst[slot] == a.nodes.len() { subst[slot] = value; return true }
+src/derivation.blood:73:5	instance_of	device	ground derivation checker	for	for i in 0u64..c.vars.len() {
+src/derivation.blood:74:9	instance_of	device	ground derivation checker	if	if p.name == c.vars[i] {
+src/derivation.blood:75:38	instance_of	device	ground derivation checker	&&	return p.args.is_empty() && bind_ground(a,mut t,mut subst,i,value)
+src/derivation.blood:80:5	instance_of	device	ground derivation checker	if	if p.name != v.name || p.args.len() != v.args.len() { return false }
+src/derivation.blood:80:25	instance_of	device	ground derivation checker	||	if p.name != v.name || p.args.len() != v.args.len() { return false }
+src/derivation.blood:81:5	instance_of	device	ground derivation checker	for	for i in 0u64..v.args.len() {
+src/derivation.blood:82:9	instance_of	device	ground derivation checker	if	if !instance_of(g,c,p.args[i],a,mut t,mut subst,a.bases[x]+v.args[i]) { return false }
+src/derivation.blood:92:5	consume_ground	device	ground derivation checker	for	for i in 0u64..v.name.len {
+src/derivation.blood:93:9	consume_ground	device	ground derivation checker	if	if pos >= s.len || s.byte(pos) != v.name.byte(i) { return false }
+src/derivation.blood:93:25	consume_ground	device	ground derivation checker	||	if pos >= s.len || s.byte(pos) != v.name.byte(i) { return false }
+src/derivation.blood:96:5	consume_ground	device	ground derivation checker	if	if v.args.is_empty() { return true }
+src/derivation.blood:97:5	consume_ground	device	ground derivation checker	for	for i in 0u64..v.args.len() {
+src/derivation.blood:98:19	consume_ground	device	ground derivation checker	if	let sep = if i == 0 { 60u8 } else { 44u8 }
+src/derivation.blood:98:38	consume_ground	device	ground derivation checker	else	let sep = if i == 0 { 60u8 } else { 44u8 }
+src/derivation.blood:99:9	consume_ground	device	ground derivation checker	if	if pos >= s.len || s.byte(pos) != sep { return false }
+src/derivation.blood:99:25	consume_ground	device	ground derivation checker	||	if pos >= s.len || s.byte(pos) != sep { return false }
+src/derivation.blood:101:9	consume_ground	device	ground derivation checker	if	if !consume_ground(a,t,a.bases[x]+v.args[i],s,mut pos) { return false }
+src/derivation.blood:103:5	consume_ground	device	ground derivation checker	if	if pos >= s.len || s.byte(pos) != 62u8 { return false }
+src/derivation.blood:103:21	consume_ground	device	ground derivation checker	||	if pos >= s.len || s.byte(pos) != 62u8 { return false }
+src/derivation.blood:110:5	check_derivation	device	ground derivation checker	if	if n == 0 || n > 100000 || a.links.len() != n || a.bases.len() != n || count < 2 || count > 100000 { return false }
+src/derivation.blood:110:15	check_derivation	device	ground derivation checker	||	if n == 0 || n > 100000 || a.links.len() != n || a.bases.len() != n || count < 2 || count > 100000 { return false }
+src/derivation.blood:110:29	check_derivation	device	ground derivation checker	||	if n == 0 || n > 100000 || a.links.len() != n || a.bases.len() != n || count < 2 || count > 100000 { return false }
+src/derivation.blood:110:51	check_derivation	device	ground derivation checker	||	if n == 0 || n > 100000 || a.links.len() != n || a.bases.len() != n || count < 2 || count > 100000 { return false }
+src/derivation.blood:110:73	check_derivation	device	ground derivation checker	||	if n == 0 || n > 100000 || a.links.len() != n || a.bases.len() != n || count < 2 || count > 100000 { return false }
+src/derivation.blood:110:86	check_derivation	device	ground derivation checker	||	if n == 0 || n > 100000 || a.links.len() != n || a.bases.len() != n || count < 2 || count > 100000 { return false }
+src/derivation.blood:112:5	check_derivation	device	ground derivation checker	for	for i in 0u64..n { t.root.push(i); t.height.push(0) }
+src/derivation.blood:113:5	check_derivation	device	ground derivation checker	for	for i in 0u64..n { if !ground_node(a,mut t,i,0) { return false } }
+src/derivation.blood:113:24	check_derivation	device	ground derivation checker	if	for i in 0u64..n { if !ground_node(a,mut t,i,0) { return false } }
+src/derivation.blood:115:5	check_derivation	device	ground derivation checker	for	for p in a.proof {
+src/derivation.blood:116:9	check_derivation	device	ground derivation checker	if	if p.rule >= g.clauses.len() || p.head >= n || p.receiver >= n { return false }
+src/derivation.blood:116:38	check_derivation	device	ground derivation checker	||	if p.rule >= g.clauses.len() || p.head >= n || p.receiver >= n { return false }
+src/derivation.blood:116:53	check_derivation	device	ground derivation checker	||	if p.rule >= g.clauses.len() || p.head >= n || p.receiver >= n { return false }
+src/derivation.blood:120:5	check_derivation	device	ground derivation checker	for	for i in 0u64..count {
+src/derivation.blood:123:9	check_derivation	device	ground derivation checker	if	if !used[i] || p.first <= i || p.first > count || c.bounds.len() > count-p.first { return false }
+src/derivation.blood:123:21	check_derivation	device	ground derivation checker	||	if !used[i] || p.first <= i || p.first > count || c.bounds.len() > count-p.first { return false }
+src/derivation.blood:123:37	check_derivation	device	ground derivation checker	||	if !used[i] || p.first <= i || p.first > count || c.bounds.len() > count-p.first { return false }
+src/derivation.blood:123:56	check_derivation	device	ground derivation checker	||	if !used[i] || p.first <= i || p.first > count || c.bounds.len() > count-p.first { return false }
+src/derivation.blood:125:9	check_derivation	device	ground derivation checker	for	for _var in c.vars { subst.push(n) }
+src/derivation.blood:126:9	check_derivation	device	ground derivation checker	if	if !instance_of(g,c,c.receiver,a,mut t,mut subst,p.receiver) ||
+src/derivation.blood:126:70	check_derivation	device	ground derivation checker	||	if !instance_of(g,c,c.receiver,a,mut t,mut subst,p.receiver) ||
+src/derivation.blood:128:9	check_derivation	device	ground derivation checker	for	for j in 0u64..c.bounds.len() {
+src/derivation.blood:130:13	check_derivation	device	ground derivation checker	if	if used[child] { return false }
+src/derivation.blood:135:13	check_derivation	device	ground derivation checker	for	for k in 0u64..c.vars.len() {
+src/derivation.blood:136:17	check_derivation	device	ground derivation checker	if	if c.vars[k] == bound.subject {
+src/derivation.blood:137:21	check_derivation	device	ground derivation checker	if	if !bind_ground(a,mut t,mut subst,k,premise.receiver) { return false }
+src/derivation.blood:141:13	check_derivation	device	ground derivation checker	if	if !matched || !instance_of(g,c,bound.goal,a,mut t,mut subst,premise.head) { return false }
+src/derivation.blood:141:25	check_derivation	device	ground derivation checker	||	if !matched || !instance_of(g,c,bound.goal,a,mut t,mut subst,premise.head) { return false }
+src/derivation.blood:143:9	check_derivation	device	ground derivation checker	for	for value in subst { if value == n { return false } }
+src/derivation.blood:143:30	check_derivation	device	ground derivation checker	if	for value in subst { if value == n { return false } }
+src/derivation.blood:148:5	check_derivation	device	ground derivation checker	if	if g.clauses[top.rule].bounds.len() != 1 { return false }
+src/derivation.blood:151:5	check_derivation	device	ground derivation checker	if	if a.nodes[h].name != "Evaluate" || a.nodes[h].args.len() != 2 { return false }
+src/derivation.blood:151:38	check_derivation	device	ground derivation checker	||	if a.nodes[h].name != "Evaluate" || a.nodes[h].args.len() != 2 { return false }
+src/derivation.blood:154:5	check_derivation	device	ground derivation checker	if	if a.nodes[wrapper].name != "Verify" || a.nodes[wrapper].args.len() != 2 ||
+src/derivation.blood:154:42	check_derivation	device	ground derivation checker	||	if a.nodes[wrapper].name != "Verify" || a.nodes[wrapper].args.len() != 2 ||
+src/derivation.blood:154:78	check_derivation	device	ground derivation checker	||	if a.nodes[wrapper].name != "Verify" || a.nodes[wrapper].args.len() != 2 ||
+src/derivation.blood:155:44	check_derivation	device	ground derivation checker	||	a.nodes[result].name != "Evaluate" || a.nodes[result].args.len() != 2 { return false }
+src/derivation.blood:157:5	check_derivation	device	ground derivation checker	if	if a.nodes[marker].name != "Verified" || !a.nodes[marker].args.is_empty() { return false }
+src/derivation.blood:157:43	check_derivation	device	ground derivation checker	||	if a.nodes[marker].name != "Verified" || !a.nodes[marker].args.is_empty() { return false }
+src/derivation.blood:158:5	check_derivation	device	ground derivation checker	if	if !equal_ground(a,mut t,a.bases[wrapper]+a.nodes[wrapper].args[0],child.receiver) ||
+src/derivation.blood:158:88	check_derivation	device	ground derivation checker	||	if !equal_ground(a,mut t,a.bases[wrapper]+a.nodes[wrapper].args[0],child.receiver) ||
+src/derivation.blood:162:52	check_derivation	device	ground derivation checker	&&	consume_ground(a,t,child.receiver,input,mut q) && q == input.len &&
+src/derivation.blood:162:70	check_derivation	device	ground derivation checker	&&	consume_ground(a,t,child.receiver,input,mut q) && q == input.len &&
+src/derivation.blood:163:70	check_derivation	device	ground derivation checker	&&	consume_ground(a,t,a.bases[h]+a.nodes[h].args[1],text,mut o) && o == text.len
+src/direct.blood:7:63	request_type	device	compiler transport, parser or solver	?	std.sys.write_text(std.path.join(dir,"main.blood"),source)?
+src/direct.blood:8:31	request_type	device	compiler transport, parser or solver	?	child.write_all("check\n")?
+src/direct.blood:10:5	request_type	device	compiler transport, parser or solver	while	while bytes.len() < 65536 {
+src/direct.blood:11:9	request_type	device	compiler transport, parser or solver	if	if child.read_stdout_within(mut bytes,5_000_000_000)? == 0 { return .None }
+src/direct.blood:11:61	request_type	device	compiler transport, parser or solver	?	if child.read_stdout_within(mut bytes,5_000_000_000)? == 0 { return .None }
+src/direct.blood:12:35	request_type	device	compiler transport, parser or solver	??	let line = bytes.to_str() ?? return .None
+src/direct.blood:13:9	request_type	device	compiler transport, parser or solver	if	if line.ends_with("\n") {
+src/direct.blood:22:84	launch_driver	device	compiler transport, parser or solver	?	std.sys.write_text(std.path.join(dir,"main.blood"),query_state(.None,[],false))?
+src/direct.blood:27:55	launch_driver	device	compiler transport, parser or solver	?	std.sys.spawn_io(cmd,std.sys.SpawnOptions.piped())?
+src/direct.blood:45:47	read_receipt	device	compiler transport, parser or solver	??	let input = resident_query(state,request) ?? return .None
+src/direct.blood:46:60	read_receipt	device	compiler transport, parser or solver	??	let fields = wire_fields(Panel<ReceiptFields> {},line) ?? return .None
+src/direct.blood:47:5	read_receipt	device	compiler transport, parser or solver	if	if fields[0] != input { return .None }
+src/direct.blood:53:66	accept_answer	device	compiler transport, parser or solver	??	let frame = read_receipt(tape.rules,tape.state,request,line) ?? return .None
+src/direct.blood:54:65	accept_answer	device	compiler transport, parser or solver	??	let source = turn_source(resident_query(tape.state,request) ?? return .None)
+src/direct.blood:55:5	accept_answer	device	compiler transport, parser or solver	if	if tape.answers.len() >= 1024 { tape.answers = Map.new() }
+src/direct.blood:62:36	stock_turn	device	compiler transport, parser or solver	??	let request = request_for(key) ?? return .None
+src/direct.blood:63:65	stock_turn	device	compiler transport, parser or solver	??	let source = turn_source(resident_query(tape.state,request) ?? return .None)
+src/direct.blood:64:48	stock_turn	device	compiler transport, parser or solver	??	let line = tape.answers.get_cloned(source) ?? (stock_receipt(compiler,dir,request,source) ?? Option.None) ?? return .None
+src/direct.blood:64:95	stock_turn	device	compiler transport, parser or solver	??	let line = tape.answers.get_cloned(source) ?? (stock_receipt(compiler,dir,request,source) ?? Option.None) ?? return .None
+src/direct.blood:64:111	stock_turn	device	compiler transport, parser or solver	??	let line = tape.answers.get_cloned(source) ?? (stock_receipt(compiler,dir,request,source) ?? Option.None) ?? return .None
+src/direct.blood:69:54	stock_receipt	device	compiler transport, parser or solver	?	let json = run_check(compiler,dir,reveal(source))? ?? return .None
+src/direct.blood:69:56	stock_receipt	device	compiler transport, parser or solver	??	let json = run_check(compiler,dir,reveal(source))? ?? return .None
+src/direct.blood:70:36	stock_receipt	device	compiler transport, parser or solver	??	let text = reported_type(json) ?? return .None
+src/direct.blood:71:60	stock_receipt	device	compiler transport, parser or solver	??	let fields = wire_fields(Panel<ReceiptFields> {},text) ?? return .None
+src/direct.blood:72:5	stock_receipt	device	compiler transport, parser or solver	if	if turn_source(fields[0]) != source || read_response(request,fields[1]) is .None { return .None }
+src/direct.blood:72:41	stock_receipt	device	compiler transport, parser or solver	||	if turn_source(fields[0]) != source || read_response(request,fields[1]) is .None { return .None }
+src/direct.blood:73:50	stock_receipt	device	compiler transport, parser or solver	??	let check = confirmation_source(source,text) ?? return .None
+src/direct.blood:74:5	stock_receipt	device	compiler transport, parser or solver	if	if compiler_check(compiler,dir,check,0)? is .None { return .None }
+src/direct.blood:74:44	stock_receipt	device	compiler transport, parser or solver	?	if compiler_check(compiler,dir,check,0)? is .None { return .None }
+src/direct.blood:82:42	direct_turns	device	compiler transport, parser or solver	?	let child = launch_driver(driver,dir)?
+src/direct.blood:85:5	direct_turns	device	compiler transport, parser or solver	loop	loop {
+src/direct.blood:86:36	direct_turns	device	compiler transport, parser or solver	?	let key = try { jobs.recv()? } catch { std.sync.ChannelClosed {} => return true }
+src/direct.blood:86:40	direct_turns	device	compiler transport, parser or solver	catch	let key = try { jobs.recv()? } catch { std.sync.ChannelClosed {} => return true }
+src/direct.blood:86:74	direct_turns	device	compiler transport, parser or solver	=>	let key = try { jobs.recv()? } catch { std.sync.ChannelClosed {} => return true }
+src/direct.blood:87:40	direct_turns	device	compiler transport, parser or solver	??	let request = request_for(key) ?? return false
+src/direct.blood:88:69	direct_turns	device	compiler transport, parser or solver	??	let source = turn_source(resident_query(tape.state,request) ?? return false)
+src/direct.blood:89:52	direct_turns	device	compiler transport, parser or solver	??	let line = tape.answers.get_cloned(source) ?? request_type(mut child,dir,source)? ?? return false
+src/direct.blood:89:89	direct_turns	device	compiler transport, parser or solver	?	let line = tape.answers.get_cloned(source) ?? request_type(mut child,dir,source)? ?? return false
+src/direct.blood:89:91	direct_turns	device	compiler transport, parser or solver	??	let line = tape.answers.get_cloned(source) ?? request_type(mut child,dir,source)? ?? return false
+src/direct.blood:91:9	direct_turns	device	compiler transport, parser or solver	if	if !results.try_send(move next).is_ok() { return true }
+src/expansion.blood:35:5	expand_as	presentation	ReelPlan / ReelShape	if	if !ReadPayload.read(Panel<F> {},mut data) { return .None }
+src/expansion.blood:36:5	expand_as	presentation	ReelPlan / ReelShape	if	if !ReelShape.accepts(Panel<K> {},raw,data) { return .None }
+src/expansion.blood:37:47	expand_as	presentation	ReelPlan / ReelShape	??	let frames = Expand.run(Panel<R> {},data) ?? return .None
+src/expansion.blood:55:9	run	presentation	ReelPlan / ReelShape	if	if !beam_program(mut frames,data.args[3],BeamEnding.path(Panel<E> {}),data.fixed,data.moving) { return .None }
+src/expansion.blood:56:9	run	presentation	ReelPlan / ReelShape	if	if !BeamEnding.append(Panel<E> {},data,mut frames) { return .None }
+src/film.blood:18:5	wire_nat	presentation	ReelShape / wire parsing	if	if n == 0 { return "Z" }
+src/film.blood:19:15	wire_nat	presentation	ReelShape / wire parsing	if	let tag = if n%2 == 0 { "Even" } else { "Odd" }
+src/film.blood:19:38	wire_nat	presentation	ReelShape / wire parsing	else	let tag = if n%2 == 0 { "Even" } else { "Odd" }
+src/film.blood:35:55	decode_motion	presentation	ReelShape / wire parsing	??	let args = wire_fields(Panel<ReelFields> {},text) ?? return .None
+src/film.blood:36:50	decode_motion	presentation	ReelShape / wire parsing	??	let fixed = decode_pixels("Tag<${args[1]}>") ?? return .None
+src/film.blood:37:5	decode_motion	presentation	ReelShape / wire parsing	if	if fixed.is_empty() { return .None }
+src/film.blood:38:61	decode_motion	presentation	ReelShape / wire parsing	??	let moving = decode_cell(Panel<WirePixel> {},args[2],0) ?? return .None
+src/film.blood:61:61	read	presentation	ReadPayload / ReadEnding / WireArity	??	let fields = wire_fields(Panel<WaveFields> {},text) ?? return false
+src/film.blood:62:44	read	presentation	ReadPayload / ReadEnding / WireArity	??	data.completed = number(fields[1]) ?? return false
+src/film.blood:63:40	read	presentation	ReadPayload / ReadEnding / WireArity	??	data.bonus = number(fields[2]) ?? return false
+src/film.blood:69:69	read	presentation	ReadPayload / ReadEnding / WireArity	??	let flash = wire_fields(Panel<FlashFields> {},data.args[4]) ?? return false
+src/film.blood:70:65	read	presentation	ReadPayload / ReadEnding / WireArity	??	let award = wire_fields(Panel<AwardFields> {},flash[0]) ?? return false
+src/film.blood:71:40	read	presentation	ReadPayload / ReadEnding / WireArity	??	data.points = number(award[0]) ?? return false
+src/film.blood:72:56	read	presentation	ReadPayload / ReadEnding / WireArity	??	data.score = decode_pixels("Tag<${flash[1]}>") ?? return false
+src/film.blood:92:5	film_row	presentation	FilmRule / Delivery	if	if due { FilmAction.action(Panel<D> {}) } else { FilmAction.action(Panel<E> {}) }
+src/film.blood:92:47	film_row	presentation	FilmRule / Delivery	else	if due { FilmAction.action(Panel<D> {}) } else { FilmAction.action(Panel<E> {}) }
+src/film.blood:95:5	film_op	presentation	FilmRule / Delivery	if	if index < count { return film_row(MoreFrames {},due) }
+src/film.blood:96:5	film_op	presentation	FilmRule / Delivery	if	if index == count { return film_row(EndOfFilm {},due) }
+src/film.blood:117:5	exposure_cue	presentation	ExposureRule / ExposureBoundary	match	match play {
+src/film.blood:118:15	exposure_cue	presentation	ExposureRule / ExposureBoundary	=>	.Fold => exposure_row(Panel<Fold<StageQuiet>> {},.Quiet)
+src/film.blood:119:23	exposure_cue	presentation	ExposureRule / ExposureBoundary	=>	.Present(cue) => exposure_row(Panel<HoldFrame<StageQuiet>> {},cue)
+src/film.blood:126:33	project_film	presentation	FilmRule / Delivery	else	let .Some(next) = s.release else { return .Quiet }
+src/film.blood:127:5	project_film	presentation	FilmRule / Delivery	loop	loop {
+src/film.blood:128:9	project_film	presentation	FilmRule / Delivery	match	match film_op(s.exposure,next.animation.len(),now >= s.deadline) {
+src/film.blood:129:19	project_film	presentation	FilmRule / Delivery	=>	.Wait => return .Quiet
+src/film.blood:130:19	project_film	presentation	FilmRule / Delivery	=>	.Fail => { s.failed = true; return .Quiet }
+src/film.blood:131:21	project_film	presentation	FilmRule / Delivery	=>	.Commit => break
+src/film.blood:132:19	project_film	presentation	FilmRule / Delivery	=>	.Show => {}
+src/film.blood:135:9	project_film	presentation	FilmRule / Delivery	if	if s.board is .Some(b) {
+src/film.blood:147:9	project_film	presentation	FilmRule / Delivery	if	if exposure_cue(frame.play) is .Some(cue) { return cue }
+src/inference.blood:20:5	slot_for	device	compiler transport, parser or solver	for	for i in 0..names.len() { if names[i] == name { return .Some(i) } }
+src/inference.blood:20:31	slot_for	device	compiler transport, parser or solver	if	for i in 0..names.len() { if names[i] == name { return .Some(i) } }
+src/inference.blood:25:5	lower_pattern	device	compiler transport, parser or solver	if	if term.args.len() == 0 && slot_for(names,term.name) is .Some(i) { return i }
+src/inference.blood:25:29	lower_pattern	device	compiler transport, parser or solver	&&	if term.args.len() == 0 && slot_for(names,term.name) is .Some(i) { return i }
+src/inference.blood:27:5	lower_pattern	device	compiler transport, parser or solver	for	for a in term.args { args.push(lower_pattern(g,names,a,mut p)) }
+src/inference.blood:34:5	compile_rules	device	compiler transport, parser or solver	for	for c in g.clauses {
+src/inference.blood:36:9	compile_rules	device	compiler transport, parser or solver	for	for _name in c.vars { p.nodes.push(Pattern { name:"" }) }
+src/inference.blood:41:9	compile_rules	device	compiler transport, parser or solver	if	if p.nodes[receiver].name.is_empty() { return .None }
+src/inference.blood:42:9	compile_rules	device	compiler transport, parser or solver	for	for b in c.bounds {
+src/inference.blood:43:54	compile_rules	device	compiler transport, parser or solver	??	let subject = slot_for(c.vars,b.subject) ?? return .None
+src/inference.blood:48:57	compile_rules	device	compiler transport, parser or solver	??	let ids: Vec<u64> = rules.index.get_cloned(key) ?? []
+src/inference.blood:68:5	install_nodes	device	compiler transport, parser or solver	for	for node in nodes {
+src/inference.blood:77:5	root_slot	device	compiler transport, parser or solver	while	while a.links[id] != id { id = a.links[id] }
+src/inference.blood:82:5	contains_slot	device	compiler transport, parser or solver	if	if x == target || depth > 128 { return true }
+src/inference.blood:82:20	contains_slot	device	compiler transport, parser or solver	||	if x == target || depth > 128 { return true }
+src/inference.blood:83:5	contains_slot	device	compiler transport, parser or solver	for	for child in a.nodes[x].args {
+src/inference.blood:84:9	contains_slot	device	compiler transport, parser or solver	if	if contains_slot(a,a.bases[x]+child,target,depth+1) { return true }
+src/inference.blood:89:5	unify	device	compiler transport, parser or solver	if	if depth > 128 { return false }
+src/inference.blood:92:5	unify	device	compiler transport, parser or solver	if	if x == y { return true }
+src/inference.blood:93:5	unify	device	compiler transport, parser or solver	if	if a.nodes[x].name.is_empty() {
+src/inference.blood:94:9	unify	device	compiler transport, parser or solver	if	if contains_slot(a,y,x,0) { return false }
+src/inference.blood:98:5	unify	device	compiler transport, parser or solver	if	if a.nodes[y].name.is_empty() {
+src/inference.blood:99:9	unify	device	compiler transport, parser or solver	if	if contains_slot(a,x,y,0) { return false }
+src/inference.blood:104:5	unify	device	compiler transport, parser or solver	if	if a.nodes[x].name != a.nodes[y].name || n != a.nodes[y].args.len() { return false }
+src/inference.blood:104:43	unify	device	compiler transport, parser or solver	||	if a.nodes[x].name != a.nodes[y].name || n != a.nodes[y].args.len() { return false }
+src/inference.blood:105:5	unify	device	compiler transport, parser or solver	for	for i in 0..n {
+src/inference.blood:108:9	unify	device	compiler transport, parser or solver	if	if !unify(mut a,l,r,depth+1) { return false }
+src/inference.blood:118:5	fits	device	compiler transport, parser or solver	if	if pat.name.is_empty() || a.nodes[x].name.is_empty() { return true }
+src/inference.blood:118:28	fits	device	compiler transport, parser or solver	||	if pat.name.is_empty() || a.nodes[x].name.is_empty() { return true }
+src/inference.blood:119:5	fits	device	compiler transport, parser or solver	if	if pat.name != a.nodes[x].name || pat.args.len() != a.nodes[x].args.len() { return false }
+src/inference.blood:119:36	fits	device	compiler transport, parser or solver	||	if pat.name != a.nodes[x].name || pat.args.len() != a.nodes[x].args.len() { return false }
+src/inference.blood:120:5	fits	device	compiler transport, parser or solver	for	for i in 0..pat.args.len() {
+src/inference.blood:121:9	fits	device	compiler transport, parser or solver	if	if !fits(a,a.bases[x]+a.nodes[x].args[i],p,pat.args[i]) { return false }
+src/inference.blood:128:5	solve	device	compiler transport, parser or solver	while	while start < a.work.len() {
+src/inference.blood:131:9	solve	device	compiler transport, parser or solver	for	for i in start..end {
+src/inference.blood:135:13	solve	device	compiler transport, parser or solver	if	if name.is_empty() { a.work.push(job); continue }
+src/inference.blood:137:51	solve	device	compiler transport, parser or solver	??	let ids = rules.index.get_cloned(key) ?? return false
+src/inference.blood:140:13	solve	device	compiler transport, parser or solver	for	for id in ids {
+src/inference.blood:141:17	solve	device	compiler transport, parser or solver	if	if fits(a,x,rules.plans[id],rules.plans[id].receiver) {
+src/inference.blood:146:13	solve	device	compiler transport, parser or solver	if	if count == 0 { return false }
+src/inference.blood:147:13	solve	device	compiler transport, parser or solver	if	if count > 1 { a.work.push(job); continue }
+src/inference.blood:151:13	solve	device	compiler transport, parser or solver	if	if !unify(mut a,x,base+p.receiver,0) || !unify(mut a,h,base+p.head,0) { return false }
+src/inference.blood:151:50	solve	device	compiler transport, parser or solver	||	if !unify(mut a,x,base+p.receiver,0) || !unify(mut a,h,base+p.head,0) { return false }
+src/inference.blood:154:13	solve	device	compiler transport, parser or solver	for	for b in p.bounds {
+src/inference.blood:160:13	solve	device	compiler transport, parser or solver	if	if a.nodes.len() > 100_000 || a.work.len() > 100_000 { return false }
+src/inference.blood:160:40	solve	device	compiler transport, parser or solver	||	if a.nodes.len() > 100_000 || a.work.len() > 100_000 { return false }
+src/inference.blood:162:9	solve	device	compiler transport, parser or solver	if	if !progress { return false }
+src/inference.blood:168:5	write_type	device	compiler transport, parser or solver	if	if depth > 128 || text.len > 65536 { return false }
+src/inference.blood:168:20	write_type	device	compiler transport, parser or solver	||	if depth > 128 || text.len > 65536 { return false }
+src/inference.blood:171:5	write_type	device	compiler transport, parser or solver	if	if node.name.is_empty() { return false }
+src/inference.blood:173:5	write_type	device	compiler transport, parser or solver	if	if node.args.len() > 0 {
+src/inference.blood:175:9	write_type	device	compiler transport, parser or solver	for	for i in 0..node.args.len() {
+src/inference.blood:176:13	write_type	device	compiler transport, parser or solver	if	if i > 0 { text.push(",") }
+src/inference.blood:177:13	write_type	device	compiler transport, parser or solver	if	if !write_type(a,a.bases[id]+node.args[i],mut text,depth+1) { return false }
+src/inference.blood:185:5	derive_goal	device	compiler transport, parser or solver	if	if !parse_clauses(mut g,"impl Evaluate<V,O> for $input {}\n") || g.clauses.len() != 1 { return .None }
+src/inference.blood:185:67	derive_goal	device	compiler transport, parser or solver	||	if !parse_clauses(mut g,"impl Evaluate<V,O> for $input {}\n") || g.clauses.len() != 1 { return .None }
+src/inference.blood:187:5	derive_goal	device	compiler transport, parser or solver	for	for slot in g.nodes[query.head].args { g.nodes[slot].name = "" }
+src/inference.blood:191:5	derive_goal	device	compiler transport, parser or solver	if	if !solve(rules,mut a) { return .None }
+src/inference.blood:192:5	derive_goal	device	compiler transport, parser or solver	for	for i in 0..a.nodes.len() {
+src/inference.blood:193:9	derive_goal	device	compiler transport, parser or solver	if	if a.nodes[i].name.is_empty() && a.links[i] == i { return .None }
+src/inference.blood:193:39	derive_goal	device	compiler transport, parser or solver	&&	if a.nodes[i].name.is_empty() && a.links[i] == i { return .None }
+src/inference.blood:198:38	evaluate_type	device	compiler transport, parser or solver	??	let a = derive_goal(rules,input) ?? return .None
+src/inference.blood:201:5	evaluate_type	device	compiler transport, parser or solver	if	if !write_type(a,output,mut text,0) { return .None }
+src/inference.blood:207:5	load_rules	device	compiler transport, parser or solver	for	for file in rule_files() {
+src/inference.blood:208:68	load_rules	device	compiler transport, parser or solver	??	let source = std.sys.Fs.read_text(std.path.join(dir,file)) ?? return .None
+src/inference.blood:209:9	load_rules	device	compiler transport, parser or solver	if	if !parse_clauses(mut grammar,source) { return .None }
+src/inference.blood:216:36	verify_response	game	Evaluate / Verify	??	let request = request_for(key) ?? return .None
+src/inference.blood:217:47	verify_response	game	Evaluate / Verify	??	let input = resident_query(state,request) ?? return .None
+src/inference.blood:221:45	verified_frame	game	Evaluate / Verify	??	let frame = read_response(request,text) ?? return .None
+src/inference.blood:222:59	verified_frame	game	Evaluate / Verify	??	let proof = derive_goal(rules,"Verify<$input,$text>") ?? return .None
+src/inference.blood:223:5	verified_frame	game	Evaluate / Verify	if	if !check_derivation(rules.source,proof,input,text) { return .None }
+src/inference.blood:227:36	infer_turn	game	Evaluate / Verify	??	let request = request_for(key) ?? return .None
+src/inference.blood:228:47	infer_turn	game	Evaluate / Verify	??	let input = resident_query(state,request) ?? return .None
+src/inference.blood:229:43	infer_turn	game	Evaluate / Verify	??	let text = evaluate_type(rules,input) ?? return .None
+src/joystick.blood:33:5	combine_joystick	game	Navigate / joystick composition	match	match key {
+src/joystick.blood:34:15	combine_joystick	game	Navigate / joystick composition	=>	.Wait => JoystickMessage.message(JoySample<W> {})
+src/joystick.blood:35:15	combine_joystick	game	Navigate / joystick composition	=>	.Left => JoystickMessage.message(JoySample<L> {})
+src/joystick.blood:36:16	combine_joystick	game	Navigate / joystick composition	=>	.Right => JoystickMessage.message(JoySample<R> {})
+src/joystick.blood:37:15	combine_joystick	game	Navigate / joystick composition	=>	.Fire => JoystickMessage.message(JoySample<F> {})
+src/joystick.blood:38:19	combine_joystick	game	Navigate / joystick composition	=>	.LeftFire => JoystickMessage.message(JoySample<LF> {})
+src/joystick.blood:39:20	combine_joystick	game	Navigate / joystick composition	=>	.RightFire => JoystickMessage.message(JoySample<RF> {})
+src/joystick.blood:40:11	combine_joystick	game	Navigate / joystick composition	=>	_ => key
+src/joystick.blood:45:5	combine_keys	game	Navigate / joystick composition	match	match prev {
+src/joystick.blood:46:15	combine_keys	game	Navigate / joystick composition	=>	.Left => combine_joystick(JoyLeft {},key)
+src/joystick.blood:47:16	combine_keys	game	Navigate / joystick composition	=>	.Right => combine_joystick(JoyRight {},key)
+src/joystick.blood:48:15	combine_keys	game	Navigate / joystick composition	=>	.Fire => combine_joystick(JoyFire {},key)
+src/joystick.blood:49:19	combine_keys	game	Navigate / joystick composition	=>	.LeftFire => combine_joystick(JoyLeftFire {},key)
+src/joystick.blood:50:20	combine_keys	game	Navigate / joystick composition	=>	.RightFire => combine_joystick(JoyRightFire {},key)
+src/joystick.blood:51:11	combine_keys	game	Navigate / joystick composition	=>	_ => combine_joystick(JoyWait {},key)
+src/navigation.blood:45:5	start_panel	game	Navigate / joystick composition	if	if msg is .New { return destination(Edge<Page,Restart> {}) }
+src/navigation.blood:46:5	start_panel	game	Navigate / joystick composition	if	if msg is .Clock { return destination(Edge<TitleCard,Timeout> {}) }
+src/navigation.blood:47:5	start_panel	game	Navigate / joystick composition	match	match page {
+src/navigation.blood:48:15	start_panel	game	Navigate / joystick composition	=>	.Help => destination(Edge<Directions,Begin> {})
+src/navigation.blood:49:15	start_panel	game	Navigate / joystick composition	=>	.Over => destination(Edge<FinalScore,Begin> {})
+src/navigation.blood:50:11	start_panel	game	Navigate / joystick composition	=>	_ => destination(Edge<TitleCard,Begin> {})
+src/navigation.blood:85:5	interpret_key	game	Navigate / joystick composition	match	match key {
+src/navigation.blood:86:14	interpret_key	game	Navigate / joystick composition	=>	.New => .Begin
+src/navigation.blood:87:16	interpret_key	game	Navigate / joystick composition	=>	.Start => Instruction.command(Panel<A> {})
+src/navigation.blood:88:15	interpret_key	game	Navigate / joystick composition	=>	.Help => Instruction.command(Panel<B> {})
+src/navigation.blood:89:16	interpret_key	game	Navigate / joystick composition	=>	.Pause => Instruction.command(Panel<C> {})
+src/navigation.blood:90:16	interpret_key	game	Navigate / joystick composition	=>	.Clock => Instruction.command(Panel<D> {})
+src/navigation.blood:91:36	interpret_key	game	Navigate / joystick composition	=>	.Mute | .Quit | .Sample(_) => .Skip
+src/navigation.blood:92:11	interpret_key	game	Navigate / joystick composition	=>	_ => Instruction.command(Panel<E> {})
+src/navigation.blood:96:5	dispatch	game	Navigate / joystick composition	match	match page {
+src/navigation.blood:97:16	dispatch	game	Navigate / joystick composition	=>	.Title => interpret_key(Panel<TitleCard> {},key)
+src/navigation.blood:98:15	dispatch	game	Navigate / joystick composition	=>	.Help => interpret_key(Panel<Directions> {},key)
+src/navigation.blood:99:16	dispatch	game	Navigate / joystick composition	=>	.Intro => interpret_key(Panel<Ready> {},key)
+src/navigation.blood:100:18	dispatch	game	Navigate / joystick composition	=>	.Playing => interpret_key(Panel<Arena> {},key)
+src/navigation.blood:101:17	dispatch	game	Navigate / joystick composition	=>	.Paused => interpret_key(Panel<Frozen> {},key)
+src/navigation.blood:102:15	dispatch	game	Navigate / joystick composition	=>	.Over => interpret_key(Panel<FinalScore> {},key)
+src/palette_program.blood:244:5	award_stages	presentation	typed stage dispatch	for	for frame in tape.frames { frames.push(frame.clone()) }
+src/panel_layout.blood:152:5	failure_overlay	presentation	HudBranch / LayerOrder	if	if HudFlag.read(Widget<F> {},s) { ArenaOverlay.paint(Widget<Y> {},mut c) }
+src/panel_layout.blood:153:5	failure_overlay	presentation	HudBranch / LayerOrder	else	else { ArenaOverlay.paint(Widget<N> {},mut c) }
+src/panel_text.blood:25:32	words	presentation	optional HUD board projection	else	let .Some(b) = s.board else { return "" }
+src/panel_text.blood:112:32	words	presentation	optional HUD board projection	else	let .Some(b) = s.board else { return "" }
+src/panel_text.blood:120:32	caption	presentation	optional HUD board projection	else	let .Some(b) = s.board else { return ("type","") }
+src/panel_text.blood:127:32	caption	presentation	optional HUD board projection	else	let .Some(b) = s.board else { return ("row-type","") }
+src/panel_text.blood:137:32	words	presentation	optional HUD board projection	else	let .Some(b) = s.board else { return "" }
+src/panel_widgets.blood:40:32	draw	presentation	HudBranch / LayerOrder	=>	v.col(key,box) { mut v => draw_widget<W>(s,mut v) }
+src/panel_widgets.blood:46:32	draw	presentation	HudBranch / LayerOrder	=>	v.row(key,box) { mut v => draw_widget<W>(s,mut v) }
+src/panel_widgets.blood:60:5	branch_widget	presentation	HudBranch / LayerOrder	if	if HudFlag.read(Widget<F> {},s) { draw_widget<Y>(s,mut v) }
+src/panel_widgets.blood:61:5	branch_widget	presentation	HudBranch / LayerOrder	else	else { draw_widget<N>(s,mut v) }
+src/panel_widgets.blood:64:5	branch_text	presentation	HudBranch / LayerOrder	if	if HudFlag.read(Widget<F> {},s) { panel_words<Y>(s) } else { panel_words<N>(s) }
+src/panel_widgets.blood:64:59	branch_text	presentation	HudBranch / LayerOrder	else	if HudFlag.read(Widget<F> {},s) { panel_words<Y>(s) } else { panel_words<N>(s) }
+src/panel_widgets.blood:108:39	draw	presentation	HudBranch / LayerOrder	=>	v.canvas(key,size) { mut c, _ => PanelArt.paint(Widget<Art> {},s,mut c) }
+src/pixels.blood:42:5	read_ink	presentation	GridRule / RasterWitness / wire parsing	if	if name == WireName.token(Panel<I> {}) { return .Some(PaintValue.ink(Panel<P> {})) }
+src/pixels.blood:74:5	wire_fields	presentation	GridRule / RasterWitness / wire parsing	if	if fields.len() != n { return .None }
+src/pixels.blood:86:37	decode_cell	presentation	GridRule / RasterWitness / wire parsing	??	let pair = wire_fields(px,text) ?? return .None
+src/pixels.blood:87:38	decode_cell	presentation	GridRule / RasterWitness / wire parsing	else	let .Some(col) = number(pair[0]) else { return .None }
+src/pixels.blood:89:5	decode_cell	presentation	GridRule / RasterWitness / wire parsing	if	if col >= width { return .None }
+src/pixels.blood:91:42	decode_cell	presentation	GridRule / RasterWitness / wire parsing	??	let ink = read_ink(InkEnemy {},name) ?? read_ink(InkRetreat {},name) ??
+src/pixels.blood:91:74	decode_cell	presentation	GridRule / RasterWitness / wire parsing	??	let ink = read_ink(InkEnemy {},name) ?? read_ink(InkRetreat {},name) ??
+src/pixels.blood:92:36	decode_cell	presentation	GridRule / RasterWitness / wire parsing	??	read_ink(InkSpawn {},name) ?? read_ink(InkGun {},name) ??
+src/pixels.blood:92:64	decode_cell	presentation	GridRule / RasterWitness / wire parsing	??	read_ink(InkSpawn {},name) ?? read_ink(InkGun {},name) ??
+src/pixels.blood:93:35	decode_cell	presentation	GridRule / RasterWitness / wire parsing	??	read_ink(InkBeam {},name) ?? read_ink(InkScore {},name) ?? return .None
+src/pixels.blood:93:65	decode_cell	presentation	GridRule / RasterWitness / wire parsing	??	read_ink(InkBeam {},name) ?? read_ink(InkScore {},name) ?? return .None
+src/pixels.blood:103:46	decode_rows	presentation	GridRule / RasterWitness / wire parsing	??	let tag = wire_fields(Panel<A> {},input) ?? return .None
+src/pixels.blood:104:50	decode_rows	presentation	GridRule / RasterWitness / wire parsing	??	let raster = wire_fields(Panel<B> {},tag[0]) ?? return .None
+src/pixels.blood:108:5	decode_rows	presentation	GridRule / RasterWitness / wire parsing	while	while tail != WireName.token(Panel<E> {}) {
+src/pixels.blood:109:50	decode_rows	presentation	GridRule / RasterWitness / wire parsing	??	let rows = wire_fields(Panel<L> {},tail) ?? return .None
+src/pixels.blood:110:52	decode_rows	presentation	GridRule / RasterWitness / wire parsing	??	let row = wire_fields(Panel<H> {},rows[0]) ?? return .None
+src/pixels.blood:111:17	decode_rows	presentation	GridRule / RasterWitness / wire parsing	if	let y = if row[0] == WireName.token(Panel<G> {}) { last } else { number(row[0]) ?? return .None }
+src/pixels.blood:111:67	decode_rows	presentation	GridRule / RasterWitness / wire parsing	else	let y = if row[0] == WireName.token(Panel<G> {}) { last } else { number(row[0]) ?? return .None }
+src/pixels.blood:111:89	decode_rows	presentation	GridRule / RasterWitness / wire parsing	??	let y = if row[0] == WireName.token(Panel<G> {}) { last } else { number(row[0]) ?? return .None }
+src/pixels.blood:112:9	decode_rows	presentation	GridRule / RasterWitness / wire parsing	if	if y >= height { return .None }
+src/pixels.blood:113:9	decode_rows	presentation	GridRule / RasterWitness / wire parsing	if	if cells.len() > 0 && !AxisOrder.valid(Panel<R> {},cells[cells.len()-1].row,y) { return .None }
+src/pixels.blood:113:28	decode_rows	presentation	GridRule / RasterWitness / wire parsing	&&	if cells.len() > 0 && !AxisOrder.valid(Panel<R> {},cells[cells.len()-1].row,y) { return .None }
+src/pixels.blood:114:9	decode_rows	presentation	GridRule / RasterWitness / wire parsing	if	if row[1].starts_with(WireName.token(Panel<F> {})) {
+src/pixels.blood:115:56	decode_rows	presentation	GridRule / RasterWitness / wire parsing	??	let pair = wire_fields(Panel<F> {},row[1]) ?? return .None
+src/pixels.blood:116:59	decode_rows	presentation	GridRule / RasterWitness / wire parsing	??	let left = decode_cell(Panel<P> {},pair[0],y) ?? return .None
+src/pixels.blood:117:60	decode_rows	presentation	GridRule / RasterWitness / wire parsing	??	let right = decode_cell(Panel<P> {},pair[1],y) ?? return .None
+src/pixels.blood:118:13	decode_rows	presentation	GridRule / RasterWitness / wire parsing	if	if !AxisOrder.valid(Panel<C> {},left.col,right.col) { return .None }
+src/pixels.blood:121:11	decode_rows	presentation	GridRule / RasterWitness / wire parsing	else	} else {
+src/pixels.blood:122:58	decode_rows	presentation	GridRule / RasterWitness / wire parsing	??	cells.push(decode_cell(Panel<P> {},row[1],y) ?? return .None)
+src/pixels.blood:126:5	decode_rows	presentation	GridRule / RasterWitness / wire parsing	if	if cells.len() < SfxNumber.value(SfxType<M> {}) { return .None }
+src/pixels.blood:131:5	parse_output	presentation	GridRule / RasterWitness / wire parsing	if	if text.starts_with("Film<") {
+src/pixels.blood:133:9	parse_output	presentation	GridRule / RasterWitness / wire parsing	if	if film.len() != 2 { return .None }
+src/pixels.blood:134:9	parse_output	presentation	GridRule / RasterWitness / wire parsing	if	if film[0].starts_with("Still<") { return decode_output(film[1],film[0]) }
+src/pixels.blood:135:43	parse_output	presentation	GridRule / RasterWitness / wire parsing	??	let reel = decode_motion(film[0]) ?? return .None
+src/pixels.blood:136:61	parse_output	presentation	GridRule / RasterWitness / wire parsing	else	let .Some(frame) = decode_output(film[1],reel.mode) else { return .None }
+src/pixels.blood:156:9	column	presentation	GridRule / RasterWitness / wire parsing	if	if x < limit { return board_column(x) }
+src/pixels.blood:157:9	column	presentation	GridRule / RasterWitness / wire parsing	if	if x == limit { return .Some(wire_nat(SfxNumber.value(SfxType<E> {}))) }
+src/pixels.blood:163:34	gun_tail	presentation	GridRule / RasterWitness / wire parsing	??	let gx = board_column(b.gun) ?? return .None
+src/pixels.blood:172:44	rows	presentation	GridRule / RasterWitness / wire parsing	??	let tail = gun_tail(Panel<G> {},b) ?? return .None
+src/pixels.blood:173:56	rows	presentation	GridRule / RasterWitness / wire parsing	??	let ex = ProjectColumn.column(Panel<X> {},b.x) ?? return .None
+src/pixels.blood:174:19	rows	presentation	GridRule / RasterWitness / wire parsing	if	let ink = if b.row_type == "Z" { WireName.token(Panel<Z> {}) } else { WireName.token(Panel<N> {}) }
+src/pixels.blood:174:72	rows	presentation	GridRule / RasterWitness / wire parsing	else	let ink = if b.row_type == "Z" { WireName.token(Panel<Z> {}) } else { WireName.token(Panel<N> {}) }
+src/pixels.blood:179:48	project_raster	presentation	GridRule / RasterWitness / wire parsing	??	let rows = ProjectRows.rows(Panel<R> {},b) ?? return .None
+src/pixels.blood:184:5	decode_output	presentation	GridRule / RasterWitness / wire parsing	if	if pair.len() != 3 { return .None }
+src/pixels.blood:185:46	decode_output	presentation	GridRule / RasterWitness / wire parsing	else	let .Some(p) = parse_state_type(pair[0]) else { return .None }
+src/pixels.blood:186:44	decode_output	presentation	GridRule / RasterWitness / wire parsing	??	let expected = expected_raster(p.snap) ?? return .None
+src/pixels.blood:187:5	decode_output	presentation	GridRule / RasterWitness / wire parsing	if	if pair[1] != expected { return .None }
+src/pixels.blood:188:44	decode_output	presentation	GridRule / RasterWitness / wire parsing	??	p.snap.pixels = decode_pixels(pair[1]) ?? return .None
+src/pixels.blood:189:5	decode_output	presentation	GridRule / RasterWitness / wire parsing	if	if !decode_signal(mode,pair[2],mut p.snap) { return .None }
+src/pixels.blood:190:5	decode_output	presentation	GridRule / RasterWitness / wire parsing	if	if (p.snap.page is .Over) != pair[0].starts_with("Tag<Finished<") { return .None }
+src/play.blood:27:40	worker	device	worker or OS	else	let .Some(rules) = load_rules(dir) else {
+src/play.blood:33:5	worker	device	worker or OS	if	if engine is .Stock {
+src/play.blood:35:9	worker	device	worker or OS	loop	loop {
+src/play.blood:36:40	worker	device	worker or OS	?	let key = try { jobs.recv()? } catch { std.sync.ChannelClosed {} => return }
+src/play.blood:36:44	worker	device	worker or OS	catch	let key = try { jobs.recv()? } catch { std.sync.ChannelClosed {} => return }
+src/play.blood:36:78	worker	device	worker or OS	=>	let key = try { jobs.recv()? } catch { std.sync.ChannelClosed {} => return }
+src/play.blood:38:13	worker	device	worker or OS	if	if !results.try_send(move next).is_ok() { return }
+src/play.blood:41:5	worker	device	worker or OS	if	if engine is .Direct {
+src/play.blood:42:67	worker	device	worker or OS	??	let ok = direct_turns(driver,dir,move rules,jobs,results) ?? false
+src/play.blood:43:9	worker	device	worker or OS	if	if !ok {
+src/play.blood:50:5	worker	device	worker or OS	loop	loop {
+src/play.blood:51:36	worker	device	worker or OS	?	let job = try { jobs.recv()? } catch { std.sync.ChannelClosed {} => break }
+src/play.blood:51:40	worker	device	worker or OS	catch	let job = try { jobs.recv()? } catch { std.sync.ChannelClosed {} => break }
+src/play.blood:51:74	worker	device	worker or OS	=>	let job = try { jobs.recv()? } catch { std.sync.ChannelClosed {} => break }
+src/play.blood:52:61	worker	device	worker or OS	else	let .Some(frame) = infer_turn(rules,checkpoint,job) else {
+src/play.blood:53:13	worker	device	worker or OS	if	if !results.try_send(.None).is_ok() { break }
+src/play.blood:57:9	worker	device	worker or OS	if	if !results.try_send(.Some(frame.snap)).is_ok() { break }
+src/play.blood:61:27	submit	game	Submission	if	let (flight,failed) = if jobs.try_send(msg).is_ok() { submitted(SentJob {}) } else { submitted(FailedJob {}) }
+src/play.blood:61:83	submit	game	Submission	else	let (flight,failed) = if jobs.try_send(msg).is_ok() { submitted(SentJob {}) } else { submitted(FailedJob {}) }
+src/play.blood:75:5	begin_typed	game	TickRule / WorkerRule / instruction dispatch	if	if reset_op(s.flight) is .Drain { s.flight = .Draining }
+src/play.blood:76:5	begin_typed	game	TickRule / WorkerRule / instruction dispatch	else	else { submit(mut s,jobs,key) }
+src/play.blood:84:5	drive	game	TickRule / WorkerRule / instruction dispatch	if	if msg is .Sample(token) {
+src/play.blood:86:9	drive	game	TickRule / WorkerRule / instruction dispatch	if	if op is .Keep { return .Quiet }
+src/play.blood:88:9	drive	game	TickRule / WorkerRule / instruction dispatch	if	if op is .Drop { return .Quiet }
+src/play.blood:92:5	drive	game	TickRule / WorkerRule / instruction dispatch	if	if action is .Begin {
+src/play.blood:95:5	drive	game	TickRule / WorkerRule / instruction dispatch	if	if action is .Help { s.page = destination(Edge<TitleCard,Explain> {}); return .Quiet }
+src/play.blood:96:5	drive	game	TickRule / WorkerRule / instruction dispatch	if	if action is .Arm {
+src/play.blood:100:5	drive	game	TickRule / WorkerRule / instruction dispatch	if	if action is .Freeze(to) {
+src/play.blood:107:5	drive	game	TickRule / WorkerRule / instruction dispatch	if	if action is .Resume(to) {
+src/play.blood:113:5	drive	game	TickRule / WorkerRule / instruction dispatch	if	if action is .Key {
+src/play.blood:117:31	drive	game	TickRule / WorkerRule / instruction dispatch	else	let .Check(plan) = action else { return .Quiet }
+src/play.blood:119:5	drive	game	TickRule / WorkerRule / instruction dispatch	if	if op is .Read(missing,valid) {
+src/play.blood:121:9	drive	device	channel	match	match move result {
+src/play.blood:122:26	drive	device	channel	=>	.Err(.Empty) => return empty_reply(WorkerLink {},mut s)
+src/play.blood:123:27	drive	device	channel	=>	.Err(.Closed) => return closed_reply(WorkerLink {},mut s)
+src/play.blood:124:23	drive	game	TickRule / WorkerRule / instruction dispatch	=>	.Ok(next) => {
+src/play.blood:126:29	drive	game	TickRule / WorkerRule / instruction dispatch	if	let reply = if next is .Some(_) { valid } else { missing }
+src/play.blood:126:59	drive	game	TickRule / WorkerRule / instruction dispatch	else	let reply = if next is .Some(_) { valid } else { missing }
+src/play.blood:127:17	drive	game	TickRule / WorkerRule / instruction dispatch	if	if reply is .Restart {
+src/play.blood:132:17	drive	game	TickRule / WorkerRule / instruction dispatch	if	if reply is .Reject || next is .None { s.failed = true; return .Quiet }
+src/play.blood:132:37	drive	game	TickRule / WorkerRule / instruction dispatch	||	if reply is .Reject || next is .None { s.failed = true; return .Quiet }
+src/play.blood:133:17	drive	game	TickRule / WorkerRule / instruction dispatch	if	if reply is .Install {
+src/play.blood:136:19	drive	game	TickRule / WorkerRule / instruction dispatch	else	} else {
+src/play.blood:145:5	drive	game	TickRule / WorkerRule / instruction dispatch	match	match op {
+src/play.blood:146:15	drive	game	TickRule / WorkerRule / instruction dispatch	=>	.Wait => {}
+src/play.blood:147:28	drive	game	TickRule / WorkerRule / instruction dispatch	=>	.Fail | .Read(_,_) => { s.failed = true }
+src/play.blood:148:18	drive	game	TickRule / WorkerRule / instruction dispatch	=>	.Project => return project_film(mut s,now)
+src/play.blood:149:16	drive	game	TickRule / WorkerRule / instruction dispatch	=>	.Enter => {
+src/play.blood:153:15	drive	game	TickRule / WorkerRule / instruction dispatch	=>	.Send => {
+src/play.blood:164:5	update_typed	presentation	EventRule	if	if event is .Exit { cmd.quit(); return }
+src/play.blood:165:5	update_typed	presentation	EventRule	if	if event is .Audio {
+src/play.blood:168:9	update_typed	presentation	SoundRule	if	if output is .Some(signal) { audio.sound(signal) }
+src/play.blood:174:5	update_typed	presentation	SoundRule	if	if output is .Some(signal) { audio.sound(signal) }
+src/play.blood:175:5	update_typed	presentation	EventRule	if	if event is .Refresh {
+src/play.blood:180:9	update_typed	device	worker or OS	if	if sample_delay(InputWindow {},s,cue,clock) is .Some(delay) {
+src/play.blood:200:5	desktop	device	worker or OS	if	if !ok { return 2 }
+src/play.blood:201:5	desktop	device	worker or OS	while	while r.next(mut s,typed_shell,typed_draw,|mut app,move msg,mut cmds| {
+src/play.blood:207:5	compiler_path	device	worker or OS	if	if std.sys.Env.var_non_empty("BLOOD_BIN") is .Some(bin) { return bin.clone() }
+src/play.blood:208:5	compiler_path	device	worker or OS	if	if std.sys.Env.var_non_empty("HOME") is .Some(home) {
+src/play.blood:210:9	compiler_path	device	worker or OS	if	if std.sys.Fs.exists(bin) ?? false { return bin }
+src/play.blood:210:35	compiler_path	device	worker or OS	??	if std.sys.Fs.exists(bin) ?? false { return bin }
+src/play.blood:215:43	sibling	device	worker or OS	??	let exe = std.sys.Process.self_path() ?? return ""
+src/play.blood:216:36	sibling	device	worker or OS	??	let dir = std.path.parent(exe) ?? return ""
+src/play.blood:218:5	sibling	device	worker or OS	if	if std.sys.Fs.exists(bin) ?? false { bin } else { "" }
+src/play.blood:218:31	sibling	device	worker or OS	??	if std.sys.Fs.exists(bin) ?? false { bin } else { "" }
+src/play.blood:218:48	sibling	device	worker or OS	else	if std.sys.Fs.exists(bin) ?? false { bin } else { "" }
+src/play.blood:225:5	rule_dir	device	worker or OS	if	if bundled.is_empty() { "typed" } else { bundled }
+src/play.blood:225:39	rule_dir	device	worker or OS	else	if bundled.is_empty() { "typed" } else { bundled }
+src/play.blood:231:5	prepare_game	device	worker or OS	for	for f in files {
+src/play.blood:232:71	prepare_game	device	worker or OS	?	let _ = std.sys.Fs.copy_file(std.path.join(rules,f),td.join(f)?)?
+src/play.blood:232:73	prepare_game	device	worker or OS	?	let _ = std.sys.Fs.copy_file(std.path.join(rules,f),td.join(f)?)?
+src/play.blood:237:66	main	device	worker or OS	?	let td = std.r#test.TempDir.with_prefix("stellar-turns-")?
+src/play.blood:240:30	main	device	worker or OS	if	let driver = sibling(if std.os.target() is .Windows { "blood-direct.exe" } else { "blood-direct" })
+src/play.blood:240:84	main	device	worker or OS	else	let driver = sibling(if std.os.target() is .Windows { "blood-direct.exe" } else { "blood-direct" })
+src/play.blood:242:22	main	device	worker or OS	if	let engine = if args.contains("--stock") { Engine.Stock }
+src/play.blood:243:13	main	device	worker or OS	else	else if args.contains("--direct") { Engine.Direct } else { Engine.Resident }
+src/play.blood:243:18	main	device	worker or OS	if	else if args.contains("--direct") { Engine.Direct } else { Engine.Resident }
+src/play.blood:243:65	main	device	worker or OS	else	else if args.contains("--direct") { Engine.Direct } else { Engine.Resident }
+src/play.blood:244:19	main	device	worker or OS	if	let dir = if engine is .Resident { rule_dir() } else { prepare_game(td)?; td.path() }
+src/play.blood:244:57	main	device	worker or OS	else	let dir = if engine is .Resident { rule_dir() } else { prepare_game(td)?; td.path() }
+src/play.blood:244:80	main	device	worker or OS	?	let dir = if engine is .Resident { rule_dir() } else { prepare_game(td)?; td.path() }
+src/play.blood:245:9	main	device	worker or OS	if	if args.contains("--stock") && args.contains("--direct") {
+src/play.blood:245:37	main	device	worker or OS	&&	if args.contains("--stock") && args.contains("--direct") {
+src/play.blood:249:9	main	device	worker or OS	if	if engine is .Direct && driver.is_empty() {
+src/play.blood:249:30	main	device	worker or OS	&&	if engine is .Direct && driver.is_empty() {
+src/poll.blood:105:5	at_deadline	game	TickRule / WorkerRule	if	if now < due { pair.early } else { pair.due }
+src/poll.blood:105:33	at_deadline	game	TickRule / WorkerRule	else	if now < due { pair.early } else { pair.due }
+src/poll.blood:108:5	observe_tick	game	TickRule / WorkerRule	if	if s.release is .Some(_) && !(s.flight is .Idle) { return .Fail }
+src/poll.blood:108:30	observe_tick	game	TickRule / WorkerRule	&&	if s.release is .Some(_) && !(s.flight is .Idle) { return .Fail }
+src/poll.blood:109:16	observe_tick	game	TickRule / WorkerRule	match	let pair = match s.flight {
+src/poll.blood:110:18	observe_tick	game	TickRule / WorkerRule	=>	.Waiting => plan.waiting
+src/poll.blood:111:19	observe_tick	game	TickRule / WorkerRule	=>	.Draining => plan.draining
+src/poll.blood:112:15	observe_tick	game	TickRule / WorkerRule	=>	.Idle => {
+src/poll.blood:113:13	observe_tick	game	TickRule / WorkerRule	if	if s.board is .None { return .Fail }
+src/poll.blood:114:13	observe_tick	game	TickRule / WorkerRule	if	if s.release is .Some(_) { plan.film } else { plan.board }
+src/poll.blood:114:52	observe_tick	game	TickRule / WorkerRule	else	if s.release is .Some(_) { plan.film } else { plan.board }
+src/presentation.blood:19:5	scene_row	presentation	SceneRule / CellRule / SoundRule / FailureRule	if	if points == 0 { SceneKind.scene(Panel<P> {}) } else { SceneKind.scene(Panel<S> {}) }
+src/presentation.blood:19:53	scene_row	presentation	SceneRule / CellRule / SoundRule / FailureRule	else	if points == 0 { SceneKind.scene(Panel<P> {}) } else { SceneKind.scene(Panel<S> {}) }
+src/presentation.blood:22:5	scene_for	presentation	SceneRule / CellRule / SoundRule / FailureRule	if	if card is .None { scene_row(FieldView {},points) } else { scene_row(CardView {},points) }
+src/presentation.blood:22:57	scene_for	presentation	SceneRule / CellRule / SoundRule / FailureRule	else	if card is .None { scene_row(FieldView {},points) } else { scene_row(CardView {},points) }
+src/presentation.blood:55:5	sound_row	presentation	SceneRule / CellRule / SoundRule / FailureRule	if	if toggle { return (SoundState.muted(Panel<N> {}),AudioAction.output(Panel<A> {},cue)) }
+src/presentation.blood:56:18	sound_row	presentation	SceneRule / CellRule / SoundRule / FailureRule	if	let output = if cue is .Quiet { AudioAction.output(Panel<Q> {},cue) }
+src/presentation.blood:57:9	sound_row	presentation	SceneRule / CellRule / SoundRule / FailureRule	else	else { AudioAction.output(Panel<C> {},cue) }
+src/presentation.blood:61:5	sound_step	presentation	SceneRule / CellRule / SoundRule / FailureRule	if	if muted { sound_row(SoundOff {},toggle,cue) } else { sound_row(SoundOn {},toggle,cue) }
+src/presentation.blood:61:52	sound_step	presentation	SceneRule / CellRule / SoundRule / FailureRule	else	if muted { sound_row(SoundOff {},toggle,cue) } else { sound_row(SoundOn {},toggle,cue) }
+src/presentation.blood:79:5	after_failure	presentation	SceneRule / CellRule / SoundRule / FailureRule	if	if !failed { return action }
+src/presentation.blood:80:19	after_failure	presentation	SceneRule / CellRule / SoundRule / FailureRule	match	let allowed = match action {
+src/presentation.blood:81:16	after_failure	presentation	SceneRule / CellRule / SoundRule / FailureRule	=>	.Begin => recovery(Begin {})
+src/presentation.blood:82:15	after_failure	presentation	SceneRule / CellRule / SoundRule / FailureRule	=>	.Help => recovery(Explain {})
+src/presentation.blood:83:14	after_failure	presentation	SceneRule / CellRule / SoundRule / FailureRule	=>	.Arm => recovery(ArmTitle {})
+src/presentation.blood:84:20	after_failure	presentation	SceneRule / CellRule / SoundRule / FailureRule	=>	.Freeze(_) => recovery(Edge<Arena,Toggle> {})
+src/presentation.blood:85:20	after_failure	presentation	SceneRule / CellRule / SoundRule / FailureRule	=>	.Resume(_) => recovery(Edge<Frozen,Toggle> {})
+src/presentation.blood:86:14	after_failure	presentation	SceneRule / CellRule / SoundRule / FailureRule	=>	.Key => recovery(Sample {})
+src/presentation.blood:87:22	after_failure	presentation	SceneRule / CellRule / SoundRule / FailureRule	=>	.Check(plan) => plan.on_failure
+src/presentation.blood:88:34	after_failure	presentation	SceneRule / CellRule / SoundRule / FailureRule	=>	.Skip | .Timer | .Replay => false
+src/presentation.blood:90:5	after_failure	presentation	SceneRule / CellRule / SoundRule / FailureRule	if	if allowed { action } else { .Skip }
+src/presentation.blood:90:27	after_failure	presentation	SceneRule / CellRule / SoundRule / FailureRule	else	if allowed { action } else { .Skip }
+src/requests.blood:70:5	request_for	game	InputRule / ResponseRule	match	match key {
+src/requests.blood:71:14	request_for	game	InputRule / ResponseRule	=>	.New => .Some(encode_request(Restart {}))
+src/requests.blood:72:15	request_for	game	InputRule / ResponseRule	=>	.Wait => .Some(encode_request(JoyWait {}))
+src/requests.blood:73:15	request_for	game	InputRule / ResponseRule	=>	.Left => .Some(encode_request(JoyLeft {}))
+src/requests.blood:74:16	request_for	game	InputRule / ResponseRule	=>	.Right => .Some(encode_request(JoyRight {}))
+src/requests.blood:75:15	request_for	game	InputRule / ResponseRule	=>	.Fire => .Some(encode_request(JoyFire {}))
+src/requests.blood:76:19	request_for	game	InputRule / ResponseRule	=>	.LeftFire => .Some(encode_request(JoyLeftFire {}))
+src/requests.blood:77:20	request_for	game	InputRule / ResponseRule	=>	.RightFire => .Some(encode_request(JoyRightFire {}))
+src/requests.blood:78:71	request_for	game	InputRule / ResponseRule	=>	.Quit | .Mute | .Start | .Help | .Pause | .Clock | .Sample(_) => .None
+src/requests.blood:82:36	key_types	game	InputRule / ResponseRule	??	let request = request_for(key) ?? return .None
+src/requests.blood:83:35	key_types	game	InputRule / ResponseRule	else	let .Turn(d,t,_) = request.op else { return .None }
+src/requests.blood:87:5	resident_query	game	InputRule / ResponseRule	match	match request.op {
+src/requests.blood:88:15	resident_query	game	InputRule / ResponseRule	=>	.Boot => {
+src/requests.blood:92:22	resident_query	game	InputRule / ResponseRule	=>	.Turn(d,t,_) => {
+src/requests.blood:93:13	resident_query	game	InputRule / ResponseRule	if	if state.is_empty() { return .None }
+src/requests.blood:103:5	read_response	game	InputRule / ResponseRule	if	if !text.starts_with(request.prefix) { return .None }
+src/return_program.blood:330:5	decode_return	presentation	typed stage dispatch	match	match ending {
+src/return_program.blood:331:30	decode_return	presentation	typed stage dispatch	=>	"ErasePair<KeepGun>" => .Some(return_program(SfxType<WithGun> {},sound,fixed,moving))
+src/return_program.blood:332:31	decode_return	presentation	typed stage dispatch	=>	"ErasePair<ClearGun>" => .Some(return_program(SfxType<EmptyField> {},sound,fixed,moving))
+src/return_program.blood:333:11	decode_return	presentation	typed stage dispatch	=>	_ => .None
+src/scheduler.blood:70:5	event_op	presentation	EventRule	match	match msg {
+src/scheduler.blood:71:15	event_op	presentation	EventRule	=>	.Quit => event_rule(QuitGame {})
+src/scheduler.blood:72:15	event_op	presentation	EventRule	=>	.Mute => event_rule(MuteSound {})
+src/scheduler.blood:73:16	event_op	presentation	EventRule	=>	.Clock => event_rule(DisplayClock {})
+src/scheduler.blood:74:20	event_op	presentation	EventRule	=>	.Sample(_) => event_rule(InputWindow {})
+src/scheduler.blood:75:16	event_op	presentation	EventRule	=>	.Start => event_rule(Begin {})
+src/scheduler.blood:76:15	event_op	presentation	EventRule	=>	.Help => event_rule(Explain {})
+src/scheduler.blood:77:16	event_op	presentation	EventRule	=>	.Pause => event_rule(Toggle {})
+src/scheduler.blood:78:14	event_op	presentation	EventRule	=>	.New => event_rule(Restart {})
+src/scheduler.blood:79:15	event_op	presentation	EventRule	=>	.Left => event_rule(JoyLeft {})
+src/scheduler.blood:80:16	event_op	presentation	EventRule	=>	.Right => event_rule(JoyRight {})
+src/scheduler.blood:81:15	event_op	presentation	EventRule	=>	.Wait => event_rule(JoyWait {})
+src/scheduler.blood:82:15	event_op	presentation	EventRule	=>	.Fire => event_rule(JoyFire {})
+src/scheduler.blood:83:19	event_op	presentation	EventRule	=>	.LeftFire => event_rule(JoyLeftFire {})
+src/scheduler.blood:84:20	event_op	presentation	EventRule	=>	.RightFire => event_rule(JoyRightFire {})
+src/scheduler.blood:104:5	clock_mode	presentation	EngineClock	match	match engine {
+src/scheduler.blood:105:19	clock_mode	presentation	EngineClock	=>	.Resident => overlap(ResidentMode {})
+src/scheduler.blood:106:16	clock_mode	presentation	EngineClock	=>	.Stock => overlap(CommandMode {})
+src/scheduler.blood:107:17	clock_mode	presentation	EngineClock	=>	.Direct => overlap(LibraryMode {})
+src/scheduler.blood:128:5	cue_policy	presentation	CueRule	match	match cue {
+src/scheduler.blood:129:16	cue_policy	presentation	CueRule	=>	.Quiet => cue_row(Panel<SfxQuiet> {})
+src/scheduler.blood:130:16	cue_policy	presentation	CueRule	=>	.Intro => cue_row(Panel<SfxIntro> {})
+src/scheduler.blood:131:15	cue_policy	presentation	CueRule	=>	.Step => cue_row(Panel<SfxStep> {})
+src/scheduler.blood:132:15	cue_policy	presentation	CueRule	=>	.Fire => cue_row(Panel<SfxFire> {})
+src/scheduler.blood:133:14	cue_policy	presentation	CueRule	=>	.Hit => cue_row(Panel<SfxHit> {})
+src/scheduler.blood:134:15	cue_policy	presentation	CueRule	=>	.Lost => cue_row(Panel<SfxLost> {})
+src/scheduler.blood:135:16	cue_policy	presentation	CueRule	=>	.Bonus => cue_row(Panel<SfxBonus> {})
+src/scheduler.blood:136:14	cue_policy	presentation	CueRule	=>	.End => cue_row(Panel<SfxEnd> {})
+src/scheduler.blood:137:20	cue_policy	presentation	CueRule	=>	.Explosion => cue_row(Panel<SfxExplosion> {})
+src/scheduler.blood:138:19	cue_policy	presentation	CueRule	=>	.LastDrop => cue_row(Panel<SfxLastDrop> {})
+src/scheduler.blood:139:16	cue_policy	presentation	CueRule	=>	.Human => cue_row(Panel<SfxHuman> {})
+src/scheduler.blood:156:5	sample_row	game	SampleRule / SampleAction	if	if now >= s.refresh { return SampleAction.op(Panel<E> {}) }
+src/scheduler.blood:157:5	sample_row	game	SampleRule / SampleAction	if	if !sample_ready(s) { return SampleAction.op(Panel<B> {}) }
+src/scheduler.blood:161:5	sample_op	game	SampleRule / SampleAction	if	if s.sampling && token == s.refresh { return sample_row(CurrentSample {},s,now) }
+src/scheduler.blood:161:19	sample_op	game	SampleRule / SampleAction	&&	if s.sampling && token == s.refresh { return sample_row(CurrentSample {},s,now) }
+src/scheduler.blood:167:5	sample_ready	presentation	TickRule / EventRule / Cadence	if	if !s.direct { return false }
+src/scheduler.blood:168:104	sample_ready	presentation	TickRule / EventRule / Cadence	else	let .Check(plan) = after_failure(dispatch(s.page,timer_message(SendSample {},s.refresh)),s.failed) else { return false }
+src/scheduler.blood:181:5	sample_delay	presentation	DeadlineRule / TargetTime / Cadence	if	if !cue_policy(cue).sample || !sample_ready(s) { return .None }
+src/scheduler.blood:181:32	sample_delay	presentation	DeadlineRule / TargetTime / Cadence	||	if !cue_policy(cue).sample || !sample_ready(s) { return .None }
+src/scheduler.blood:182:5	sample_delay	presentation	DeadlineRule / TargetTime / Cadence	if	if now >= s.refresh { return .None }
+src/scheduler.blood:184:15	sample_delay	presentation	DeadlineRule / TargetTime / Cadence	if	let due = if s.deadline > now { s.deadline-now } else { 0u64 }
+src/scheduler.blood:184:54	sample_delay	presentation	DeadlineRule / TargetTime / Cadence	else	let due = if s.deadline > now { s.deadline-now } else { 0u64 }
+src/scheduler.blood:185:17	sample_delay	presentation	DeadlineRule / TargetTime / Cadence	if	let delay = if due > window { TargetTime.pick(Panel<L> {},due,window) }
+src/scheduler.blood:186:9	sample_delay	presentation	DeadlineRule / TargetTime / Cadence	else	else { TargetTime.pick(Panel<E> {},due,window) }
+src/scheduler.blood:188:19	sample_delay	presentation	DeadlineRule / TargetTime / Cadence	if	let allowed = if delay < left { RowFlag.enabled(Panel<B> {}) }
+src/scheduler.blood:189:9	sample_delay	presentation	DeadlineRule / TargetTime / Cadence	else	else if delay == left { RowFlag.enabled(Panel<Q> {}) }
+src/scheduler.blood:189:14	sample_delay	presentation	DeadlineRule / TargetTime / Cadence	if	else if delay == left { RowFlag.enabled(Panel<Q> {}) }
+src/scheduler.blood:190:9	sample_delay	presentation	DeadlineRule / TargetTime / Cadence	else	else { RowFlag.enabled(Panel<A> {}) }
+src/scheduler.blood:191:5	sample_delay	presentation	DeadlineRule / TargetTime / Cadence	if	if allowed { .Some(delay) } else { .None }
+src/scheduler.blood:191:33	sample_delay	presentation	DeadlineRule / TargetTime / Cadence	else	if allowed { .Some(delay) } else { .None }
+src/scheduler.blood:216:9	base	presentation	ClockOrigin / PaceRule	if	if due == 0 { return now }
+src/scheduler.blood:220:9	base	presentation	ClockOrigin / PaceRule	if	if elapsed <= keep { return due }
+src/scheduler.blood:228:26	corrected	presentation	ClockOrigin / ClockRule	&&	let late = now > due && now-due > limit
+src/scheduler.blood:229:16	corrected	presentation	ClockOrigin / ClockRule	if	let base = if late { OriginTime.base(Panel<L> {},due,now) }
+src/scheduler.blood:230:9	corrected	presentation	ClockOrigin / ClockRule	else	else if due == 0 { OriginTime.base(Panel<U> {},due,now) }
+src/scheduler.blood:230:14	corrected	presentation	ClockOrigin / ClockRule	if	else if due == 0 { OriginTime.base(Panel<U> {},due,now) }
+src/scheduler.blood:231:9	corrected	presentation	ClockOrigin / ClockRule	else	else { OriginTime.base(Panel<W> {},due,now) }
+src/scheduler.blood:246:5	credit_due	presentation	CreditRule / ClockRule / CueRule	if	if overlap != RowFlag.enabled(Panel<O> {}) || rebased != RowFlag.enabled(Panel<R> {}) ||
+src/scheduler.blood:246:48	credit_due	presentation	CreditRule / ClockRule / CueRule	||	if overlap != RowFlag.enabled(Panel<O> {}) || rebased != RowFlag.enabled(Panel<R> {}) ||
+src/scheduler.blood:246:91	credit_due	presentation	CreditRule / ClockRule / CueRule	||	if overlap != RowFlag.enabled(Panel<O> {}) || rebased != RowFlag.enabled(Panel<R> {}) ||
+src/scheduler.blood:248:5	credit_due	presentation	CreditRule / ClockRule / CueRule	if	if elapsed < span { return RowFlag.enabled(Panel<S> {}) }
+src/scheduler.blood:249:5	credit_due	presentation	CreditRule / ClockRule / CueRule	if	if elapsed == span { return RowFlag.enabled(Panel<Q> {}) }
+src/scheduler.blood:254:5	reply_time	presentation	CreditRule / ClockRule / CueRule	if	if now >= s.deadline && next is .Some(frame) {
+src/scheduler.blood:254:26	reply_time	presentation	CreditRule / ClockRule / CueRule	&&	if now >= s.deadline && next is .Some(frame) {
+src/scheduler.blood:256:22	reply_time	presentation	CreditRule / ClockRule / CueRule	if	let credit = if frame.animation.is_empty() { policy.empty } else { policy.animated }
+src/scheduler.blood:256:69	reply_time	presentation	CreditRule / ClockRule / CueRule	else	let credit = if frame.animation.is_empty() { policy.empty } else { policy.animated }
+src/scheduler.blood:258:9	reply_time	presentation	CreditRule / ClockRule / CueRule	if	if credit_due(DirectStepClock {},s.direct,base != s.deadline,credit,now-s.deadline,span) {
+src/scheduler.blood:271:18	refresh_wait	presentation	ClockOrigin / PaceRule	if	let target = if due > earliest { due } else { earliest }
+src/scheduler.blood:271:44	refresh_wait	presentation	ClockOrigin / PaceRule	else	let target = if due > earliest { due } else { earliest }
+src/scheduler.blood:272:5	refresh_wait	presentation	ClockOrigin / PaceRule	if	if target > clock { target-clock } else { SfxNumber.value(SfxType<N> {}) }
+src/scheduler.blood:272:40	refresh_wait	presentation	ClockOrigin / PaceRule	else	if target > clock { target-clock } else { SfxNumber.value(SfxType<N> {}) }
+src/scheduler.blood:284:5	gated	game	Gate / WorkerRule	if	if due == 0 { return Instruction.command(Panel<U> {}) }
+src/scheduler.blood:285:5	gated	game	Gate / WorkerRule	if	if now < due { return Instruction.command(Panel<E> {}) }
+src/scheduler.blood:289:5	at_time	game	Gate / WorkerRule	match	match action {
+src/scheduler.blood:290:16	at_time	game	Gate / WorkerRule	=>	.Timer => gated(Countdown {},due,now)
+src/scheduler.blood:291:17	at_time	game	Gate / WorkerRule	=>	.Replay => gated(Replay {},due,now)
+src/scheduler.blood:292:16	at_time	game	Gate / WorkerRule	=>	.Begin => gated(Begin {},due,now)
+src/scheduler.blood:293:11	at_time	game	Gate / WorkerRule	=>	_ => action
+src/scheduler.blood:351:5	reset_op	game	Gate / WorkerRule	match	match f {
+src/scheduler.blood:352:15	reset_op	game	Gate / WorkerRule	=>	.Idle => worker_op(Edge<IdleWorker,Restart> {})
+src/scheduler.blood:353:18	reset_op	game	Gate / WorkerRule	=>	.Waiting => worker_op(Edge<AwaitReply,Restart> {})
+src/scheduler.blood:354:19	reset_op	game	Gate / WorkerRule	=>	.Draining => worker_op(Edge<DrainReply,Restart> {})
+src/sfx.blood:143:5	sfx_description	presentation	SfxPreset	match	match cue {
+src/sfx.blood:144:16	sfx_description	presentation	SfxPreset	=>	.Quiet => describe_sfx(SfxType<SfxQuiet> {})
+src/sfx.blood:145:16	sfx_description	presentation	SfxPreset	=>	.Intro => describe_sfx(SfxType<SfxIntro> {})
+src/sfx.blood:146:15	sfx_description	presentation	SfxPreset	=>	.Step => describe_sfx(SfxType<SfxStep> {})
+src/sfx.blood:147:15	sfx_description	presentation	SfxPreset	=>	.Fire => describe_sfx(SfxType<SfxFire> {})
+src/sfx.blood:148:14	sfx_description	presentation	SfxPreset	=>	.Hit => describe_sfx(SfxType<SfxHit> {})
+src/sfx.blood:149:20	sfx_description	presentation	SfxPreset	=>	.Explosion => describe_sfx(SfxType<SfxExplosion> {})
+src/sfx.blood:150:15	sfx_description	presentation	SfxPreset	=>	.Lost => describe_sfx(SfxType<SfxLost> {})
+src/sfx.blood:151:19	sfx_description	presentation	SfxPreset	=>	.LastDrop => describe_sfx(SfxType<SfxLastDrop> {})
+src/sfx.blood:152:16	sfx_description	presentation	SfxPreset	=>	.Bonus => describe_sfx(SfxType<SfxBonus> {})
+src/sfx.blood:153:16	sfx_description	presentation	SfxPreset	=>	.Human => describe_sfx(SfxType<SfxHuman> {})
+src/sfx.blood:154:14	sfx_description	presentation	SfxPreset	=>	.End => describe_sfx(SfxType<SfxEnd> {})
+src/sfx_pokey.blood:93:5	blast_pair	device	PCM or OpenAL	for	for _j in 0..(i+1) { random = (random * 25173 + 13849) % 65536 }
+src/sfx_pokey.blood:179:5	divider_due	presentation	DividerRule / VoiceRule	if	if voice.remaining != 0 { return false }
+src/sfx_pokey.blood:193:5	clock_pokey	presentation	DividerRule / VoiceRule	if	if !divider_due(AtariSound {},mut voice,regs.divider) { return }
+src/sfx_pokey.blood:196:5	clock_pokey	presentation	DividerRule / VoiceRule	if	if (regs.distortion & mix.bypass) != 0 || gate {
+src/sfx_pokey.blood:196:44	clock_pokey	presentation	DividerRule / VoiceRule	||	if (regs.distortion & mix.bypass) != 0 || gate {
+src/sfx_pokey.blood:197:22	clock_pokey	presentation	DividerRule / VoiceRule	if	voice.high = if (regs.distortion & mix.pure) != 0 { BitAction.bit(SfxType<P> {},voice.high,noise) }
+src/sfx_pokey.blood:198:13	clock_pokey	presentation	DividerRule / VoiceRule	else	else { BitAction.bit(SfxType<N> {},voice.high,noise) }
+src/sfx_pokey.blood:199:7	clock_pokey	presentation	DividerRule / VoiceRule	else	} else {
+src/sfx_pokey.blood:206:5	pokey_level	presentation	DividerRule / VoiceRule	if	if voice.high { SampleSign.pokey(SfxType<H> {},amp) } else { SampleSign.pokey(SfxType<L> {},amp) }
+src/sfx_pokey.blood:206:59	pokey_level	presentation	DividerRule / VoiceRule	else	if voice.high { SampleSign.pokey(SfxType<H> {},amp) } else { SampleSign.pokey(SfxType<L> {},amp) }
+src/sfx_pokey.blood:239:5	render_pokey	device	PCM or OpenAL	for	for stage in stages {
+src/sfx_pokey.blood:241:9	render_pokey	device	PCM or OpenAL	for	for _ in start..stage.end_sample {
+src/sfx_pokey.blood:245:13	render_pokey	device	PCM or OpenAL	while	while clock >= rate {
+src/signal_program.blood:6:5	running_event	game	Save / Visible	match	match text {
+src/signal_program.blood:7:16	running_event	game	Save / Visible	=>	"Walk" => .Some("Walk")
+src/signal_program.blood:8:15	running_event	game	Save / Visible	=>	"Hit" => .Some("Hit")
+src/signal_program.blood:9:16	running_event	game	Save / Visible	=>	"Miss" => .Some("Miss")
+src/signal_program.blood:10:16	running_event	game	Save / Visible	=>	"Lost" => .Some("Lost")
+src/signal_program.blood:11:17	running_event	game	Save / Visible	=>	"Clear" => .Some("Clear")
+src/signal_program.blood:12:11	running_event	game	Save / Visible	=>	_ => .None
+src/signal_program.blood:24:5	reel_column	presentation	generated FilmSignals / Rasterize / Settlement	match	match n {
+src/signal_program.blood:25:11	reel_column	presentation	generated FilmSignals / Rasterize / Settlement	=>	0 => .Some("Z")
+src/signal_program.blood:26:11	reel_column	presentation	generated FilmSignals / Rasterize / Settlement	=>	1 => .Some("Odd<Z>")
+src/signal_program.blood:27:11	reel_column	presentation	generated FilmSignals / Rasterize / Settlement	=>	2 => .Some("Even<Odd<Z>>")
+src/signal_program.blood:28:11	reel_column	presentation	generated FilmSignals / Rasterize / Settlement	=>	3 => .Some("Odd<Odd<Z>>")
+src/signal_program.blood:29:11	reel_column	presentation	generated FilmSignals / Rasterize / Settlement	=>	4 => .Some("Even<Even<Odd<Z>>>")
+src/signal_program.blood:30:11	reel_column	presentation	generated FilmSignals / Rasterize / Settlement	=>	5 => .Some("Odd<Even<Odd<Z>>>")
+src/signal_program.blood:31:11	reel_column	presentation	generated FilmSignals / Rasterize / Settlement	=>	6 => .Some("Even<Odd<Odd<Z>>>")
+src/signal_program.blood:32:11	reel_column	presentation	generated FilmSignals / Rasterize / Settlement	=>	7 => .Some("Odd<Odd<Odd<Z>>>")
+src/signal_program.blood:33:11	reel_column	presentation	generated FilmSignals / Rasterize / Settlement	=>	8 => .Some("Even<Even<Even<Odd<Z>>>>")
+src/signal_program.blood:34:11	reel_column	presentation	generated FilmSignals / Rasterize / Settlement	=>	9 => .Some("Odd<Even<Even<Odd<Z>>>>")
+src/signal_program.blood:35:12	reel_column	presentation	generated FilmSignals / Rasterize / Settlement	=>	10 => .Some("Even<Odd<Even<Odd<Z>>>>")
+src/signal_program.blood:36:12	reel_column	presentation	generated FilmSignals / Rasterize / Settlement	=>	11 => .Some("Odd<Odd<Even<Odd<Z>>>>")
+src/signal_program.blood:37:12	reel_column	presentation	generated FilmSignals / Rasterize / Settlement	=>	12 => .Some("Even<Even<Odd<Odd<Z>>>>")
+src/signal_program.blood:38:12	reel_column	presentation	generated FilmSignals / Rasterize / Settlement	=>	13 => .Some("Odd<Even<Odd<Odd<Z>>>>")
+src/signal_program.blood:39:12	reel_column	presentation	generated FilmSignals / Rasterize / Settlement	=>	14 => .Some("Even<Odd<Odd<Odd<Z>>>>")
+src/signal_program.blood:40:12	reel_column	presentation	generated FilmSignals / Rasterize / Settlement	=>	15 => .Some("Odd<Odd<Odd<Odd<Z>>>>")
+src/signal_program.blood:41:12	reel_column	presentation	generated FilmSignals / Rasterize / Settlement	=>	16 => .Some("Even<Even<Even<Even<Odd<Z>>>>>")
+src/signal_program.blood:42:12	reel_column	presentation	generated FilmSignals / Rasterize / Settlement	=>	17 => .Some("Odd<Even<Even<Even<Odd<Z>>>>>")
+src/signal_program.blood:43:12	reel_column	presentation	generated FilmSignals / Rasterize / Settlement	=>	18 => .Some("Even<Odd<Even<Even<Odd<Z>>>>>")
+src/signal_program.blood:44:12	reel_column	presentation	generated FilmSignals / Rasterize / Settlement	=>	19 => .Some("Odd<Odd<Even<Even<Odd<Z>>>>>")
+src/signal_program.blood:45:12	reel_column	presentation	generated FilmSignals / Rasterize / Settlement	=>	20 => .Some("Even<Even<Odd<Even<Odd<Z>>>>>")
+src/signal_program.blood:46:11	reel_column	presentation	generated FilmSignals / Rasterize / Settlement	=>	_ => .None
+src/signal_program.blood:50:5	reel_row	presentation	generated FilmSignals / Rasterize / Settlement	match	match n {
+src/signal_program.blood:51:11	reel_row	presentation	generated FilmSignals / Rasterize / Settlement	=>	1 => .Some("Odd<Z>")
+src/signal_program.blood:52:11	reel_row	presentation	generated FilmSignals / Rasterize / Settlement	=>	2 => .Some("Even<Odd<Z>>")
+src/signal_program.blood:53:11	reel_row	presentation	generated FilmSignals / Rasterize / Settlement	=>	3 => .Some("Odd<Odd<Z>>")
+src/signal_program.blood:54:11	reel_row	presentation	generated FilmSignals / Rasterize / Settlement	=>	4 => .Some("Even<Even<Odd<Z>>>")
+src/signal_program.blood:55:11	reel_row	presentation	generated FilmSignals / Rasterize / Settlement	=>	5 => .Some("Odd<Even<Odd<Z>>>")
+src/signal_program.blood:56:11	reel_row	presentation	generated FilmSignals / Rasterize / Settlement	=>	6 => .Some("Even<Odd<Odd<Z>>>")
+src/signal_program.blood:57:11	reel_row	presentation	generated FilmSignals / Rasterize / Settlement	=>	7 => .Some("Odd<Odd<Odd<Z>>>")
+src/signal_program.blood:58:11	reel_row	presentation	generated FilmSignals / Rasterize / Settlement	=>	8 => .Some("Even<Even<Even<Odd<Z>>>>")
+src/signal_program.blood:59:11	reel_row	presentation	generated FilmSignals / Rasterize / Settlement	=>	9 => .Some("Odd<Even<Even<Odd<Z>>>>")
+src/signal_program.blood:60:12	reel_row	presentation	generated FilmSignals / Rasterize / Settlement	=>	10 => .Some("Even<Odd<Even<Odd<Z>>>>")
+src/signal_program.blood:61:12	reel_row	presentation	generated FilmSignals / Rasterize / Settlement	=>	11 => .Some("Odd<Odd<Even<Odd<Z>>>>")
+src/signal_program.blood:62:12	reel_row	presentation	generated FilmSignals / Rasterize / Settlement	=>	12 => .Some("Even<Even<Odd<Odd<Z>>>>")
+src/signal_program.blood:63:12	reel_row	presentation	generated FilmSignals / Rasterize / Settlement	=>	13 => .Some("Odd<Even<Odd<Odd<Z>>>>")
+src/signal_program.blood:64:12	reel_row	presentation	generated FilmSignals / Rasterize / Settlement	=>	14 => .Some("Even<Odd<Odd<Odd<Z>>>>")
+src/signal_program.blood:65:12	reel_row	presentation	generated FilmSignals / Rasterize / Settlement	=>	15 => .Some("Odd<Odd<Odd<Odd<Z>>>>")
+src/signal_program.blood:66:12	reel_row	presentation	generated FilmSignals / Rasterize / Settlement	=>	16 => .Some("Even<Even<Even<Even<Odd<Z>>>>>")
+src/signal_program.blood:67:12	reel_row	presentation	generated FilmSignals / Rasterize / Settlement	=>	17 => .Some("Odd<Even<Even<Even<Odd<Z>>>>>")
+src/signal_program.blood:68:12	reel_row	presentation	generated FilmSignals / Rasterize / Settlement	=>	18 => .Some("Even<Odd<Even<Even<Odd<Z>>>>>")
+src/signal_program.blood:69:12	reel_row	presentation	generated FilmSignals / Rasterize / Settlement	=>	19 => .Some("Odd<Odd<Even<Even<Odd<Z>>>>>")
+src/signal_program.blood:70:12	reel_row	presentation	generated FilmSignals / Rasterize / Settlement	=>	20 => .Some("Even<Even<Odd<Even<Odd<Z>>>>>")
+src/signal_program.blood:71:11	reel_row	presentation	generated FilmSignals / Rasterize / Settlement	=>	_ => .None
+src/signal_program.blood:75:5	reel_trail	presentation	generated FilmSignals / Rasterize / Settlement	match	match n {
+src/signal_program.blood:76:11	reel_trail	presentation	generated FilmSignals / Rasterize / Settlement	=>	1 => .Some("At<Odd<Z>,At<Even<Odd<Z>>,At<Odd<Odd<Z>>,At<Even<Even<Odd<Z>>>,At<Odd<Even<Odd<Z>>>,At<Even<Odd<Odd<Z>>>,At<Odd<Odd<Odd<Z>>>,At<Even<Even<
+src/signal_program.blood:77:11	reel_trail	presentation	generated FilmSignals / Rasterize / Settlement	=>	2 => .Some("At<Even<Odd<Z>>,At<Odd<Odd<Z>>,At<Even<Even<Odd<Z>>>,At<Odd<Even<Odd<Z>>>,At<Even<Odd<Odd<Z>>>,At<Odd<Odd<Odd<Z>>>,At<Even<Even<Even<Odd<Z
+src/signal_program.blood:78:11	reel_trail	presentation	generated FilmSignals / Rasterize / Settlement	=>	3 => .Some("At<Odd<Odd<Z>>,At<Even<Even<Odd<Z>>>,At<Odd<Even<Odd<Z>>>,At<Even<Odd<Odd<Z>>>,At<Odd<Odd<Odd<Z>>>,At<Even<Even<Even<Odd<Z>>>>,At<Odd<Even
+src/signal_program.blood:79:11	reel_trail	presentation	generated FilmSignals / Rasterize / Settlement	=>	4 => .Some("At<Even<Even<Odd<Z>>>,At<Odd<Even<Odd<Z>>>,At<Even<Odd<Odd<Z>>>,At<Odd<Odd<Odd<Z>>>,At<Even<Even<Even<Odd<Z>>>>,At<Odd<Even<Even<Odd<Z>>>>
+src/signal_program.blood:80:11	reel_trail	presentation	generated FilmSignals / Rasterize / Settlement	=>	5 => .Some("At<Odd<Even<Odd<Z>>>,At<Even<Odd<Odd<Z>>>,At<Odd<Odd<Odd<Z>>>,At<Even<Even<Even<Odd<Z>>>>,At<Odd<Even<Even<Odd<Z>>>>,At<Even<Odd<Even<Odd<
+src/signal_program.blood:81:11	reel_trail	presentation	generated FilmSignals / Rasterize / Settlement	=>	6 => .Some("At<Even<Odd<Odd<Z>>>,At<Odd<Odd<Odd<Z>>>,At<Even<Even<Even<Odd<Z>>>>,At<Odd<Even<Even<Odd<Z>>>>,At<Even<Odd<Even<Odd<Z>>>>,At<Odd<Odd<Even
+src/signal_program.blood:82:11	reel_trail	presentation	generated FilmSignals / Rasterize / Settlement	=>	7 => .Some("At<Odd<Odd<Odd<Z>>>,At<Even<Even<Even<Odd<Z>>>>,At<Odd<Even<Even<Odd<Z>>>>,At<Even<Odd<Even<Odd<Z>>>>,At<Odd<Odd<Even<Odd<Z>>>>,At<Even<Ev
+src/signal_program.blood:83:11	reel_trail	presentation	generated FilmSignals / Rasterize / Settlement	=>	8 => .Some("At<Even<Even<Even<Odd<Z>>>>,At<Odd<Even<Even<Odd<Z>>>>,At<Even<Odd<Even<Odd<Z>>>>,At<Odd<Odd<Even<Odd<Z>>>>,At<Even<Even<Odd<Odd<Z>>>>,At<
+src/signal_program.blood:84:11	reel_trail	presentation	generated FilmSignals / Rasterize / Settlement	=>	9 => .Some("At<Odd<Even<Even<Odd<Z>>>>,At<Even<Odd<Even<Odd<Z>>>>,At<Odd<Odd<Even<Odd<Z>>>>,At<Even<Even<Odd<Odd<Z>>>>,At<Odd<Even<Odd<Odd<Z>>>>,At<Ev
+src/signal_program.blood:85:12	reel_trail	presentation	generated FilmSignals / Rasterize / Settlement	=>	10 => .Some("At<Even<Odd<Even<Odd<Z>>>>,At<Odd<Odd<Even<Odd<Z>>>>,At<Even<Even<Odd<Odd<Z>>>>,At<Odd<Even<Odd<Odd<Z>>>>,At<Even<Odd<Odd<Odd<Z>>>>,At<Od
+src/signal_program.blood:86:12	reel_trail	presentation	generated FilmSignals / Rasterize / Settlement	=>	11 => .Some("At<Odd<Odd<Even<Odd<Z>>>>,At<Even<Even<Odd<Odd<Z>>>>,At<Odd<Even<Odd<Odd<Z>>>>,At<Even<Odd<Odd<Odd<Z>>>>,At<Odd<Odd<Odd<Odd<Z>>>>,At<Even
+src/signal_program.blood:87:12	reel_trail	presentation	generated FilmSignals / Rasterize / Settlement	=>	12 => .Some("At<Even<Even<Odd<Odd<Z>>>>,At<Odd<Even<Odd<Odd<Z>>>>,At<Even<Odd<Odd<Odd<Z>>>>,At<Odd<Odd<Odd<Odd<Z>>>>,At<Even<Even<Even<Even<Odd<Z>>>>>
+src/signal_program.blood:88:12	reel_trail	presentation	generated FilmSignals / Rasterize / Settlement	=>	13 => .Some("At<Odd<Even<Odd<Odd<Z>>>>,At<Even<Odd<Odd<Odd<Z>>>>,At<Odd<Odd<Odd<Odd<Z>>>>,At<Even<Even<Even<Even<Odd<Z>>>>>,At<Odd<Even<Even<Even<Odd<
+src/signal_program.blood:89:12	reel_trail	presentation	generated FilmSignals / Rasterize / Settlement	=>	14 => .Some("At<Even<Odd<Odd<Odd<Z>>>>,At<Odd<Odd<Odd<Odd<Z>>>>,At<Even<Even<Even<Even<Odd<Z>>>>>,At<Odd<Even<Even<Even<Odd<Z>>>>>,At<Even<Odd<Even<Ev
+src/signal_program.blood:90:12	reel_trail	presentation	generated FilmSignals / Rasterize / Settlement	=>	15 => .Some("At<Odd<Odd<Odd<Odd<Z>>>>,At<Even<Even<Even<Even<Odd<Z>>>>>,At<Odd<Even<Even<Even<Odd<Z>>>>>,At<Even<Odd<Even<Even<Odd<Z>>>>>,At<Odd<Odd<E
+src/signal_program.blood:91:12	reel_trail	presentation	generated FilmSignals / Rasterize / Settlement	=>	16 => .Some("At<Even<Even<Even<Even<Odd<Z>>>>>,At<Odd<Even<Even<Even<Odd<Z>>>>>,At<Even<Odd<Even<Even<Odd<Z>>>>>,At<Odd<Odd<Even<Even<Odd<Z>>>>>,At<Ev
+src/signal_program.blood:92:12	reel_trail	presentation	generated FilmSignals / Rasterize / Settlement	=>	17 => .Some("At<Odd<Even<Even<Even<Odd<Z>>>>>,At<Even<Odd<Even<Even<Odd<Z>>>>>,At<Odd<Odd<Even<Even<Odd<Z>>>>>,At<Even<Even<Odd<Even<Odd<Z>>>>>,Stop>>
+src/signal_program.blood:93:12	reel_trail	presentation	generated FilmSignals / Rasterize / Settlement	=>	18 => .Some("At<Even<Odd<Even<Even<Odd<Z>>>>>,At<Odd<Odd<Even<Even<Odd<Z>>>>>,At<Even<Even<Odd<Even<Odd<Z>>>>>,Stop>>>")
+src/signal_program.blood:94:12	reel_trail	presentation	generated FilmSignals / Rasterize / Settlement	=>	19 => .Some("At<Odd<Odd<Even<Even<Odd<Z>>>>>,At<Even<Even<Odd<Even<Odd<Z>>>>>,Stop>>")
+src/signal_program.blood:95:12	reel_trail	presentation	generated FilmSignals / Rasterize / Settlement	=>	20 => .Some("At<Even<Even<Odd<Even<Odd<Z>>>>>,Stop>")
+src/signal_program.blood:96:11	reel_trail	presentation	generated FilmSignals / Rasterize / Settlement	=>	_ => .None
+src/signal_program.blood:103:34	accepts	presentation	generated FilmSignals / Rasterize / Settlement	??	let g = reel_column(gun) ?? return false
+src/signal_program.blood:105:36	accepts	presentation	generated FilmSignals / Rasterize / Settlement	??	let x = reel_column(enemy) ?? return false
+src/signal_program.blood:106:9	accepts	presentation	generated FilmSignals / Rasterize / Settlement	if	if gun == enemy { return false }
+src/signal_program.blood:107:45	accepts	presentation	generated FilmSignals / Rasterize / Settlement	??	let y = reel_row(data.fixed[0].row) ?? return false
+src/signal_program.blood:115:34	accepts	presentation	generated FilmSignals / Rasterize / Settlement	??	let g = reel_column(gun) ?? return false
+src/signal_program.blood:116:45	accepts	presentation	generated FilmSignals / Rasterize / Settlement	??	let y = reel_row(data.fixed[0].row) ?? return false
+src/signal_program.blood:117:47	accepts	presentation	generated FilmSignals / Rasterize / Settlement	??	let t = reel_trail(data.fixed[0].row) ?? return false
+src/signal_program.blood:125:34	accepts	presentation	generated FilmSignals / Rasterize / Settlement	??	let g = reel_column(gun) ?? return false
+src/signal_program.blood:126:45	accepts	presentation	generated FilmSignals / Rasterize / Settlement	??	let y = reel_row(data.fixed[0].row) ?? return false
+src/signal_program.blood:127:47	accepts	presentation	generated FilmSignals / Rasterize / Settlement	??	let t = reel_trail(data.fixed[0].row) ?? return false
+src/signal_program.blood:137:34	accepts	presentation	generated FilmSignals / Rasterize / Settlement	??	let g = reel_column(gun) ?? return false
+src/signal_program.blood:139:36	accepts	presentation	generated FilmSignals / Rasterize / Settlement	??	let x = reel_column(enemy) ?? return false
+src/signal_program.blood:140:17	accepts	presentation	generated FilmSignals / Rasterize / Settlement	if	let m = if gun == enemy { "ClearGun" } else { "KeepGun" }
+src/signal_program.blood:140:48	accepts	presentation	generated FilmSignals / Rasterize / Settlement	else	let m = if gun == enemy { "ClearGun" } else { "KeepGun" }
+src/signal_program.blood:148:34	accepts	presentation	generated FilmSignals / Rasterize / Settlement	??	let g = reel_column(gun) ?? return false
+src/signal_program.blood:150:36	accepts	presentation	generated FilmSignals / Rasterize / Settlement	??	let x = reel_column(enemy) ?? return false
+src/signal_program.blood:151:17	accepts	presentation	generated FilmSignals / Rasterize / Settlement	if	let m = if gun == enemy { "ClearGun" } else { "KeepGun" }
+src/signal_program.blood:151:48	accepts	presentation	generated FilmSignals / Rasterize / Settlement	else	let m = if gun == enemy { "ClearGun" } else { "KeepGun" }
+src/signal_program.blood:158:5	expand_payload	presentation	generated FilmSignals / Rasterize / Settlement	match	match data.args[0] {
+src/signal_program.blood:159:17	expand_payload	presentation	generated FilmSignals / Rasterize / Settlement	=>	"Laser" => {
+src/signal_program.blood:160:13	expand_payload	presentation	generated FilmSignals / Rasterize / Settlement	if	if expand_as(PayloadKey<WireLaser,WireStop> {},raw,data) is .Some(reel) { return .Some(reel) }
+src/signal_program.blood:161:13	expand_payload	presentation	generated FilmSignals / Rasterize / Settlement	if	if expand_as(PayloadKey<WireLaser,WireFlash<WireSetColor25,WireExplosion13>> {},raw,data) is .Some(reel) { return .Some(reel) }
+src/signal_program.blood:162:13	expand_payload	presentation	generated FilmSignals / Rasterize / Settlement	if	if expand_as(PayloadKey<WireLaser,WireFlash<WireSetColor25,WireCelebrate<WireExplosion13>>> {},raw,data) is .Some(reel) { return .Some(reel) }
+src/signal_program.blood:165:17	expand_payload	presentation	generated FilmSignals / Rasterize / Settlement	=>	"Alarm" => {
+src/signal_program.blood:166:13	expand_payload	presentation	generated FilmSignals / Rasterize / Settlement	if	if expand_as(PayloadKey<WireAlarm,WireErasePair> {},raw,data) is .Some(reel) { return .Some(reel) }
+src/signal_program.blood:169:22	expand_payload	presentation	generated FilmSignals / Rasterize / Settlement	=>	"FinalAlarm" => {
+src/signal_program.blood:170:13	expand_payload	presentation	generated FilmSignals / Rasterize / Settlement	if	if expand_as(PayloadKey<WireFinalAlarm,WireErasePair> {},raw,data) is .Some(reel) { return .Some(reel) }
+src/signal_program.blood:173:11	expand_payload	presentation	generated FilmSignals / Rasterize / Settlement	=>	_ => .None
+src/signal_program.blood:205:5	board_column	presentation	generated FilmSignals / Rasterize / Settlement	match	match x {
+src/signal_program.blood:206:11	board_column	presentation	generated FilmSignals / Rasterize / Settlement	=>	9 => .Some("Z")
+src/signal_program.blood:207:12	board_column	presentation	generated FilmSignals / Rasterize / Settlement	=>	10 => .Some("Odd<Z>")
+src/signal_program.blood:208:12	board_column	presentation	generated FilmSignals / Rasterize / Settlement	=>	11 => .Some("Even<Odd<Z>>")
+src/signal_program.blood:209:12	board_column	presentation	generated FilmSignals / Rasterize / Settlement	=>	12 => .Some("Odd<Odd<Z>>")
+src/signal_program.blood:210:12	board_column	presentation	generated FilmSignals / Rasterize / Settlement	=>	13 => .Some("Even<Even<Odd<Z>>>")
+src/signal_program.blood:211:12	board_column	presentation	generated FilmSignals / Rasterize / Settlement	=>	14 => .Some("Odd<Even<Odd<Z>>>")
+src/signal_program.blood:212:12	board_column	presentation	generated FilmSignals / Rasterize / Settlement	=>	15 => .Some("Even<Odd<Odd<Z>>>")
+src/signal_program.blood:213:12	board_column	presentation	generated FilmSignals / Rasterize / Settlement	=>	16 => .Some("Odd<Odd<Odd<Z>>>")
+src/signal_program.blood:214:12	board_column	presentation	generated FilmSignals / Rasterize / Settlement	=>	17 => .Some("Even<Even<Even<Odd<Z>>>>")
+src/signal_program.blood:215:12	board_column	presentation	generated FilmSignals / Rasterize / Settlement	=>	18 => .Some("Odd<Even<Even<Odd<Z>>>>")
+src/signal_program.blood:216:12	board_column	presentation	generated FilmSignals / Rasterize / Settlement	=>	19 => .Some("Even<Odd<Even<Odd<Z>>>>")
+src/signal_program.blood:217:12	board_column	presentation	generated FilmSignals / Rasterize / Settlement	=>	20 => .Some("Odd<Odd<Even<Odd<Z>>>>")
+src/signal_program.blood:218:12	board_column	presentation	generated FilmSignals / Rasterize / Settlement	=>	21 => .Some("Even<Even<Odd<Odd<Z>>>>")
+src/signal_program.blood:219:12	board_column	presentation	generated FilmSignals / Rasterize / Settlement	=>	22 => .Some("Odd<Even<Odd<Odd<Z>>>>")
+src/signal_program.blood:220:12	board_column	presentation	generated FilmSignals / Rasterize / Settlement	=>	23 => .Some("Even<Odd<Odd<Odd<Z>>>>")
+src/signal_program.blood:221:12	board_column	presentation	generated FilmSignals / Rasterize / Settlement	=>	24 => .Some("Odd<Odd<Odd<Odd<Z>>>>")
+src/signal_program.blood:222:12	board_column	presentation	generated FilmSignals / Rasterize / Settlement	=>	25 => .Some("Even<Even<Even<Even<Odd<Z>>>>>")
+src/signal_program.blood:223:12	board_column	presentation	generated FilmSignals / Rasterize / Settlement	=>	26 => .Some("Odd<Even<Even<Even<Odd<Z>>>>>")
+src/signal_program.blood:224:12	board_column	presentation	generated FilmSignals / Rasterize / Settlement	=>	27 => .Some("Even<Odd<Even<Even<Odd<Z>>>>>")
+src/signal_program.blood:225:12	board_column	presentation	generated FilmSignals / Rasterize / Settlement	=>	28 => .Some("Odd<Odd<Even<Even<Odd<Z>>>>>")
+src/signal_program.blood:226:12	board_column	presentation	generated FilmSignals / Rasterize / Settlement	=>	29 => .Some("Even<Even<Odd<Even<Odd<Z>>>>>")
+src/signal_program.blood:227:11	board_column	presentation	generated FilmSignals / Rasterize / Settlement	=>	_ => .None
+src/signal_program.blood:237:5	expected_raster	presentation	generated FilmSignals / Rasterize / Settlement	match	match b.event {
+src/signal_program.blood:238:16	expected_raster	presentation	generated FilmSignals / Rasterize / Settlement	=>	"Walk" => project_raster(WireWalk {},b)
+src/signal_program.blood:239:15	expected_raster	presentation	generated FilmSignals / Rasterize / Settlement	=>	"Hit" => project_raster(WireHit {},b)
+src/signal_program.blood:240:17	expected_raster	presentation	generated FilmSignals / Rasterize / Settlement	=>	"Clear" => project_raster(WireClear {},b)
+src/signal_program.blood:241:16	expected_raster	presentation	generated FilmSignals / Rasterize / Settlement	=>	"Lost" => project_raster(WireLost {},b)
+src/signal_program.blood:242:16	expected_raster	presentation	generated FilmSignals / Rasterize / Settlement	=>	"Miss" => project_raster(WireMiss {},b)
+src/signal_program.blood:243:16	expected_raster	presentation	generated FilmSignals / Rasterize / Settlement	=>	"Over" => project_raster(WireOver {},b)
+src/signal_program.blood:244:11	expected_raster	presentation	generated FilmSignals / Rasterize / Settlement	=>	_ => .None
+src/signal_program.blood:273:5	decode_signal	presentation	generated FilmSignals / Rasterize / Settlement	match	match key {
+src/signal_program.blood:274:55	decode_signal	presentation	generated FilmSignals / Rasterize / Settlement	=>	"Base:Walk:Effects<Continue,StepSound,Pulse>" => settle(SignalKey<WireWalk,WireBase> {},mut snap)
+src/signal_program.blood:275:63	decode_signal	presentation	generated FilmSignals / Rasterize / Settlement	=>	"Still<Pulse>:Walk:Effects<Continue,StepSound,Pulse>" => settle(SignalKey<WireWalk,WireStillPulse> {},mut snap)
+src/signal_program.blood:276:67	decode_signal	presentation	generated FilmSignals / Rasterize / Settlement	=>	"Still<Steered>:Walk:Effects<Continue,StepSound,Steered>" => settle(SignalKey<WireWalk,WireStillSteered> {},mut snap)
+src/signal_program.blood:277:57	decode_signal	presentation	generated FilmSignals / Rasterize / Settlement	=>	"Base:Miss:Effects<Continue,Silence,AfterShot>" => settle(SignalKey<WireMiss,WireBase> {},mut snap)
+src/signal_program.blood:278:62	decode_signal	presentation	generated FilmSignals / Rasterize / Settlement	=>	"PlaysMiss:Miss:Effects<Continue,Silence,AfterShot>" => settle(SignalKey<WireMiss,WirePlaysMiss> {},mut snap)
+src/signal_program.blood:279:55	decode_signal	presentation	generated FilmSignals / Rasterize / Settlement	=>	"Base:Hit:Effects<Continue,Silence,AfterHit>" => settle(SignalKey<WireHit,WireBase> {},mut snap)
+src/signal_program.blood:280:59	decode_signal	presentation	generated FilmSignals / Rasterize / Settlement	=>	"PlaysHit:Hit:Effects<Continue,Silence,AfterHit>" => settle(SignalKey<WireHit,WirePlaysHit> {},mut snap)
+src/signal_program.blood:281:59	decode_signal	presentation	generated FilmSignals / Rasterize / Settlement	=>	"Base:Lost:Effects<Continue,Silence,AfterEscape>" => settle(SignalKey<WireLost,WireBase> {},mut snap)
+src/signal_program.blood:282:64	decode_signal	presentation	generated FilmSignals / Rasterize / Settlement	=>	"PlaysLoss:Lost:Effects<Continue,Silence,AfterEscape>" => settle(SignalKey<WireLost,WirePlaysLoss> {},mut snap)
+src/signal_program.blood:283:61	decode_signal	presentation	generated FilmSignals / Rasterize / Settlement	=>	"Base:Clear:Effects<Continue,Silence,Intermission>" => settle(SignalKey<WireClear,WireBase> {},mut snap)
+src/signal_program.blood:284:67	decode_signal	presentation	generated FilmSignals / Rasterize / Settlement	=>	"PlaysClear:Clear:Effects<Continue,Silence,Intermission>" => settle(SignalKey<WireClear,WirePlaysClear> {},mut snap)
+src/signal_program.blood:285:50	decode_signal	presentation	generated FilmSignals / Rasterize / Settlement	=>	"Base:Over:Effects<Final,EndSound,Halt>" => settle(SignalKey<WireOver,WireBase> {},mut snap)
+src/signal_program.blood:286:58	decode_signal	presentation	generated FilmSignals / Rasterize / Settlement	=>	"Still<Pulse>:Over:Effects<Final,EndSound,Halt>" => settle(SignalKey<WireOver,WireStillPulse> {},mut snap)
+src/signal_program.blood:287:55	decode_signal	presentation	generated FilmSignals / Rasterize / Settlement	=>	"PlaysMiss:Over:Effects<Final,EndSound,Halt>" => settle(SignalKey<WireOver,WirePlaysMiss> {},mut snap)
+src/signal_program.blood:288:54	decode_signal	presentation	generated FilmSignals / Rasterize / Settlement	=>	"PlaysHit:Over:Effects<Final,EndSound,Halt>" => settle(SignalKey<WireOver,WirePlaysHit> {},mut snap)
+src/signal_program.blood:289:55	decode_signal	presentation	generated FilmSignals / Rasterize / Settlement	=>	"PlaysLast:Over:Effects<Final,EndSound,Halt>" => settle(SignalKey<WireOver,WirePlaysLast> {},mut snap)
+src/signal_program.blood:290:11	decode_signal	presentation	generated FilmSignals / Rasterize / Settlement	=>	_ => return false
+src/timing.blood:60:5	play_span	presentation	RowScale / CueRule	if	if estimated && cue_policy(cue).scale { return row_span(EstimatedBasic {},span) }
+src/timing.blood:60:18	play_span	presentation	RowScale / CueRule	&&	if estimated && cue_policy(cue).scale { return row_span(EstimatedBasic {},span) }
+src/typed_view.blood:25:9	render	presentation	HudBranch / LayerOrder	if	if s.board is .Some(b) { award_field(b.palette,mut c) }
+src/typed_view.blood:30:9	render	presentation	HudBranch / LayerOrder	if	if s.board is .Some(b) { paint_wave_card(b.card,b.completed,b.bonus,mut c) }
+src/typed_view.blood:35:32	render	presentation	HudBranch / LayerOrder	else	let .Some(b) = s.board else { return }
+src/typed_view.blood:36:9	render	presentation	HudBranch / LayerOrder	for	for px in b.pixels {
+src/typed_view.blood:45:28	tv_arena	presentation	HudBranch / LayerOrder	else	let .Some(b) = s.board else { render_layers(EmptyArena {},s,mut c); return }
+src/typed_view.blood:46:5	tv_arena	presentation	HudBranch / LayerOrder	match	match scene_for(b.card,b.palette.points) {
+src/typed_view.blood:47:15	tv_arena	presentation	HudBranch / LayerOrder	=>	.Card => render_layers(DrawCard {},s,mut c)
+src/typed_view.blood:48:16	tv_arena	presentation	HudBranch / LayerOrder	=>	.Field => render_layers(DrawField {},s,mut c)
+src/typed_view.blood:49:16	tv_arena	presentation	HudBranch / LayerOrder	=>	.Award => render_layers(DrawAward {},s,mut c)
+src/typed_view.blood:98:5	typed_draw	presentation	HudBranch / LayerOrder	match	match s.page {
+src/typed_view.blood:99:16	typed_draw	presentation	HudBranch / LayerOrder	=>	.Title => draw_panel(Panel<TitleCard> {},s,mut v)
+src/typed_view.blood:100:15	typed_draw	presentation	HudBranch / LayerOrder	=>	.Help => draw_panel(Panel<Directions> {},s,mut v)
+src/typed_view.blood:101:16	typed_draw	presentation	HudBranch / LayerOrder	=>	.Intro => draw_panel(Panel<Ready> {},s,mut v)
+src/typed_view.blood:102:18	typed_draw	presentation	HudBranch / LayerOrder	=>	.Playing => draw_panel(Panel<Arena> {},s,mut v)
+src/typed_view.blood:103:17	typed_draw	presentation	HudBranch / LayerOrder	=>	.Paused => draw_panel(Panel<Frozen> {},s,mut v)
+src/typed_view.blood:104:15	typed_draw	presentation	HudBranch / LayerOrder	=>	.Over => draw_panel(Panel<FinalScore> {},s,mut v)
+src/wave_art.blood:126:5	card_digit	device	glyph conversion / canvas	for	for n in 0u64..rows*columns {
+src/wave_art.blood:128:9	card_digit	device	glyph conversion / canvas	if	if (digit & bit) != 0 { bits = bits | glyph_bit(CardFont {},row,col+inset) }
+src/wave_art.blood:135:5	digit_step	presentation	NumberRule / DigitRule	if	if q == 0 { DigitAdvance.prefix(ArtTag<Z> {},next,mut masks,digits,q,base) }
+src/wave_art.blood:136:5	digit_step	presentation	NumberRule / DigitRule	else	else { DigitAdvance.prefix(ArtTag<P> {},next,mut masks,digits,q,base) }
+src/wave_art.blood:204:5	triangle_slot	presentation	CapacityRule / TriangleAction	if	if c.tri_len() < ui.canvas.CTX_TRIS { TriangleAction.submit(ArtTag<A> {},mut c,s) }
+src/wave_art.blood:205:5	triangle_slot	presentation	CapacityRule / TriangleAction	else	else { TriangleAction.submit(ArtTag<B> {},mut c,s) }
+src/wave_art.blood:216:5	wave_span	presentation	SpanRule / MergeRule	if	if spare > reserved { SpanPath.emit(ArtTag<A> {},mut c,s) }
+src/wave_art.blood:217:5	wave_span	presentation	SpanRule / MergeRule	else	else if spare == reserved { SpanPath.emit(ArtTag<B> {},mut c,s) }
+src/wave_art.blood:217:10	wave_span	presentation	SpanRule / MergeRule	if	else if spare == reserved { SpanPath.emit(ArtTag<B> {},mut c,s) }
+src/wave_art.blood:218:5	wave_span	presentation	SpanRule / MergeRule	else	else { SpanPath.emit(ArtTag<C> {},mut c,s) }
+src/wave_art.blood:254:5	probe_cell	presentation	RunRule / RunDecision	if	if p.row >= p.rows || p.col >= p.cols { return RunDecision.take(ArtTag<E> {},next,p,0) }
+src/wave_art.blood:254:24	probe_cell	presentation	RunRule / RunDecision	||	if p.row >= p.rows || p.col >= p.cols { return RunDecision.take(ArtTag<E> {},next,p,0) }
+src/wave_art.blood:256:5	probe_cell	presentation	RunRule / RunDecision	if	if (p.bits & bit) == 0 { return RunDecision.take(ArtTag<G> {},next,p,bit) }
+src/wave_art.blood:296:5	merge_run	presentation	SpanRule / MergeRule	if	if r.w > r.h { return RunAxis.select(ArtTag<A> {},r) }
+src/wave_art.blood:297:5	merge_run	presentation	SpanRule / MergeRule	if	if r.w == r.h { return RunAxis.select(ArtTag<B> {},r) }
+src/wave_art.blood:318:14	line_metrics	device	glyph conversion / canvas	if	let px = if fit < maximum { fit } else { maximum }
+src/wave_art.blood:318:39	line_metrics	device	glyph conversion / canvas	else	let px = if fit < maximum { fit } else { maximum }
+src/wave_art.blood:328:5	wave_line	device	glyph conversion / canvas	for	for i in 0..masks.len() {
+src/wave_art.blood:330:9	wave_line	device	glyph conversion / canvas	for	for dot in 0u64..cols*rows {
+src/wave_art.blood:332:13	wave_line	device	glyph conversion / canvas	if	if (bits & bit) == 0 { continue }
+src/wave_art.blood:436:5	paint_wave_card	presentation	sprite or card dispatch	match	match card {
+src/wave_art.blood:437:15	paint_wave_card	presentation	sprite or card dispatch	=>	.None => {}
+src/wave_art.blood:438:16	paint_wave_card	presentation	sprite or card dispatch	=>	.Blank => WaveLayer.paint(blank,numbers,mut c)
+src/wave_art.blood:439:16	paint_wave_card	presentation	sprite or card dispatch	=>	.Title => WaveLayer.paint(title,numbers,mut c)
+src/wave_art.blood:440:17	paint_wave_card	presentation	sprite or card dispatch	=>	.Reward => WaveLayer.paint(reward,numbers,mut c)
+src/wave_art.blood:441:16	paint_wave_card	presentation	sprite or card dispatch	=>	.Human => WaveLayer.paint(human,numbers,mut c)
+src/wave_art.blood:442:16	paint_wave_card	presentation	sprite or card dispatch	=>	.Reset => WaveLayer.paint(ArtTag<WaveField<SkyPaint>> {},numbers,mut c)
+src/wave_program.blood:142:5	wave_program	presentation	typed stage dispatch	for	for frame in tape.frames { frames.push(frame.clone()) }

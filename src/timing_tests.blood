@@ -1,0 +1,266 @@
+namespace stellar;
+
+priv fn impact_end() -> u64 { boundary(Panel<ImpactEnd> {}) }
+
+test "BASIC hypotheses use the published branch, loop, overall and sieve ratios" {
+    for ns in [turn_ns(),duration(SteeredRow {})] {
+        assert play_span(.A,.Step,ns) == ns*77/21
+        assert play_span(.A,.Quiet,ns) == ns*145/31
+        for cue in [Cue.Step,.Quiet,.End] {
+            assert play_span(.B,cue,ns) == ns*91/35
+            assert play_span(.C,cue,ns) == ns*315/197
+            assert play_span(.Altirra,cue,ns) == ns
+        }
+    }
+}
+
+test "each BASIC hypothesis times the whole beam and recovery even if the speed changes mid-shot" {
+    let jobs = std.sync.Channel.new<TypedMsg>(1)
+    let results = std.sync.Channel.new<Option<Snapshot>>(1)
+    defer std.sync.Channel.release(move jobs)
+    defer std.sync.Channel.release(move results)
+    let board = Snapshot { event:"Miss",gun:15,x:13,y:1,shots:1,hits:0,quota:10,humans:10,wave:1,score:0,cue:.Quiet }
+    for hit in [false,true] {
+        let tape = StageTape {}
+        let beam = Cell { col:15,row:0,ink:.Beam }
+        if hit { shot_1(mut tape,[],beam) } else { shot_0(mut tape,[],beam) }
+        let shot = board.clone()
+        shot.animation = tape.frames.clone()
+        if hit { award_stages(mut shot.animation,[],290) }
+        shot.delay_ns = if hit { hit_recovery() } else { miss_recovery() }
+        let total = if hit { drop_ns(468708)+drop_ns(831312) } else { drop_ns(513898) }
+        for speed in [Speed.A,.B,.C,.Altirra] {
+            let s = TypedApp { speed,page:.Playing,board:.Some(board.clone()),flight:.Waiting,deadline:1 }
+            assert results.try_send(.Some(shot.clone())).is_ok()
+            let _ = drive(mut s,.Clock,1,jobs,results)
+            assert s.deadline == 1+play_span(speed,.Quiet,tape.frames[0].span)
+            let _ = drive(mut s,.SetSpeed(.C),2,jobs,results)
+            for _ in 0..shot.animation.len()+1 {
+                if s.release is .None { break }
+                let due = s.deadline
+                let _ = drive(mut s,.Clock,due,jobs,results)
+            }
+            assert s.release is .None && !s.failed && s.speed is .C
+            let expected = 1+play_span(speed,.Quiet,total)
+            // Integer division loses less than one ns per interval.
+            assert s.deadline <= expected && expected-s.deadline <= shot.animation.len()+1
+        }
+    }
+}
+
+test "title countdown follows the original deadline through difficulty changes" {
+    let jobs = std.sync.Channel.new<TypedMsg>(1)
+    let results = std.sync.Channel.new<Option<Snapshot>>(1)
+    defer std.sync.Channel.release(move jobs)
+    defer std.sync.Channel.release(move results)
+    let s = TypedApp { speed:.A }
+    let _ = drive(mut s,.Clock,10,jobs,results)
+    let due = 10 + duration(TitleLoop {})
+    assert s.deadline == due && s.title_seconds == 30
+    let _ = drive(mut s,.SetSpeed(.B),20,jobs,results)
+    assert panel_words<SpeedText>(s).contains("[2] B · NORMAL · MEDIUM")
+    let _ = drive(mut s,.Clock,due-12_000_000_000,jobs,results)
+    let (_,text) = PanelCaption.caption(Widget<ModeText> {},s)
+    assert text.contains("Auto-start in 12s")
+    let _ = drive(mut s,.Clock,due-1,jobs,results)
+    assert s.title_seconds == 1 && s.page is .Title && jobs.try_recv() is .Err(.Empty)
+    let _ = drive(mut s,.Clock,due,jobs,results)
+    assert s.page is .Intro && s.speed is .B && jobs.try_recv() is .Ok(.New)
+}
+
+test "speed selection preserves pending fire, pause, and the current deadline across key presses" {
+    let jobs = std.sync.Channel.new<TypedMsg>(1)
+    let results = std.sync.Channel.new<Option<Snapshot>>(1)
+    defer std.sync.Channel.release(move jobs)
+    defer std.sync.Channel.release(move results)
+    let s = TypedApp { page:.Playing,deadline:100,pending:.LeftFire }
+    for speed in [Speed.A,.B,.C] {
+        let key = TypedMsg.SetSpeed(speed)
+        assert event_op(key) is .Dispatch && request_for(key) is .None
+        assert drive(mut s,key,50,jobs,results) is .Quiet
+        assert s.speed == speed && s.pending is .LeftFire && s.deadline == 100
+        assert jobs.try_recv() is .Err(.Empty)
+    }
+    assert panel_words<SpeedText>(s).contains("[3] C · HARD · FAST")
+    s.page = .Paused
+    let _ = drive(mut s,.SetSpeed(.A),60,jobs,results)
+    assert s.page is .Paused && panel_words<SpeedText>(s).contains("[1] A · EASY · SLOW")
+    let _ = drive(mut s,.New,70,jobs,results)
+    assert s.speed is .A && jobs.try_recv() is .Ok(.New)
+}
+
+test "hypothesis A queues fire until the row boundary through wave one descent" {
+    let jobs = std.sync.Channel.new<TypedMsg>(1)
+    let results = std.sync.Channel.new<Option<Snapshot>>(1)
+    defer std.sync.Channel.release(move jobs)
+    defer std.sync.Channel.release(move results)
+    let board = Snapshot { event:"Walk",gun:15,x:13,y:0,shots:0,hits:0,quota:10,humans:10,wave:1,score:0,cue:.Step,delay_ns:turn_ns() }
+    let start = 1_000_000_000u64
+    let s = TypedApp { page:.Playing,board:.Some(board.clone()),direct:true,speed:.A,deadline:start }
+    for row in 1u64..21u64 {
+        let due = s.deadline
+        let _ = drive(mut s,.Clock,due,jobs,results)
+        assert jobs.try_recv() is .Ok(.Wait)
+        board.y = row
+        assert results.try_send(.Some(board.clone())).is_ok()
+        let latency = if row%2 == 0 { 110_000_000u64 } else { 40_000_000u64 }
+        assert drive(mut s,.Clock,due+latency,jobs,results) is .Step
+        if row == 20 { let _ = drive(mut s,.Fire,due+120_000_000,jobs,results) }
+        let _ = drive(mut s,.Clock,due+138_000_000,jobs,results)
+        assert jobs.try_recv() is .Err(.Empty)
+    }
+    assert s.deadline-start >= 2_770_000_000 && s.deadline-start < 2_790_000_000
+    let end = s.deadline
+    let _ = drive(mut s,.Clock,end,jobs,results)
+    assert jobs.try_recv() is .Ok(.Fire)
+}
+
+test "216.66 ms stalls preserve launch, flash, explosion and wave cards in order" {
+    let board = Snapshot { event:"Walk",gun:15,x:15,y:20,shots:0,hits:8,quota:9,humans:10,wave:1,score:0 }
+    let tape = StageTape {}
+    shot_20(mut tape,[],Cell { col:15,row:0,ink:.Beam })
+    let movie = tape.frames.clone()
+    award_stages(mut movie,[],100)
+    wave_program(mut movie,1,900)
+    let result = board.clone()
+    result.animation = movie.clone()
+    result.cue = .Quiet
+    result.delay_ns = wave_recovery()
+    let s = TypedApp { page:.Playing,board:.Some(board),release:.Some(result) }
+    let stall = 216_660_000u64
+    let tick = ntsc(100)
+    assert project_film(mut s,0) is .Quiet
+    assert project_film(mut s,stall) is .Fire
+    assert project_film(mut s,stall+tick) is .Quiet
+    assert s.board is .Some(b) && b.palette.stage == 1
+    assert project_film(mut s,stall+2*tick) is .Explosion
+    let wave = tape.end+drop_ns(784100)
+    assert project_film(mut s,wave) is .Quiet
+    assert s.board is .Some(b) && b.card is .Blank
+    assert project_film(mut s,wave+stall) is .Quiet
+    assert s.board is .Some(b) && b.card is .Title
+    assert project_film(mut s,wave+stall+tick) is .Quiet
+    assert s.board is .Some(b) && b.card is .Reward
+    assert project_film(mut s,wave+stall+2*tick) is .Bonus
+    assert project_film(mut s,wave+stall+3*tick) is .Quiet
+    let finish = wave+drop_ns(4032612)
+    assert project_film(mut s,finish) is .Human
+    assert s.board is .Some(b) && b.card is .Human
+    assert project_film(mut s,finish+tick) is .Quiet
+    assert s.board is .Some(b) && b.card is .Reset
+    assert project_film(mut s,finish+2*tick) is .Quiet
+    assert s.release is .None && s.deadline == finish
+}
+
+test "line 490 clears an overlapping gun only after the first row erase" {
+    let fixed:Vec<Cell> = [Cell { col:5,row:22,ink:.Gun }]
+    let same = Cell { col:5,row:0,ink:.Retreat }
+    let off = Cell { col:4,row:0,ink:.Retreat }
+    let clear = return_program(SfxType<EmptyField> {},SfxType<LastStart> {},fixed,same)
+    let keep = return_program(SfxType<WithGun> {},SfxType<LossStart> {},fixed,off)
+    assert clear[0].play == Playback.Present(.LastDrop) && keep[0].play == Playback.Present(.Lost)
+    assert clear[3].pixels == fixed && clear[4].pixels.len() == 0
+    assert keep[3].pixels == fixed && keep[4].pixels == fixed
+    for i in 1u64..106u64 {
+        assert clear[i].span == keep[i].span && clear[i].span > 0
+        assert clear[i].play is .Fold && keep[i].play is .Fold
+        if i >= 4 { assert clear[i].pixels.len()+1 == keep[i].pixels.len() }
+    }
+}
+
+test "exposure decoder rejects a truncated path, wrong moving ink and skipped rows" {
+    let twenty = "Even<Even<Odd<Even<Odd<Z>>>>>"
+    let fixed = "Raster<RowCons<Row<$twenty,Px<Z,InkEnemy>>,RowCons<Row<GunRow,Px<Z,InkGun>>,NoRows>>>"
+    let flash = "Flash<Award<Odd<Z>,SetColor25,Explosion13>,Raster<RowCons<Row<$twenty,Px<Z,InkScore>>,RowCons<Row<GunRow,Px<Z,InkGun>>,NoRows>>>>"
+    let one = "Reel<Laser,$fixed,Px<Z,InkBeam>,At<$twenty,Stop>,$flash>"
+    assert decode_motion(one) is .Some(f) && f.frames.len() == 117 && f.mode == "PlaysHit"
+    assert decode_motion(one.replace("Px<Z,InkScore>","Px<Odd<Z>,InkScore>")) is .None
+    assert decode_motion(one.replace("Px<Z,InkEnemy>","Px<Odd<Z>,InkEnemy>")) is .None
+    assert decode_motion(one.replace("GunRow",wire_nat(22))) is .None
+    assert decode_motion(one.replace("Award<Odd<Z>","Award<Even<Z>")) is .None
+    assert decode_motion(one.replace("Px<Z,InkGun>","Px<Even<Z>,InkGun>")) is .None
+    assert decode_motion(one.replace(flash,"Stop")) is .None
+    assert decode_motion(one.replace("InkBeam","InkRetreat")) is .None
+    assert decode_motion(one.replace("SetColor25","SetColor24")) is .None
+    assert decode_motion(one.replace("Explosion13","Explosion12")) is .None
+    assert decode_motion(one.replace("Explosion13","Celebrate<Explosion12,Z,Z>")) is .None
+    assert decode_motion(one.replace("Laser","FinalAlarm")) is .None
+    assert decode_motion(one.replace("At<$twenty,Stop>","At<Odd<Z>,At<$twenty,Stop>>")) is .None
+}
+
+test "the serialized retreat must erase exactly the overlapping gun" {
+    let rows = reel_trail(1) ?? { assert false; return }
+    let fixed = "Raster<RowCons<Row<GunRow,Px<Z,InkGun>>,NoRows>>"
+    let same = "Reel<Alarm,$fixed,Px<Z,InkRetreat>,TurnBack<${wire_nat(21)},$rows>,ErasePair<ClearGun>>"
+    let off = same.replace("Px<Z,InkRetreat>","Px<Odd<Z>,InkRetreat>")
+    assert decode_motion(same) is .Some(f) && f.frames[4].pixels.is_empty()
+    assert decode_motion(same.replace("ClearGun","KeepGun")) is .None
+    assert decode_motion(same.replace("GunRow",wire_nat(21))) is .None
+    assert decode_motion(off) is .None
+    assert decode_motion(off.replace("ClearGun","KeepGun")) is .Some(f) && f.frames[4].pixels.len() == 1
+}
+
+priv fn assert_ntsc(actual:u64,ticks:u64) {
+    let expected = ntsc(ticks)
+    assert actual <= expected && expected-actual < 160
+}
+
+test "measured NTSC intervals include the beam, flash and retreat stacks" {
+    assert_ntsc(turn_ns(),227)
+    assert_ntsc(duration(SteeredRow {}),249)
+    assert_ntsc(duration(TitleLoop {}),175900)
+    assert_ntsc(duration(Warmup {}),5750)
+    assert_ntsc(duration(EndFade {}),1150)
+    assert wave_recovery()+drop_ns(3994474) == drop_ns(4032612)
+    assert miss_recovery()+drop_ns(475310) == drop_ns(513898)
+    assert_ntsc(drop_ns(535352)+after_escape(),4870)
+    assert impact_end()+hit_recovery() == drop_ns(831312)
+}
+
+test "an inferred opening beam plays at absolute deadlines and survives pause" {
+    provide { std.sys.Host } {
+        let tmp = std.r#test.TempDir.with_prefix("stellar-library-")?
+        defer std.r#test.TempDir.close_quiet(move tmp)
+        prepare_game(tmp)?
+        let library_dir = tmp.path()
+        let child = launch_driver(test_driver(),library_dir)?
+        defer std.sys.IoChild.abort(move child)
+        let first = library_frame(mut child,library_dir,"",.New) ?? { assert false; return }
+        let hit = library_frame(mut child,library_dir,first.state,.LeftFire) ?? { assert false; return }
+        let jobs = std.sync.Channel.new<TypedMsg>(1)
+        let results = std.sync.Channel.new<Option<Snapshot>>(1)
+        defer std.sync.Channel.release(move jobs)
+        defer std.sync.Channel.release(move results)
+        let s = TypedApp { page:.Playing,board:.Some(first.snap),flight:.Waiting,deadline:1 }
+        let reel = hit.snap.animation.clone()
+        assert results.try_send(.Some(hit.snap)).is_ok()
+        assert drive(mut s,.Clock,1,jobs,results) is .Quiet
+        let contact = 1+reel[0].span
+        assert contact == 1+drop_ns(28278)
+        for i in 0u64..20u64 {
+            let cue = drive(mut s,.Clock,contact,jobs,results)
+            if i == 0 { assert cue is .Fire } else { assert cue is .Quiet }
+            assert s.board is .Some(b) && b.pixels[2].row == 20-i && b.score == 0
+            contact += reel[i+1].span
+        }
+        assert contact == 1+drop_ns(468708)
+        assert drive(mut s,.Clock,contact,jobs,results) is .Quiet
+        assert s.board is .Some(b) && b.palette.points == 0
+        let _ = drive(mut s,.Clock,contact+drop_ns(28121),jobs,results)
+        assert s.board is .Some(b) && b.palette.points == 290 && b.palette.stage == 0
+        let _ = drive(mut s,.Clock,contact+drop_ns(33635),jobs,results)
+        assert s.board is .Some(b) && b.palette.points == 290 && b.palette.stage == 1
+        contact += drop_ns(33635)
+        let _ = drive(mut s,.Pause,contact+1,jobs,results)
+        let _ = drive(mut s,.Clock,contact+900_000_000,jobs,results)
+        assert s.release is .Some(_) && jobs.try_recv() is .Err(.Empty)
+        let _ = drive(mut s,.Pause,contact+1_000_000_001,jobs,results)
+        contact -= drop_ns(33635)
+        assert drive(mut s,.Clock,contact+1_000_000_000+drop_ns(271723),jobs,results) is .Explosion
+        assert s.board is .Some(b) && b.palette.stage == 101 && b.palette.field == 0
+        let _ = drive(mut s,.Clock,contact+1_000_000_000+impact_end(),jobs,results)
+        assert s.board is .Some(b) && b.score == 290 && b.event == "Hit"
+        assert s.deadline-1_000_000_000-contact == drop_ns(831312)
+        assert jobs.try_recv() is .Err(.Empty)
+    }
+}

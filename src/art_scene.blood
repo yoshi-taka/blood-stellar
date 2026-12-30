@@ -1,0 +1,182 @@
+namespace stellar;
+
+@derive(Copy) priv struct EnemyPaint {}
+@derive(Copy) priv struct RetreatPaint {}
+@derive(Copy) priv struct SpawnPaint {}
+@derive(Copy) priv struct BeamPaint {}
+@derive(Copy) priv struct GunPaint {}
+@derive(Copy) priv struct SkyPaint {}
+@derive(Copy) priv struct StarPaint {}
+@derive(Copy) priv struct RailPaint {}
+
+priv trait SpriteRule<Color,Shape> {}
+impl SpriteRule<Hue<Dec<Dec<D2,D5>,D5>,Dec<Dec<D1,D4>,D6>,Dec<D9,D4>>,EnemyShape> for EnemyPaint {}
+impl SpriteRule<Hue<Dec<Dec<D2,D5>,D5>,Dec<D7,D1>,Dec<Dec<D1,D0>,D0>>,EnemyShape> for RetreatPaint {}
+impl SpriteRule<Hue<Dec<Dec<D2,D5>,D5>,Dec<Dec<D2,D1>,D4>,Dec<Dec<D1,D2>,D6>>,
+    ArtThen<EnemyShape,ArtBar<ArtNeg<ArtD2>,ArtDec<ArtD1,ArtD4>,ArtD4,ArtD4>>> for SpawnPaint {}
+impl SpriteRule<Hue<Dec<Dec<D2,D5>,D5>,Dec<Dec<D2,D3>,D2>,Dec<Dec<D1,D4>,D4>>,
+    ArtBar<ArtNeg<ArtD2>,ArtD0,ArtD4,ArtDec<ArtD1,ArtD7>>> for BeamPaint {}
+impl SpriteRule<Hue<Dec<D8,D9>,Dec<Dec<D2,D3>,D8>,Dec<Dec<D2,D0>,D6>>,GunShape> for GunPaint {}
+impl ArtPaint for SkyPaint { fn rgb(_tag: ArtTag<SkyPaint>) -> u32 { 0x080e1d } }
+impl ArtPaint for StarPaint { fn rgb(_tag: ArtTag<StarPaint>) -> u32 { 0x334569 } }
+impl ArtPaint for RailPaint { fn rgb(_tag: ArtTag<RailPaint>) -> u32 { 0x4463a4 } }
+
+@derive(Copy) priv struct EnemyShape {}
+impl<T: ArtTarget> ArtShape<T> for EnemyShape {
+    @inline(always)
+    fn stamp(_tag: ArtTag<EnemyShape>, mut dest: T, x: f32, y: f32, ink: u32) {
+        let bars = ArtTag<ArtThen<
+            ArtBar<ArtNeg<ArtDec<ArtD1,ArtD0>>,ArtNeg<ArtD7>,ArtD4,ArtD5>,
+            ArtThen<ArtBar<ArtD6,ArtNeg<ArtD7>,ArtD4,ArtD5>,
+            ArtThen<ArtBar<ArtNeg<ArtDec<ArtD1,ArtD0>>,ArtNeg<ArtD3>,ArtDec<ArtD2,ArtD0>,ArtD4>,
+            ArtThen<ArtBar<ArtNeg<ArtD7>,ArtD1,ArtDec<ArtD1,ArtD4>,ArtD4>,
+                    ArtBar<ArtNeg<ArtD3>,ArtD6,ArtD6,ArtD5>>>>>> {}
+        ArtShape.stamp(bars,mut dest,x,y,ink)
+    }
+}
+
+@derive(Copy) priv struct GunShape {}
+impl<T: ArtTarget> ArtShape<T> for GunShape {
+    @inline(always)
+    fn stamp(_tag: ArtTag<GunShape>, mut dest: T, x: f32, y: f32, ink: u32) {
+        let bars = ArtTag<ArtThen<
+            ArtBar<ArtNeg<ArtDec<ArtD1,ArtD0>>,ArtD5,ArtDec<ArtD2,ArtD0>,ArtD6>,
+            ArtThen<ArtBar<ArtNeg<ArtD7>,ArtD0,ArtDec<ArtD1,ArtD4>,ArtD5>,
+                    ArtBar<ArtNeg<ArtD2>,ArtNeg<ArtD7>,ArtD4,ArtDec<ArtD1,ArtD0>>>>> {}
+        ArtShape.stamp(bars,mut dest,x,y,ink)
+    }
+}
+
+priv trait CellGeometry<OriginX,OriginY,StepX,StepY> {}
+impl CellGeometry<Dec<D1,D2>,Dec<D1,D1>,Dec<D2,D4>,Dec<D2,D2>> for ArenaGrid {}
+@inline(always)
+priv fn cell_anchor<G:CellGeometry<X,Y,W,H>,X:SfxNumber,Y:SfxNumber,W:SfxNumber,H:SfxNumber>(
+    _grid:G,col:u64,row:u64) -> (f32,f32,f32) {
+    let stride = SfxNumber.value(SfxType<W> {}).to_f32()
+    let x = SfxNumber.value(SfxType<X> {}).to_f32()+col.to_f32()*stride
+    let y = SfxNumber.value(SfxType<Y> {}).to_f32()+row.to_f32()*SfxNumber.value(SfxType<H> {}).to_f32()
+    (x,y,stride)
+}
+
+priv trait CellStamp<P,T,Via> {
+    fn draw(_t:Panel<Self>,_paint:Panel<P>,px:Cell,reg:Registers,mut dest:T)
+}
+impl<P:SpriteRule<C,S>,C:ArtPaint,S:ArtShape<T>,T:ArtTarget> CellStamp<P,T,(C,S)> for SpriteCell {
+    fn draw(_t:Panel<SpriteCell>,_paint:Panel<P>,px:Cell,_reg:Registers,mut dest:T) {
+        let (x,y,_) = cell_anchor(ArenaGrid {},px.col,px.row)
+        ArtScene.emit(ArtTag<ArtLayer<C,S>> {},mut dest,x,y)
+    }
+}
+impl<T:ArtTarget> CellStamp<ScorePaint,T,AwardPalette> for DigitCell {
+    fn draw(_t:Panel<DigitCell>,_paint:Panel<ScorePaint>,px:Cell,reg:Registers,mut dest:T) {
+        award_digits(px,reg,mut dest)
+    }
+}
+priv fn stamp_ink<I:InkRule<P>,P:CellRule<R>,R:CellStamp<P,T,V>,T:ArtTarget,V>(
+    _ink:I,px:Cell,reg:Registers,mut dest:T) {
+    CellStamp.draw(Panel<R> {},Panel<P> {},px,reg,mut dest)
+}
+priv fn stamp_cell<T: ArtTarget>(px: Cell, mut dest: T, reg:Registers) {
+    match px.ink {
+        .Enemy => stamp_ink(InkEnemy {},px,reg,mut dest)
+        .Retreat => stamp_ink(InkRetreat {},px,reg,mut dest)
+        .Spawn => stamp_ink(InkSpawn {},px,reg,mut dest)
+        .Beam => stamp_ink(InkBeam {},px,reg,mut dest)
+        .Gun => stamp_ink(InkGun {},px,reg,mut dest)
+        .Score => stamp_ink(InkScore {},px,reg,mut dest)
+    }
+}
+
+@derive(Copy) priv struct Star<X,Y> {}
+impl<X: ArtValue,Y: ArtValue,T: ArtTarget> ArtShape<T> for Star<X,Y> {
+    @inline(always)
+    fn stamp(_tag: ArtTag<Star<X,Y>>, mut dest: T, x: f32, y: f32, ink: u32) {
+        ArtShape.stamp(ArtTag<ArtBar<X,Y,ArtD2,ArtD2>> {},mut dest,x,y,ink)
+    }
+}
+
+@derive(Copy) priv struct StarOctet<A,B,C,D,E,F,G,H> {}
+impl<T: ArtTarget,A: ArtShape<T>,B: ArtShape<T>,C: ArtShape<T>,D: ArtShape<T>,
+     E: ArtShape<T>,F: ArtShape<T>,G: ArtShape<T>,H: ArtShape<T>>
+    ArtShape<T> for StarOctet<A,B,C,D,E,F,G,H> {
+    @inline(always)
+    fn stamp(_tag: ArtTag<StarOctet<A,B,C,D,E,F,G,H>>, mut dest: T, x: f32, y: f32, ink: u32) {
+        let stars = ArtTag<ArtThen<ArtThen<ArtThen<A,B>,ArtThen<C,D>>,
+                                   ArtThen<ArtThen<E,F>,ArtThen<G,H>>>> {}
+        ArtShape.stamp(stars,mut dest,x,y,ink)
+    }
+}
+
+@derive(Copy) priv struct Starfield {}
+impl<T: ArtTarget> ArtShape<T> for Starfield {
+    @inline(always)
+    fn stamp(_tag: ArtTag<Starfield>, mut dest: T, x: f32, y: f32, ink: u32) {
+        // The original 48 stars in draw order. The test checks each position against the old formula.
+        let first = ArtTag<StarOctet<
+            Star<ArtDec<ArtD1,ArtD8>,ArtDec<ArtD1,ArtD2>>,
+            Star<ArtDec3<ArtD1,ArtD9,ArtD1>,ArtDec<ArtD6,ArtD0>>,
+            Star<ArtDec3<ArtD3,ArtD6,ArtD4>,ArtDec3<ArtD1,ArtD4,ArtD2>>,
+            Star<ArtDec<ArtD7,ArtD5>,ArtDec3<ArtD2,ArtD5,ArtD8>>,
+            Star<ArtDec3<ArtD2,ArtD4,ArtD8>,ArtDec3<ArtD4,ArtD0,ArtD8>>,
+            Star<ArtDec3<ArtD4,ArtD2,ArtD1>,ArtDec3<ArtD1,ArtD2,ArtD2>>,
+            Star<ArtDec3<ArtD1,ArtD3,ArtD2>,ArtDec3<ArtD3,ArtD4,ArtD0>>,
+            Star<ArtDec3<ArtD3,ArtD0,ArtD5>,ArtDec3<ArtD1,ArtD2,ArtD2>>>> {}
+        let second = ArtTag<StarOctet<
+            Star<ArtDec3<ArtD4,ArtD7,ArtD8>,ArtDec3<ArtD4,ArtD0,ArtD8>>,
+            Star<ArtDec3<ArtD1,ArtD8,ArtD9>,ArtDec3<ArtD2,ArtD5,ArtD8>>,
+            Star<ArtDec3<ArtD3,ArtD6,ArtD2>,ArtDec3<ArtD1,ArtD4,ArtD2>>,
+            Star<ArtDec<ArtD7,ArtD3>,ArtDec<ArtD6,ArtD0>>,
+            Star<ArtDec3<ArtD2,ArtD4,ArtD6>,ArtDec<ArtD1,ArtD2>>,
+            Star<ArtDec3<ArtD4,ArtD1,ArtD9>,ArtDec3<ArtD4,ArtD6,ArtD8>>,
+            Star<ArtDec3<ArtD1,ArtD3,ArtD0>,ArtDec<ArtD1,ArtD8>>,
+            Star<ArtDec3<ArtD3,ArtD0,ArtD3>,ArtDec<ArtD7,ArtD2>>>> {}
+        let third = ArtTag<StarOctet<
+            Star<ArtDec3<ArtD4,ArtD7,ArtD6>,ArtDec3<ArtD1,ArtD6,ArtD0>>,
+            Star<ArtDec3<ArtD1,ArtD8,ArtD7>,ArtDec3<ArtD2,ArtD8,ArtD2>>,
+            Star<ArtDec3<ArtD3,ArtD6,ArtD0>,ArtDec3<ArtD4,ArtD3,ArtD8>>,
+            Star<ArtDec<ArtD7,ArtD1>,ArtDec3<ArtD1,ArtD5,ArtD8>>,
+            Star<ArtDec3<ArtD2,ArtD4,ArtD4>,ArtDec3<ArtD3,ArtD8,ArtD2>>,
+            Star<ArtDec3<ArtD4,ArtD1,ArtD7>,ArtDec3<ArtD1,ArtD7,ArtD0>>,
+            Star<ArtDec3<ArtD1,ArtD2,ArtD8>,ArtDec3<ArtD4,ArtD6,ArtD2>>,
+            Star<ArtDec3<ArtD3,ArtD0,ArtD1>,ArtDec3<ArtD3,ArtD1,ArtD8>>>> {}
+        let fourth = ArtTag<StarOctet<
+            Star<ArtDec3<ArtD4,ArtD7,ArtD4>,ArtDec3<ArtD2,ArtD0,ArtD8>>,
+            Star<ArtDec3<ArtD1,ArtD8,ArtD5>,ArtDec3<ArtD1,ArtD3,ArtD2>>,
+            Star<ArtDec3<ArtD3,ArtD5,ArtD8>,ArtDec<ArtD9,ArtD0>>,
+            Star<ArtDec<ArtD6,ArtD9>,ArtDec<ArtD8,ArtD2>>,
+            Star<ArtDec3<ArtD2,ArtD4,ArtD2>,ArtDec3<ArtD1,ArtD0,ArtD8>>,
+            Star<ArtDec3<ArtD4,ArtD1,ArtD5>,ArtDec3<ArtD1,ArtD6,ArtD8>>,
+            Star<ArtDec3<ArtD1,ArtD2,ArtD6>,ArtDec3<ArtD2,ArtD6,ArtD2>>,
+            Star<ArtDec3<ArtD2,ArtD9,ArtD9>,ArtDec3<ArtD3,ArtD9,ArtD0>>>> {}
+        let fifth = ArtTag<StarOctet<
+            Star<ArtDec3<ArtD4,ArtD7,ArtD2>,ArtDec<ArtD8,ArtD2>>,
+            Star<ArtDec3<ArtD1,ArtD8,ArtD3>,ArtDec3<ArtD2,ArtD7,ArtD8>>,
+            Star<ArtDec3<ArtD3,ArtD5,ArtD6>,ArtDec<ArtD3,ArtD8>>,
+            Star<ArtDec<ArtD6,ArtD7>,ArtDec3<ArtD3,ArtD0,ArtD2>>,
+            Star<ArtDec3<ArtD2,ArtD4,ArtD0>,ArtDec3<ArtD1,ArtD3,ArtD0>>,
+            Star<ArtDec3<ArtD4,ArtD1,ArtD3>,ArtDec3<ArtD4,ArtD6,ArtD2>>,
+            Star<ArtDec3<ArtD1,ArtD2,ArtD4>,ArtDec3<ArtD3,ArtD5,ArtD8>>,
+            Star<ArtDec3<ArtD2,ArtD9,ArtD7>,ArtDec3<ArtD2,ArtD8,ArtD8>>>> {}
+        let sixth = ArtTag<StarOctet<
+            Star<ArtDec3<ArtD4,ArtD7,ArtD0>,ArtDec3<ArtD2,ArtD5,ArtD2>>,
+            Star<ArtDec3<ArtD1,ArtD8,ArtD1>,ArtDec3<ArtD2,ArtD5,ArtD0>>,
+            Star<ArtDec3<ArtD3,ArtD5,ArtD4>,ArtDec3<ArtD2,ArtD8,ArtD2>>,
+            Star<ArtDec<ArtD6,ArtD5>,ArtDec3<ArtD3,ArtD4,ArtD8>>,
+            Star<ArtDec3<ArtD2,ArtD3,ArtD8>,ArtDec3<ArtD4,ArtD4,ArtD8>>,
+            Star<ArtDec3<ArtD4,ArtD1,ArtD1>,ArtDec3<ArtD1,ArtD1,ArtD2>>,
+            Star<ArtDec3<ArtD1,ArtD2,ArtD2>,ArtDec3<ArtD2,ArtD8,ArtD0>>,
+            Star<ArtDec3<ArtD2,ArtD9,ArtD5>,ArtDec<ArtD1,ArtD2>>>> {}
+        let stars = art_join(art_join(first,second),art_join(art_join(third,fourth),art_join(fifth,sixth)))
+        ArtShape.stamp(stars,mut dest,x,y,ink)
+    }
+}
+
+priv fn stamp_backdrop<T: ArtTarget>(mut dest: T) {
+    let backdrop = ArtTag<ArtThen<
+        ArtLayer<SkyPaint,ArtBar<ArtD0,ArtDec3<ArtD2,ArtD5,ArtD3>,ArtDec3<ArtD5,ArtD0,ArtD4>,ArtDec3<ArtD5,ArtD0,ArtD6>>>,
+        ArtThen<ArtLayer<StarPaint,Starfield>,
+        ArtLayer<RailPaint,ArtThen<
+            ArtBar<ArtD9,ArtDec3<ArtD2,ArtD5,ArtD3>,ArtD4,ArtDec3<ArtD5,ArtD0,ArtD6>>,
+            ArtBar<ArtDec3<ArtD4,ArtD9,ArtD1>,ArtDec3<ArtD2,ArtD5,ArtD3>,ArtD4,ArtDec3<ArtD5,ArtD0,ArtD6>>>>>>> {}
+    ArtScene.emit(backdrop,mut dest,0.0,0.0)
+}

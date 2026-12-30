@@ -1,0 +1,149 @@
+namespace stellar;
+
+priv fn scene_draw(s: App, mut v: ui.View<Msg>) { draw(1,s,mut v) }
+priv fn scene_on(mut s: App, move msg: Msg, move cmds: ui.Cmds<Msg>) -> ui.Cmds<Msg> {
+    let _ = handle(mut s,msg,mut cmds)
+    cmds
+}
+test "Blood UI delivers held keys, independent releases and short taps" {
+    provide { ui.WindowHost } {
+        let sh = ui.Window.headless(.Dark)
+        let w = ui.Scene.open<Msg>(128,590.0,660.0)
+        let s = App { g: playing() }
+        let _ = w.step_with(s,mut sh,ui.OutlineText {},scene_draw)
+        w.input_with(mut s,.Focus { id: ui.key("main") },scene_draw,scene_on)
+        assert w.focused() == ui.key("main")
+        for code in [63234i32,97i32,32i32] {
+            assert sh.route_event_with(ui.engine.HostEvent { kind: ui.engine.EV_KEY, a: code, b: 0, mods: 0, t_ns: 1 },mut w,mut s,scene_draw,scene_on)
+        }
+        assert s.held == 13
+        for code in [97i32,32i32] {
+            assert sh.route_event_with(ui.engine.HostEvent { kind: ui.engine.EV_KEY_UP, a: code, b: 0, mods: 0, t_ns: 2 },mut w,mut s,scene_draw,scene_on)
+        }
+        assert s.held == 1 && s.pending.fire
+        let cmds = ui.Cmds.new<Msg>()
+        let _ = handle(mut s,.Active(false),mut cmds)
+        assert s.held == 0 && !s.pending.fire && !s.pending.left
+    }
+}
+test "repeat-only keyboards never latch a key without a release" {
+    let s = App { g: playing(), track_releases: false }
+    let cmds = ui.Cmds.new<Msg>()
+    let _ = handle(mut s,.Press(1),mut cmds)
+    assert s.pending.left && s.held == 0
+    let _ = handle(mut s,.Timer,mut cmds)
+    assert !s.pending.left
+    let _ = handle(mut s,.Press(1),mut cmds)
+    assert s.pending.left && s.held == 0
+}
+test "effects work without an audio device" {
+    assert samples(.Quiet).len() == 0
+    for cue in [Cue.Intro,.Step,.Fire,.Hit,.Lost,.Bonus,.End] {
+        let pcm = samples(cue)
+        assert pcm.len() > 50 && pcm[0] == 0 && pcm[50] != 0
+    }
+}
+
+priv fn playing() -> Game {
+    let g = game(17)
+    assert start(mut g) is .Intro
+    for _ in 0..36 { let _ = tick(mut g,Controls {}) }
+    assert g.phase is .Fall && g.humans == 10
+    g
+}
+priv fn advance(mut g: Game, n: u64) {
+    for _ in 0..n { let _ = tick(mut g,Controls {}) }
+}
+test "title timeout, inactive help, pause and replay" {
+    let g = game(31)
+    advance(mut g,751)
+    assert g.phase is .Intro
+    g.phase = .Help
+    advance(mut g,300)
+    assert g.phase is .Help
+    let _ = start(mut g)
+    advance(mut g,36)
+    g.paused = true
+    advance(mut g,50)
+    assert g.y == 0
+    g.paused = false
+    g.score = 400
+    advance(mut g,2500)
+    assert g.phase is .End && g.humans == 0 && g.high == 400
+    let _ = start(mut g)
+    assert g.humans == 10 && g.wave == 1 && g.high == 400 && g.score == 0
+}
+test "firing locks both actors until the beam reaches the target" {
+    for row in 1u64..21u64 {
+        let g = playing()
+        g.y = row - 1
+        g.x = 16
+        assert descend(mut g,Controls { right: true, fire: true },25) is .Fire
+        for _ in 0..(21-row) {
+            let _ = tick(mut g,Controls { left: true, fire: true })
+        }
+        assert g.gun == 16 && g.x == 16 && g.y == row
+        assert g.shots == 1 && g.hits == 1 && g.score == (20-row)*10+100
+        assert g.phase is .Flash
+        advance(mut g,17)
+        assert g.phase is .Fall && g.y == 0 && g.gun == 16
+    }
+}
+test "last shot misses or hits below quota" {
+    for x in 15u64..17u64 {
+        let g = playing()
+        g.shots = 74
+        g.x = x
+        let _ = descend(mut g,Controls { fire: true },25)
+        advance(mut g,37)
+        assert g.phase is .End && g.shots == 75
+        assert g.high == (if x == 15 { 290u64 } else { 0u64 })
+    }
+}
+test "line 420 beats line 425: final round wins and bonus uses pre-award population" {
+    let g = playing()
+    g.shots = 74
+    g.wave = 3
+    g.quota = 9
+    g.hits = 8
+    g.x = 15
+    let _ = descend(mut g,Controls { fire: true },25)
+    advance(mut g,37)
+    assert g.phase is .Bonus && g.bonus == 2700 && g.score == 2990 && g.humans == 11
+    advance(mut g,121)
+    assert g.wave == 4 && g.gun == 15 && g.shots == 0 && g.hits == 0
+    assert g.quota >= 9 && g.quota <= 14
+}
+test "breach preempts firing even off target, then resumes at the shifted column" {
+    let g = playing()
+    g.y = 20
+    g.x = 27
+    let _ = descend(mut g,Controls { fire: true },25)
+    assert g.phase is .Retreat && g.shots == 0
+    advance(mut g,21)
+    assert g.humans == 9 && g.x == 14 && g.y == 0
+}
+test "display lists fit the canvas during each animation" {
+    let g = playing()
+    for phase in [Phase.Fall,Phase.Beam,Phase.Retreat,Phase.Flash] {
+        g.phase = phase
+        g.y = 12
+        let c = ui.canvas.Ctx.new(ui.Rect.new(0.0,0.0,504.0,506.0),0)
+        paint(g,mut c)
+        assert c.len() >= 59 && c.dropped() == 0
+    }
+}
+
+test "two full waves through the normal clock using only stick and trigger" {
+    let g = playing()
+    for _ in 0..12000 {
+        if g.wave == 3 { break }
+        // Enemies move before the trigger is sampled. A one-cell offset
+        // catches a zig or zag; only 9 of 51 rolls hold the same column.
+        let ready = g.x + 1 == g.gun || g.gun + 1 == g.x
+        let keys = Controls { left: !ready && g.x < g.gun, right: !ready && g.x >= g.gun, fire: ready }
+        let _ = tick(mut g,keys)
+    }
+    assert g.wave == 3 && g.hits == 0 && g.shots == 0
+    assert g.score > 0 && g.humans > 0
+}

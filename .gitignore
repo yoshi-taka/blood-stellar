@@ -1,7 +1,30 @@
 # Local builds
 /stellar
-/stellar.dSYM/
+/stellar.exe
+/blood-direct
+/blood-direct.exe
+*.dSYM/
+*.pdb
 /build/
+/db/
+/.blood/
+/typed/.blood/
+/reference/.blood/
+/reference/stellar
+/reference/stellar.exe
+
+# Release staging and local archives
+/stage/
+/dist/
+/SHA256SUMS.txt
+/stellar-*.tar.gz
+/stellar-*.zip
+
+# Local configuration
+.env
+.env.*
+!.env.example
 
 # macOS Finder
 .DS_Store
+._*

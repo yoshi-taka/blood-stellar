@@ -1,0 +1,81 @@
+namespace stellar;
+
+test "untrusted receipt framing preserves an existing checkpoint and cache" {
+    provide { std.sys.Host } {
+        let td = std.r#test.TempDir.with_prefix("stellar-receive-")?
+        defer std.r#test.TempDir.close_quiet(move td)
+        prepare_game(td)?
+        let dir = td.path()
+        let tmp = std.r#test.TempDir.with_prefix("stellar-library-")?
+        defer std.r#test.TempDir.close_quiet(move tmp)
+        prepare_game(tmp)?
+        let library_dir = tmp.path()
+        let child = launch_driver(test_driver(),library_dir)?
+        defer std.sys.IoChild.abort(move child)
+        let boot = "Boot<Start<Origin>>"
+        let opening = library_output(mut child,library_dir,boot) ?? { assert false; return }
+        let frame = parse_output(opening) ?? { assert false; return }
+        let left = "Input<${frame.state},Left,Wait>"
+        let next = library_output(mut child,library_dir,left) ?? { assert false; return }
+        let original = "Receipt<$boot,$opening>"
+        std.sys.write_text(td.join("boot-line")?,original)?
+        std.sys.write_text(td.join("left-line")?,"Receipt<$left,$next>")?
+        let new_game = request_for(.New) ?? { assert false; return }
+        let action = request_for(.Left) ?? { assert false; return }
+        for mode in ["exact","overflow","multi","stale","illegal","invalid","partial","slow"] {
+            std.sys.write_text(td.join("scenario")?,mode)?
+            std.sys.write_text(td.join("commands")?,"")?
+            let tape = CompilerTape { compiler:compiler_path(),dir:td.path() }
+            let peer = launch_driver("DRIVER_PATH",dir)?
+            defer std.sys.IoChild.abort(move peer)
+            let first = request_type(mut peer,dir,turn_source(boot))? ?? { assert false; return }
+            assert accept_answer(mut tape,new_game,first) is .Some(_)
+            assert tape.state == frame.state && tape.answers.len() == 1
+            let timed = false
+            let line = try { request_type(mut peer,dir,turn_source(left))? } catch {
+                std.sys.IoError { kind, .. } => { assert kind is .TimedOut; timed = true; Option<str>.None }
+            }
+            assert timed == (mode == "slow")
+            assert std.sys.Fs.read_text(td.join("commands")?)? == "xx"
+            if mode == "exact" {
+                let .Some(text) = line else { assert false; return }
+                assert accept_answer(mut tape,action,text) is .Some(_)
+                assert tape.state != frame.state && tape.answers.len() == 2
+                continue
+            }
+            if mode == "stale" || mode == "invalid" {
+                let .Some(text) = line else { assert false; return }
+                assert accept_answer(mut tape,action,text) is .None
+            } else { assert line is .None }
+            assert tape.state == frame.state && tape.answers.len() == 1
+            assert tape.answers.get_cloned(turn_source(boot)) == .Some(original.clone())
+            assert tape.answers.get_cloned(turn_source(left)) is .None
+        }
+        // A second line arriving in a later read cannot invalidate an
+        // earlier frame retroactively. Require fresh query verification.
+        for mode in ["split-stale","overflow","slow"] {
+            std.sys.write_text(td.join("scenario")?,mode)?
+            std.sys.write_text(td.join("commands")?,"")?
+            let jobs = std.sync.Channel.new<TypedMsg>(3)
+            let results = std.sync.Channel.new<Option<Snapshot>>(3)
+            defer std.sync.Channel.release(move jobs)
+            defer std.sync.Channel.release(move results)
+            for k in [TypedMsg.New,.Left,.Right] { assert jobs.try_send(k).is_ok() }
+            jobs.close()
+            let ok = try { direct_turns(compiler_path(),"DRIVER_PATH",dir,jobs,results)? } catch {
+                std.sys.IoError { kind, .. } => { assert mode == "slow" && kind is .TimedOut; false }
+            }
+            assert results.try_recv() is .Ok(.Some(a)) && a == frame.snap
+            if mode == "split-stale" {
+                assert ok
+                assert results.try_recv() is .Ok(.None)
+                assert results.try_recv() is .Ok(.None)
+            } else {
+                assert !ok
+                assert std.sys.Fs.read_text(td.join("commands")?)? == "xx"
+                assert jobs.try_recv() is .Ok(.Right)
+            }
+            assert results.try_recv() is .Err(.Empty)
+        }
+    }
+}

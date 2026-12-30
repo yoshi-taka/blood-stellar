@@ -1,0 +1,71 @@
+namespace stellar;
+
+test "held controls survive samples, quick taps survive release, focus and pause clear all switches" {
+    let jobs = std.sync.Channel.new<TypedMsg>(1)
+    let results = std.sync.Channel.new<Option<Snapshot>>(1)
+    defer std.sync.Channel.release(move jobs)
+    defer std.sync.Channel.release(move results)
+    let s = TypedApp { page:.Playing }
+    let _ = drive(mut s,.Press(4),1,jobs,results)
+    let _ = drive(mut s,.Press(8),2,jobs,results)
+    assert sampled_input(s.held,s.pending) == .LeftFire
+    s.pending = .Wait
+    assert sampled_input(s.held,s.pending) == .LeftFire
+    let _ = drive(mut s,.Press(1),3,jobs,results)
+    let _ = drive(mut s,.Release(8),4,jobs,results)
+    assert held_input(s.held) == .LeftFire
+    let _ = drive(mut s,.Release(1),5,jobs,results)
+    assert held_input(s.held) == .Fire
+    let _ = drive(mut s,.Focused(false),6,jobs,results)
+    assert s.held == 0 && s.pending == .Wait
+    let _ = drive(mut s,.Focused(true),7,jobs,results)
+    let _ = drive(mut s,.Press(64),8,jobs,results)
+    let _ = drive(mut s,.Release(64),9,jobs,results)
+    assert sampled_input(s.held,s.pending) == .RightFire && s.held == 0
+    let _ = drive(mut s,.Press(4),10,jobs,results)
+    let _ = drive(mut s,.Pause,11,jobs,results)
+    assert s.page is .Paused && s.held == 0 && s.pending == .Wait
+}
+
+test "native Space down fires on successive turns without a repeat event and key up stops it" {
+    if std.os.target_os() != 1u8 { return }
+    provide { ui.WindowHost } {
+        let jobs = std.sync.Channel.new<TypedMsg>(1)
+        let results = std.sync.Channel.new<Option<Snapshot>>(1)
+        defer std.sync.Channel.release(move jobs)
+        defer std.sync.Channel.release(move results)
+        let r = ui.app.Runner.open_headless<u64,TypedMsg>()
+        defer r.close()
+        let s = TypedApp { page:.Playing,board:.Some(Snapshot { event:"Walk",gun:15,x:13,y:0,shots:0,hits:0,quota:10,humans:10,wave:1,score:0 }) }
+        typed_shell(s,mut r.sh)
+        r.reconcile_windows()
+        let h = r.window_handle(1)
+        assert h != 0
+        for tick in 0u64..12u64 {
+            if tick == 2 { assert ui.WindowHost.post_event(h,ui.engine.EV_KEY.to_u64(),0,32,0) == 1 }
+            if tick == 5 { assert ui.WindowHost.post_event(h,ui.engine.EV_KEY_UP.to_u64(),0,32,0) == 1 }
+            if tick == 8 { assert ui.WindowHost.post_event(h,ui.engine.EV_TEXT.to_u64(),0,0,97) == 1 }
+            if tick == 10 { assert ui.WindowHost.post_event(h,ui.engine.EV_KEY_UP.to_u64(),0,97,0) == 1 }
+            r.wake_now()
+            // A headless window starts unfocused.
+            if tick == 1 {
+                assert r.send(mut s,1,TypedMsg.Focused(true),|mut app,move msg,mut cmd| {
+                    let _ = drive(mut app,msg,1,jobs,results)
+                    cmd.focus(ui.key("main"))
+                })
+            }
+            assert r.next(mut s,typed_shell,typed_draw,|mut app,move msg,mut cmd| {
+                let _ = drive(mut app,msg,1,jobs,results)
+                if app.active { cmd.focus(ui.key("main")) }
+            })
+            if tick == 9 { assert s.held == 8 && s.pending == .Left }
+            if tick == 11 { assert s.held == 0 && s.pending == .Left }
+            if tick == 3 || tick == 4 || tick == 7 {
+                let _ = drive(mut s,.Clock,10,jobs,results)
+                let expected = if tick == 7 { TypedMsg.Wait } else { TypedMsg.Fire }
+                assert jobs.try_recv() is .Ok(key) && key == expected
+                s.flight = .Idle
+            }
+        }
+    }
+}

@@ -1,0 +1,127 @@
+name: Desktop release
+on:
+  workflow_dispatch:
+  push:
+    tags: ['v*']
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: macos-15
+            platform: macos-arm64
+            ext: tar.gz
+            sha: 67037f4b13d6e8eacfd9f320dac2a02f9f6fe393263bed06d02ba281db2d9ee1
+          - os: ubuntu-24.04
+            platform: linux-x86_64
+            ext: tar.gz
+            sha: 6722f48ec0407017595c0539682077132385607710f1657e3766884a6483365b
+          - os: windows-2025
+            platform: windows-x86_64
+            ext: zip
+            sha: 096ab95093b94792736121437f43f5eed7a240d14030196c126db79dd1f6aa0b
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 30
+    defaults:
+      run:
+        shell: bash
+    env:
+      PLATFORM: ${{ matrix.platform }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Fetch Blood 0.0.28
+        run: |
+          mkdir -p stage dist
+          cd "$RUNNER_TEMP"
+          mkdir compiler
+          file="blood-0.0.28-$PLATFORM.${{ matrix.ext }}"
+          curl -fsSL --retry 3 "https://github.com/anomalyco/blood/releases/download/v0.0.28/$file" -o "$file"
+          if [[ $RUNNER_OS == macOS ]]; then
+            echo "${{ matrix.sha }}  $file" | shasum -a 256 -c -
+          else
+            echo "${{ matrix.sha }}  $file" | sha256sum -c -
+          fi
+          if [[ $RUNNER_OS == Windows ]]; then
+            unzip -q "$file" -d compiler
+            cygpath -aw "$(dirname "$(find compiler -name blood.exe -print -quit)")" >> "$GITHUB_PATH"
+          else
+            tar xzf "$file" -C compiler
+            dirname "$(find "$PWD/compiler" -type f -name blood -print -quit)" >> "$GITHUB_PATH"
+          fi
+      - name: Install Linux desktop dependencies
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y clang-19 lld-19 libwayland-dev libxcb1-dev libxcb-randr0-dev \
+            libxkbcommon-dev libfreetype-dev libharfbuzz-dev libfontconfig-dev libdbus-1-dev patchelf pkg-config
+          echo "BLOOD_CC=/usr/bin/clang-19" >> "$GITHUB_ENV"
+          url=https://github.com/gfx-rs/wgpu-native/releases/download/v29.0.1.1
+          curl -fsSL --retry 3 "$url/wgpu-linux-x86_64-release.zip" -o "$RUNNER_TEMP/wgpu.zip"
+          echo "95a4d90c071005a98d03eab348beaa6b07e16eb00d1dcdb9f8348f75eb97ec5a  $RUNNER_TEMP/wgpu.zip" | sha256sum -c -
+          unzip -q "$RUNNER_TEMP/wgpu.zip" -d "$RUNNER_TEMP/wgpu"
+          sudo cp -r "$RUNNER_TEMP/wgpu/include/webgpu" /usr/local/include/
+          sudo cp "$RUNNER_TEMP/wgpu/lib/libwgpu_native.so" /usr/local/lib/
+          cp /usr/local/lib/libwgpu_native.so stage/
+          curl -fsSL --retry 3 https://raw.githubusercontent.com/gfx-rs/wgpu-native/v29.0.1.1/LICENSE.MIT -o stage/LICENSE.wgpu-native
+      - name: Test and build
+        run: |
+          blood pkg fetch --frozen
+          blood test src/game_tests.blood
+          exe=stellar
+          if [[ $RUNNER_OS == Windows ]]; then exe=stellar.exe; fi
+          bash tools/direct/build.sh "stage/$exe"
+          cp PLAY.md LICENSE LICENSE.blood.txt stage/
+          mkdir stage/typed
+          cp typed/*.blood stage/typed/
+          if [[ $RUNNER_OS == Linux ]]; then
+            patchelf --set-rpath '$ORIGIN' stage/stellar
+            ldd stage/stellar | tee "$RUNNER_TEMP/deps"
+            grep -F 'libwgpu_native.so =>' "$RUNNER_TEMP/deps"
+            grep -E 'libxcb\.so|libwayland-client\.so' "$RUNNER_TEMP/deps"
+            if grep -F 'not found' "$RUNNER_TEMP/deps"; then exit 1; fi
+          fi
+          (cd stage && "./$exe" --compiler-version)
+      - name: Package
+        if: runner.os != 'Windows'
+        run: COPYFILE_DISABLE=1 tar czf "dist/stellar-$PLATFORM.tar.gz" -C stage .
+      - name: Package Windows
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: Compress-Archive -Path stage/* -DestinationPath "dist/stellar-$env:PLATFORM.zip"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: stellar-${{ matrix.platform }}
+          path: dist/*
+          if-no-files-found: error
+
+  draft:
+    if: github.event_name == 'push'
+    needs: build
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: stellar-*
+          merge-multiple: true
+      - name: Create draft with checksums
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if gh release view "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            echo "Release already exists; leaving its assets intact."
+            exit 0
+          fi
+          sha256sum stellar-macos-arm64.tar.gz stellar-linux-x86_64.tar.gz stellar-windows-x86_64.zip > SHA256SUMS.txt
+          gh release create "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" --verify-tag --draft \
+            --title "Stellar Defense $GITHUB_REF_NAME" \
+            --notes 'Extract the entire archive and keep typed/ beside the executable. macOS 15+ (Apple Silicon) and Linux: `./stellar`. Windows PowerShell: `.\stellar.exe`. See PLAY.md for controls. Includes Blood 0.0.28. Linux requires Vulkan and desktop libraries. Windows is experimental. Builds are unsigned.' \
+            stellar-* SHA256SUMS.txt

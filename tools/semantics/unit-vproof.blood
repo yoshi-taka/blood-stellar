@@ -1,0 +1,252 @@
+priv struct VproofTrace {
+    fault:u64 = 1000000, records:Vec<(u64,str)> = []
+}
+
+priv fn vproof_bool(mut trace:VproofTrace,site:u64,value:bool) -> bool {
+    let seen = if trace.records.len() == trace.fault { !value } else { value }
+    trace.records.push((site,if seen { "true" } else { "false" }))
+    seen
+}
+priv fn vproof_rules(mut trace:VproofTrace,site:u64,move value:Rules) -> Rules {
+    if trace.records.len() == trace.fault { value.index.insert("Need:Seed",[99u64]) }
+    trace.records.push((site,"${value.index.len()}"))
+    move value
+}
+priv fn vproof_ids(mut trace:VproofTrace,site:u64,move value:Option<Vec<u64>>) -> Option<Vec<u64>> {
+    let seen:Option<Vec<u64>> = if trace.records.len() == trace.fault { .None } else { move value }
+    if seen is .Some(ids) {
+        let text = "+"
+        for id in ids { text.push(":$id") }
+        trace.records.push((site,text))
+    } else { trace.records.push((site,"-")) }
+    move seen
+}
+priv fn vproof_count(mut trace:VproofTrace,site:u64,value:u64) -> u64 {
+    let seen = if trace.records.len() == trace.fault { value+10 } else { value }
+    trace.records.push((site,"$seen"))
+    seen
+}
+priv fn vproof_path(mut trace:VproofTrace,site:u64,move value:str) -> str {
+    let seen = if trace.records.len() == trace.fault { "$value.missing" } else { move value }
+    trace.records.push((site,seen.clone()))
+    move seen
+}
+priv fn vproof_request(mut trace:VproofTrace,site:u64,move value:Option<EncodedRequest>) -> Option<EncodedRequest> {
+    let seen:Option<EncodedRequest> = if trace.records.len() == trace.fault { .None } else { move value }
+    if seen is .Some(r) {
+        let description = match r.op {
+            .Boot => "Boot:${r.prefix}"
+            .Turn(d,t,slot) => "$d:$t:$slot:${r.prefix}"
+        }
+        trace.records.push((site,description))
+    } else { trace.records.push((site,"-")) }
+    move seen
+}
+priv fn vproof_text(mut trace:VproofTrace,site:u64,move value:Option<str>) -> Option<str> {
+    let seen:Option<str> = if trace.records.len() == trace.fault { .None } else { move value }
+    if seen is .Some(s) { trace.records.push((site,s.clone())) }
+    else { trace.records.push((site,"-")) }
+    move seen
+}
+priv fn vproof_frame(mut trace:VproofTrace,site:u64,move value:Option<CheckedFrame>) -> Option<CheckedFrame> {
+    let seen:Option<CheckedFrame> = if trace.records.len() == trace.fault { .None } else { move value }
+    if seen is .Some(f) { trace.records.push((site,f.state.clone())) }
+    else { trace.records.push((site,"-")) }
+    move seen
+}
+priv fn vproof_fault_record(trace:VproofTrace,wanted:Vec<(u64,str)>,changed:str) {
+    let i = trace.fault
+    assert trace.records.len() > i && wanted.len() > i
+    for j in 0u64..i { assert trace.records[j] == wanted[j] }
+    let (site,original) = wanted[i]
+    assert changed != original && trace.records[i] == (site,changed.clone())
+}
+
+priv fn vproof_terms() -> GroundTerms {
+    GroundTerms { root:[0,1,2,3],height:[0,0,0,0] }
+}
+priv fn vproof_ground_cases() {
+    // Slot zero aliases Pair<A,B>; the other slots are constructors.
+    let arena = ArenaTypes {
+        nodes:[Pattern { name:"" },Pattern { name:"Pair",args:[2,3] },
+            Pattern { name:"A" },Pattern { name:"B" }],
+        bases:[0,0,0,0], links:[1,1,2,3]
+    }
+    let base = vproof_terms()
+    assert ground_node(arena,mut base,0,0)
+    assert base.root == [1,1,2,3] && base.height == [3,3,2,2]
+    let traced = vproof_terms()
+    let trace = VproofTrace {}
+    let ground:Vec<(u64,str)> = [(36,"true"),(42,"true"),(36,"false"),(36,"false"),(36,"false")]
+    assert vproof_ground_node(mut trace,arena,mut traced,0,0)
+    assert traced.root == base.root && traced.height == base.height && trace.records == ground
+    for i in 0u64..2u64 {
+        let fault = VproofTrace { fault:i }
+        let terms = vproof_terms()
+        assert !vproof_ground_node(mut fault,arena,mut terms,0,0)
+        vproof_fault_record(fault,ground,"false")
+    }
+
+    let pos = 0u64
+    assert consume_ground(arena,base,0,"Pair<A,B>",mut pos) && pos == 9
+    let walk:Vec<(u64,str)> = [(55,"false"),(55,"true"),(55,"true")]
+    let consume = VproofTrace {}
+    pos = 0
+    assert vproof_consume_ground(mut consume,arena,base,0,"Pair<A,B>",mut pos) && pos == 9
+    assert consume.records == walk
+    let clipped = VproofTrace { fault:0 }
+    pos = 0
+    assert vproof_consume_ground(mut clipped,arena,base,0,"Pair<A,B>",mut pos) && pos == 4
+    vproof_fault_record(clipped,walk,"true")
+
+    // Pair<T,B> matches Pair<A,B> only by binding T to the A slot.
+    let g = Grammar { nodes:[Pattern { name:"T" },Pattern { name:"B" },
+        Pattern { name:"Pair",args:[0,1] }] }
+    let c = Clause { vars:["T"],bounds:[],head:2,receiver:2 }
+    let subst:Vec<u64> = [4]
+    assert instance_of(g,c,2,arena,mut base,mut subst,0) && subst == [2]
+    subst = [4]
+    let instance = VproofTrace {}
+    let binds:Vec<(u64,str)> = [(28,"true")]
+    assert vproof_instance_of(mut instance,g,c,2,arena,mut base,mut subst,0) && subst == [2]
+    assert instance.records == binds
+    subst = [4]
+    let denied = VproofTrace { fault:0 }
+    assert !vproof_instance_of(mut denied,g,c,2,arena,mut base,mut subst,0) && subst == [4]
+    vproof_fault_record(denied,binds,"false")
+}
+
+priv fn vproof_proof_case() {
+    let g = Grammar {}
+    assert parse_clauses(mut g,"impl<Q: Evaluate<V,O>,V,O> Evaluate<V,Verified> for Verify<Q,O> {}\nimpl Evaluate<Z,Result<A>> for Read<A> {}\n")
+    let rules = compile_rules(g) ?? { assert false; return }
+    let a = derive_goal(rules,"Verify<Read<A>,Result<A>>") ?? { assert false; return }
+    assert check_derivation(g,a,"Read<A>","Result<A>")
+    assert !check_derivation(g,a,"Read<B>","Result<A>")
+    let trace = VproofTrace {}
+    let want:Vec<(u64,str)> = [(543,"true")]
+    assert vproof_check_derivation(mut trace,g,a,"Read<A>","Result<A>") && trace.records == want
+    let denied = VproofTrace { fault:0 }
+    assert !vproof_check_derivation(mut denied,g,a,"Read<A>","Result<A>")
+    vproof_fault_record(denied,want,"false")
+}
+
+priv fn vproof_grammar_cases() {
+    let pos = 0u64
+    assert clause_keyword(" // note\n impl Name",mut pos,"impl") && pos == 14
+    let trace = VproofTrace {}
+    let keyword:Vec<(u64,str)> = [(14,"true")]
+    pos = 0
+    assert vproof_clause_keyword(mut trace," // note\n impl Name",mut pos,"impl") && pos == 14
+    assert trace.records == keyword
+    let missed = VproofTrace { fault:0 }
+    pos = 0
+    assert !vproof_clause_keyword(mut missed," // note\n impl Name",mut pos,"impl") && pos == 10
+    vproof_fault_record(missed,keyword,"false")
+
+    let g = Grammar {}
+    assert parse_clauses(mut g,"impl Need for Seed<Red> {}\nimpl Need for Seed<Blue> {}\n")
+    let baseline = compile_rules(g) ?? { assert false; return }
+    assert baseline.index.get_cloned("Need:Seed") == .Some([0u64,1u64])
+    assert baseline.plans.len() == 2
+    let compiled = VproofTrace {}
+    let expected:Vec<(u64,str)> = [(4,"0"),(81,"false"),(157,"-"),(163,"0"),
+        (81,"false"),(157,"+:0"),(163,"1")]
+    let rules = vproof_compile_rules(mut compiled,g) ?? { assert false; return }
+    assert compiled.records == expected && rules.plans.len() == 2
+    assert rules.index.get_cloned("Need:Seed") == .Some([0u64,1u64])
+    for i in [0u64,1u64,5u64,6u64] {
+        let fault = VproofTrace { fault:i }
+        let result = vproof_compile_rules(mut fault,g)
+        if i == 1 {
+            assert result is .None
+            vproof_fault_record(fault,expected,"true")
+        } else {
+            let r = result ?? { assert false; return }
+            let want:Vec<u64> = if i == 0 { [99,0,1] } else if i == 5 { [1] } else { [0,11] }
+            assert r.plans.len() == 2 && r.index.get_cloned("Need:Seed") == .Some(want)
+            vproof_fault_record(fault,expected,if i == 0 { "1" } else if i == 5 { "-" } else { "11" })
+        }
+    }
+    let simple = Grammar {}
+    assert parse_clauses(mut simple,"impl Evaluate<Verdict,Done> for Subject {}\n")
+    let one = compile_rules(simple) ?? { assert false; return }
+    let a = derive_goal(one,"Subject") ?? { assert false; return }
+    assert a.nodes.len() == 8 && a.links == [5,6,2,3,4,5,6,7]
+    assert a.nodes[5].name == "Verdict" && a.nodes[6].name == "Done"
+    let derived = VproofTrace {}
+    let names:Vec<(u64,str)> = [(103,"true"),(103,"true"),(103,"false"),(103,"false"),
+        (103,"false"),(103,"false"),(103,"false"),(103,"false")]
+    let b = vproof_derive_goal(mut derived,one,"Subject") ?? { assert false; return }
+    assert derived.records == names && b.nodes.len() == 8 && b.links == a.links
+    assert b.nodes[5].name == "Verdict" && b.nodes[6].name == "Done"
+    // The first named node is a representative, so a false empty-name claim rejects it.
+    let unresolved = VproofTrace { fault:2 }
+    assert vproof_derive_goal(mut unresolved,one,"Subject") is .None
+    vproof_fault_record(unresolved,names,"true")
+}
+
+priv fn vproof_turn_cases() {
+    let g = Grammar {}
+    let state = VPROOF_BOOT_STATE
+    let output = VPROOF_BOOT_OUTPUT
+    let query = "Boot<Start<Origin>>"
+    assert parse_clauses(mut g,"impl<Q: Evaluate<V,O>,V,O> Evaluate<V,Verified> for Verify<Q,O> {}\nimpl Evaluate<Z,$output> for $query {}\n")
+    let rules = compile_rules(g) ?? { assert false; return }
+    let expected = infer_turn(rules,"",.New) ?? { assert false; return }
+    assert expected.state == state && expected.snap.gun == 15 && expected.snap.x == 13
+    assert expected.snap.y == 0 && expected.snap.humans == 10 && expected.snap.predict
+    let verified = verify_response(rules,"",.New,output) ?? { assert false; return }
+    assert verified.state == state && verified.snap == expected.snap
+    assert verify_response(rules,"",.Left,output) is .None
+
+    let infer:Vec<(u64,str)> = [(1,"Boot:Output<"),(8,query.clone()),(16,output.clone()),(27,state.clone())]
+    let receipt:Vec<(u64,str)> = [(8,query.clone()),(18,state.clone())]
+    let turn = VproofTrace {}
+    let got = vproof_infer_turn(mut turn,rules,"",.New) ?? { assert false; return }
+    assert turn.records == infer && got.state == state && got.snap == expected.snap
+    let verify = VproofTrace {}
+    let checked = vproof_verify_response(mut verify,rules,"",.New,output) ?? { assert false; return }
+    assert verify.records == receipt && checked.state == state && checked.snap == expected.snap
+    for i in 0u64..4u64 {
+        let fault = VproofTrace { fault:i }
+        assert vproof_infer_turn(mut fault,rules,"",.New) is .None
+        vproof_fault_record(fault,infer,"-")
+    }
+    for i in 0u64..2u64 {
+        let fault = VproofTrace { fault:i }
+        assert vproof_verify_response(mut fault,rules,"",.New,output) is .None
+        vproof_fault_record(fault,receipt,"-")
+    }
+}
+
+test "write evidence vproof inference and verification values" {
+    vproof_ground_cases()
+    vproof_proof_case()
+    vproof_grammar_cases()
+    vproof_turn_cases()
+    provide { std.sys.Host } {
+        let td = std.r#test.TempDir.with_prefix("stellar-vproof-")?
+        defer std.r#test.TempDir.close_quiet(move td)
+        let files:Vec<str> = ["numbers.blood","random.blood","game.blood","engine.blood",
+            "forecast.blood","raster.blood","film.blood"]
+        let expected:Vec<(u64,str)> = []
+        let dir = td.path()
+        for i in 0u64..files.len() {
+            let path = "$dir/${files[i]}"
+            std.sys.write_text(path,"impl Seen for F$i {}\n")?
+            expected.push((26,path))
+        }
+        let initial = load_rules(dir) ?? { assert false; return }
+        let trace = VproofTrace {}
+        let traced = vproof_load_rules(mut trace,dir) ?? { assert false; return }
+        assert trace.records == expected && initial.plans.len() == 7 && traced.plans.len() == 7
+        for i in 0u64..files.len() {
+            assert initial.index.get_cloned("Seen:F$i") == .Some([i])
+            assert traced.index.get_cloned("Seen:F$i") == .Some([i])
+        }
+        let fault = VproofTrace { fault:2 }
+        assert vproof_load_rules(mut fault,dir) is .None
+        vproof_fault_record(fault,expected,"$dir/game.blood.missing")
+    }
+}

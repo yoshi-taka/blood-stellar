@@ -1,0 +1,282 @@
+namespace stellar;
+
+priv fn test_driver() -> str needs { std.sys.Env } {
+    std.sys.Env.var_non_empty("STELLAR_TEST_DRIVER") ?? (if std.os.target() is .Windows { ".\\blood-direct.exe" } else { "./blood-direct" })
+}
+priv fn library_output(mut child:std.sys.IoChild,dir:str,input:str) -> Option<str> needs { std.sys.Fs } {
+    let line = (request_type(mut child,dir,turn_source(input)) ?? Option.None) ?? return .None
+    let fields = wire_fields(Panel<ReceiptFields> {},line) ?? return .None
+    if fields[0] != input { return .None }
+    .Some(fields[1].clone())
+}
+priv fn library_frame(mut child:std.sys.IoChild,dir:str,state:str,key:TypedMsg) -> Option<CheckedFrame> needs { std.sys.Fs } {
+    let request = request_for(key) ?? return .None
+    let input = resident_query(state,request) ?? return .None
+    let text = library_output(mut child,dir,input) ?? return .None
+    read_response(request,text)
+}
+priv fn confirm_frame(dir:str,state:str,key:TypedMsg,text:str) -> Option<CheckedFrame>
+    needs { std.sys.Fs,std.sys.Process,std.sys.Env } {
+    let request = request_for(key) ?? return .None
+    let input = resident_query(state,request) ?? return .None
+    let check = confirmation_source(turn_source(input),"Receipt<$input,$text>") ?? return .None
+    if (compiler_check(compiler_path(),dir,check,0) ?? Option.None) is .None { return .None }
+    read_response(request,text)
+}
+
+test "board layout projects nine distinct fields and preserves the row term" {
+    let fields = "Z,Odd<Z>,Even<Odd<Z>>,Odd<Odd<Z>>,Even<Even<Odd<Z>>>,Odd<Even<Odd<Z>>>,Even<Odd<Odd<Z>>>,Odd<Odd<Odd<Z>>>,Even<Even<Even<Odd<Z>>>>"
+    let frame = parse_state_type("Tag<Finished<Board<$fields>>>") ?? { assert false; return }
+    let b = frame.snap
+    assert b.gun == 0 && b.x == 1 && b.y == 2 && b.row_type == "Even<Odd<Z>>"
+    assert b.shots == 3 && b.hits == 4 && b.quota == 5
+    assert b.humans == 6 && b.wave == 7 && b.score == 8
+    assert parse_state_type("Tag<Finished<Board<$fields,Z>>>") is .None
+    assert parse_state_type("Tag<Finished<Board<Z,Z,Z,Z,Z,Z,Z,Z>>>") is .None
+    assert !complete_batch(5) && complete_batch(6) && !complete_batch(7)
+    assert query_state(.None,[],true).contains("pack(b0,b1,b2,b3,b4,b5)")
+}
+
+test "a raster borrowed from a different visible board is rejected" {
+    provide { std.sys.Host } {
+        let tmp = std.r#test.TempDir.with_prefix("stellar-library-")?
+        defer std.r#test.TempDir.close_quiet(move tmp)
+        prepare_game(tmp)?
+        let library_dir = tmp.path()
+        let child = launch_driver(test_driver(),library_dir)?
+        defer std.sys.IoChild.abort(move child)
+        let first = library_output(mut child,library_dir,"Boot<Start<Origin>>") ?? { assert false; return }
+        let opening = arguments(first,"Output<",3)
+        let left = library_output(mut child,library_dir,"Input<${opening[0]},Left,Wait>") ?? { assert false; return }
+        let right = library_output(mut child,library_dir,"Input<${opening[0]},Right,Wait>") ?? { assert false; return }
+        assert parse_output(left) is .Some(_) && parse_output(right) is .Some(_)
+        let a = arguments(left,"Film<",2)
+        let b = arguments(right,"Film<",2)
+        let p = arguments(a[1],"Output<",3)
+        let q = arguments(b[1],"Output<",3)
+        assert p[1] != q[1] && p[2] == q[2]
+        assert parse_output(left.replace(p[1],q[1])) is .None
+        assert parse_output(right.replace(q[1],p[1])) is .None
+        assert parse_output(first.replace(opening[1],p[1])) is .None
+        assert parse_output(first.replace("InkSpawn","InkEnemy")) is .None
+        assert parse_output(first.replace("Row<Z,","Row<Even<Z>,")) is .None
+        assert parse_output(left.replace("InkEnemy","InkRetreat")) is .None
+        assert parse_output(right.replace("GunRow",wire_nat(22))) is .None
+    }
+}
+
+test "clipped columns may share a raster but a change in ink or row cannot" {
+    provide { std.sys.Host } {
+        let tmp = std.r#test.TempDir.with_prefix("stellar-library-")?
+        defer std.r#test.TempDir.close_quiet(move tmp)
+        prepare_game(tmp)?
+        let library_dir = tmp.path()
+        let child = launch_driver(test_driver(),library_dir)?
+        defer std.sys.IoChild.abort(move child)
+        let first = library_output(mut child,library_dir,"Boot<Start<Origin>>") ?? { assert false; return }
+        let state = arguments(first,"Output<",3)[0].clone()
+        let running = arguments(state,"Tag<",1)[0].clone()
+        let seed = arguments(running,"Running<",2)[1].clone()
+        let pixels = "Tag<Raster<RowCons<Row<Odd<Z>,Px<${wire_nat(20)},InkRetreat>>,RowCons<Row<GunRow,Px<${wire_nat(6)},InkGun>>,NoRows>>>>"
+        for x in [29u64,30u64] {
+            let board = "Board<${wire_nat(15)},${wire_nat(x)},Odd<Z>,Z,Z,${wire_nat(9)},${wire_nat(9)},Odd<Z>,Z>"
+            let checkpoint = "Tag<Running<Frame<$board,Lost>,$seed>>"
+            let output = "Output<$checkpoint,$pixels,Effects<Continue,Silence,AfterEscape>>"
+            assert parse_output(output) is .Some(frame) && frame.snap.x == x && frame.snap.pixels[0].col == 20
+            assert parse_output(output.replace("InkRetreat","InkEnemy")) is .None
+            assert parse_output(output.replace("Row<Odd<Z>","Row<Z")) is .None
+            assert parse_output(output.replace("Px<${wire_nat(20)}","Px<${wire_nat(19)}")) is .None
+        }
+    }
+}
+
+test "the query boundary rejects UI commands and the wrong response envelope" {
+    provide { std.sys.Host } {
+        let tmp = std.r#test.TempDir.with_prefix("stellar-library-")?
+        defer std.r#test.TempDir.close_quiet(move tmp)
+        prepare_game(tmp)?
+        let library_dir = tmp.path()
+        let child = launch_driver(test_driver(),library_dir)?
+        defer std.sys.IoChild.abort(move child)
+        let boot = encode_request(Restart {})
+        let initial = library_output(mut child,library_dir,"Boot<Start<Origin>>") ?? { assert false; return }
+        let start = read_response(boot,initial) ?? { assert false; return }
+        assert start.snap.predict
+        for key in [TypedMsg.Clock,TypedMsg.Start,TypedMsg.Help,TypedMsg.Pause,TypedMsg.Mute,TypedMsg.Quit] {
+            assert request_for(key) is .None && key_types(key) is .None
+            assert library_frame(mut child,library_dir,start.state,key) is .None
+            assert query_state(.None,[key],false).is_empty()
+        }
+        assert key_types(.New) is .None
+        let keys = joystick()
+        for i in 0..keys.len() {
+            let request = request_for(keys[i]) ?? { assert false; return }
+            assert request.op is .Turn(_,_,slot) && slot == i
+            assert resident_query("",request) is .None
+            assert read_response(request,initial) is .None
+            let query = resident_query(start.state,request) ?? { assert false; return }
+            let turn = library_output(mut child,library_dir,query) ?? { assert false; return }
+            assert read_response(request,turn) is .Some(_)
+            assert read_response(boot,turn) is .None
+        }
+        assert decode_predictions(start.state,"Six<$initial,$initial,$initial,$initial,$initial,$initial>").is_empty()
+    }
+}
+
+test "a turn binds its reel, score, seed and input to the preceding checkpoint" {
+    provide { std.sys.Host } {
+        let tmp = std.r#test.TempDir.with_prefix("stellar-library-")?
+        defer std.r#test.TempDir.close_quiet(move tmp)
+        prepare_game(tmp)?
+        let library_dir = tmp.path()
+        let child = launch_driver(test_driver(),library_dir)?
+        defer std.sys.IoChild.abort(move child)
+        let start = library_frame(mut child,library_dir,"",.New) ?? { assert false; return }
+        let state = start.state
+        let miss = library_output(mut child,library_dir,"Input<$state,Stay,Fire>") ?? { assert false; return }
+        let right = library_output(mut child,library_dir,"Input<$state,Right,Fire>") ?? { assert false; return }
+        let a = arguments(miss,"Film<",2)
+        let b = arguments(right,"Film<",2)
+        assert a[0] != b[0]
+        let mixed = "Film<${b[0]},${a[1]}>"
+        assert parse_output(mixed) is .Some(m) && m.snap.event == "Miss"
+        assert confirm_frame(library_dir,state,.Fire,mixed) is .None
+        assert confirm_frame(library_dir,state,.RightFire,miss) is .None
+        let hit = library_output(mut child,library_dir,"Input<$state,Left,Fire>") ?? { assert false; return }
+        let next = confirm_frame(library_dir,state,.LeftFire,hit) ?? { assert false; return }
+        assert next.snap.score == 290
+        assert confirm_frame(library_dir,next.state,.LeftFire,hit) is .None
+        let score = hit.replace(",${wire_nat(290)}>,Hit>",",Z>,Hit>")
+        let award = hit.replace("Award<${wire_nat(290)},","Award<Z,")
+        let seed = hit.replace("RB1","RB0")
+        for changed in [score.clone(),award.clone(),seed.clone()] {
+            assert changed != hit && parse_output(changed) is .Some(_)
+            assert confirm_frame(library_dir,state,.LeftFire,changed) is .None
+        }
+        let td = std.r#test.TempDir.with_prefix("stellar-confirm-")?
+        defer std.r#test.TempDir.close_quiet(move td)
+        prepare_game(td)?
+        for (key,text) in [(TypedMsg.Fire,mixed),(TypedMsg.LeftFire,score),(TypedMsg.LeftFire,award),(TypedMsg.LeftFire,seed)] {
+            let source = query_state(.Some(state.clone()),[key],false)
+            let check = confirmation_source(source,text) ?? { assert false; return }
+            assert run_check(compiler_path(),td.path(),check)? is .Some(msg) && msg.contains("type_mismatch")
+        }
+    }
+}
+
+test "the wire decoder refuses swapped shot, retreat and wave reels even with valid effects" {
+    provide { std.sys.Host } {
+        let tmp = std.r#test.TempDir.with_prefix("stellar-library-")?
+        defer std.r#test.TempDir.close_quiet(move tmp)
+        prepare_game(tmp)?
+        let library_dir = tmp.path()
+        let child = launch_driver(test_driver(),library_dir)?
+        defer std.sys.IoChild.abort(move child)
+        let start = library_frame(mut child,library_dir,"",.New) ?? { assert false; return }
+        let quota = start.state.replace("Z,Z,Even<Odd<Even<Odd<Z>>>>,Even<Odd<Even<Odd<Z>>>>",
+            "Z,Odd<Even<Even<Odd<Z>>>>,Even<Odd<Even<Odd<Z>>>>,Even<Odd<Even<Odd<Z>>>>")
+        let state = start.state.clone()
+        for _i in 0u64..20u64 {
+            let step = library_frame(mut child,library_dir,state,.Wait) ?? { assert false; return }
+            state = step.state
+        }
+        let queries:Vec<str> = ["Input<${start.state},Left,Fire>","Input<${start.state},Stay,Fire>",
+            "Input<$quota,Left,Fire>","Input<$state,Stay,Wait>"]
+        let reels:Vec<str> = []
+        let outputs:Vec<str> = []
+        let events:Vec<str> = ["Hit","Miss","Clear","Lost"]
+        for query in queries {
+            let text = library_output(mut child,library_dir,query) ?? { assert false; return }
+            assert parse_output(text) is .Some(frame) && frame.snap.event == events[reels.len()]
+            let parts = arguments(text,"Film<",2)
+            assert parts.len() == 2
+            reels.push(parts[0].clone())
+            outputs.push(parts[1].clone())
+        }
+        for i in 0..reels.len() {
+            for j in 0..outputs.len() {
+                if i != j { assert parse_output("Film<${reels[i]},${outputs[j]}>") is .None }
+            }
+        }
+    }
+}
+
+test "compiler library inference agrees with Blood on the start and all inputs" {
+    provide { std.sys.Host } {
+        let td = std.r#test.TempDir.with_prefix("stellar-inference-")?
+        defer std.r#test.TempDir.close_quiet(move td)
+        prepare_game(td)?
+        let dir = td.path()
+        let tmp = std.r#test.TempDir.with_prefix("stellar-library-")?
+        defer std.r#test.TempDir.close_quiet(move tmp)
+        prepare_game(tmp)?
+        let library_dir = tmp.path()
+        let child = launch_driver(test_driver(),library_dir)?
+        defer std.sys.IoChild.abort(move child)
+        let start = library_frame(mut child,library_dir,"",.New) ?? { assert false; return }
+        let actual = check_frame(compiler_path(),dir,.None,[])?
+        assert actual is .Some(f) && start.state == f.state && start.snap == f.snap
+        let frames = predictions(compiler_path(),dir,start.state)
+        let keys = joystick()
+        assert frames.len() == keys.len()
+        for i in 0..keys.len() {
+            let next = library_frame(mut child,library_dir,start.state,keys[i])
+            assert next is .Some(n) && n.state == frames[i].state && n.snap == frames[i].snap
+        }
+        assert library_output(mut child,library_dir,"Input<${start.state},Bogus,Fire>") is .None
+        // Keep the actual seed. Put the known opening hit one below quota
+        // to exercise the bonus and reset, and separately exhaust ammunition.
+        let old = "Z,Z,Even<Odd<Even<Odd<Z>>>>,Even<Odd<Even<Odd<Z>>>>"
+        let quota = start.state.replace(old,"Z,Odd<Even<Even<Odd<Z>>>>,Even<Odd<Even<Odd<Z>>>>,Even<Odd<Even<Odd<Z>>>>")
+        assert quota != start.state
+        let clear = library_frame(mut child,library_dir,quota,.LeftFire) ?? { assert false; return }
+        assert clear.snap.event == "Clear" && clear.snap.cue is .Quiet && clear.snap.wave == 2
+        let movie = clear.snap.animation
+        assert movie.len() == 181 && movie[137].card is .Blank
+        assert movie[142].play == Playback.Present(.Bonus) && movie[142].card is .Reward
+        assert movie[146].play == Playback.Present(.Human) && movie[146].card is .Human
+        assert movie[180].card is .Reset && movie[180].completed == 1 && movie[180].bonus == 1000
+        let length = 0u64
+        for frame in movie { length += frame.span }
+        assert length+clear.snap.delay_ns == drop_ns(468708)+drop_ns(784100)+drop_ns(4032612)
+        let wave = check_frame(compiler_path(),dir,.Some(quota),[.LeftFire])?
+        assert wave is .Some(w) && w.state == clear.state && w.snap == clear.snap
+        let empty = start.state.replace(old,"Even<Odd<Even<Odd<Even<Even<Odd<Z>>>>>>>,Z,Even<Odd<Even<Odd<Z>>>>,Even<Odd<Even<Odd<Z>>>>")
+        let last = library_frame(mut child,library_dir,empty,.Fire) ?? { assert false; return }
+        assert last.snap.page is .Over && last.snap.shots == 75
+        let end = check_frame(compiler_path(),dir,.Some(empty),[.Fire])?
+        assert end is .Some(e) && e.state == last.state && e.snap == last.snap
+        let state = start.state.clone()
+        for step in 1u64..212u64 {
+            let key = if step == 211 { TypedMsg.LeftFire } else { TypedMsg.Wait }
+            let n = library_frame(mut child,library_dir,state,key) ?? { assert false; return }
+            if step%21 == 0 || step == 211 {
+                assert n.snap.humans == 10-step/21
+                assert n.snap.animation.len() == (if step == 211 { 0u64 } else { 106u64 })
+                if step <= 210 {
+                    let reel = n.snap.animation
+                    if step == 210 { assert reel[0].play == Playback.Present(.LastDrop) } else { assert reel[0].play == Playback.Present(.Lost) }
+                    let elapsed = reel[0].span
+                    assert elapsed == drop_ns(3736)
+                    for i in 0u64..21u64 {
+                        let show = reel[i*5+2].pixels
+                        assert show[show.len()-1].row == 21-i && show[show.len()-1].ink is .Retreat
+                        assert reel[i*5+3].pixels.len()+1 == show.len()
+                        assert reel[i*5+4].pixels.len() <= reel[i*5+3].pixels.len()
+                        for j in 1u64..6u64 { elapsed += reel[i*5+j].span }
+                    }
+                    assert elapsed == drop_ns(535352)
+                    assert reel[105].span == drop_ns(535352)-drop_ns(533294)
+                }
+                if step >= 210 { assert n.snap.page is .Over }
+                if step == 21 || step >= 210 {
+                    let checked = check_frame(compiler_path(),dir,.Some(state.clone()),[key])?
+                    assert checked is .Some(c) && n.state == c.state && n.snap == c.snap
+                }
+            } else {
+                assert n.snap.y == step%21 && n.snap.animation.len() == 0
+            }
+            state = n.state
+        }
+    }
+}

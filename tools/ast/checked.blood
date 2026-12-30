@@ -1,0 +1,193 @@
+namespace blood.drive
+
+priv fn stellar_intrinsic(id:blood.intrinsics.IntrinsicId) -> str {
+    match id {
+        // INTRINSICS
+    }
+}
+priv fn stellar_path(g:blood.cfg.Cfg,p:blood.cfg.PlaceId) -> str {
+    let path = stellar_operand(g,.Place { place:p })
+    for step in g.places.rows[p.index()].steps {
+        match step {
+            .Field { index } => path.push(".f$index")
+            .VariantField { variant,index } => path.push(".v$variant.f$index")
+            .UnionField { index } => path.push(".u$index")
+            .Element { at } => path.push("[t${at.index()}]")
+            .Deref => path.push(".*")
+        }
+    }
+    path
+}
+
+priv fn stellar_operand(g:blood.cfg.Cfg,v:blood.cfg.Operand) -> str {
+    let p = match v {
+        .Temp { temp } => return "t${temp.index()}"
+        .Local { local } => return "l${local.index()}"
+        .Site { site } => g.use_site(site).place
+        .Place { place } => place
+    }
+    match g.places.rows[p.index()].root {
+        .Local { local } => "l${local.index()}"
+        .Temp { temp } => "t${temp.index()}"
+        .Arena { block } => "a${block.index()}"
+    }
+}
+priv fn stellar_slot(m:LintMember,slot:u16) -> str {
+    let i = slot.to_u64()
+    if i < m.env.slot.len() {
+        let r = m.env.slot[i].to_u64()
+        if r < m.env.names.len() && !m.env.names[r].is_empty() { return m.env.names[r].clone() }
+    }
+    "slot:$slot"
+}
+priv fn stellar_span(ctx:blood.diag.StoreSpanContext,span:Option<u32>) -> str {
+    let .Some(a) = ctx.anchor else { return "-" }
+    let .Some(i) = span else { return "-" }
+    if i.to_u64() >= ctx.smap.expr_spans.len() { return "-" }
+    let s = ctx.smap.expr_spans[i.to_u64()]
+    "${a.file_byte_lo+s.rel_lo}:${s.len}"
+}
+priv fn stellar_cfg(mut out:str,m:LintMember,ctx:blood.diag.StoreSpanContext,g:blood.cfg.Cfg,key:str) {
+    let bounds = ""
+    if m.sig is .Some(sig) {
+        for param in sig.generics { bounds.push("${param.bounds.len()},") }
+    }
+    out.push("body\t${m.path}\t$key\t${g.header.param_count}\t$bounds\n")
+    for i in 0..g.closures.rows.len() {
+        let cl = g.closures.rows[i]
+        let params = ""
+        let caps = ""
+        for p in cl.params { params.push("l${blood.Ordinal.index(p)},") }
+        for p in cl.captures { caps.push("l${blood.Ordinal.index(p)},") }
+        out.push("closure\t$i\t$params\t$caps\n")
+    }
+    for ev in g.evidence {
+        match ev {
+            .Bound { param, bound } => out.push("proof\tbound:$param:$bound\t\n")
+            .Impl { slot, inner, .. } => {
+                let impl_name = if slot.slots.len() == 1 && !slot.forwarded { stellar_slot(m,slot.slots[0]) } else { "path" }
+                let children = ""
+                for child in inner { children.push("${blood.Ordinal.index(child)},") }
+                out.push("proof\t$impl_name\t$children\n")
+            }
+        }
+    }
+    for i in 0..g.ops.rows.len() {
+        let op = g.ops.rows[i]
+        let name = ""
+        let args = ""
+        let mutates = ""
+        let dispatch = ""
+        let proofs = ""
+        let paths = ""
+        let origin = ""
+        let primitive = ""
+        if op is .Closure { closure,captures, .. } {
+            let actual = ""
+            for site in captures { actual.push("${stellar_path(g,g.use_site(site).place)},") }
+            out.push("capture\t${blood.Ordinal.index(closure)}\t$i\t$actual\n")
+        }
+        if op is .Fill { dst, .. } { origin = stellar_path(g,dst) }
+        if op is .Bind { site, .. } { origin = stellar_path(g,g.use_site(site).place) }
+        if op is .Intrinsic { row,args:items, .. } {
+            let spec = blood.intrinsics.row_at(row)
+            primitive = stellar_intrinsic(row)
+            for j in 0..items.len() {
+                let path = match items[j] {
+                    .Temp { temp } => "t${temp.index()}"
+                    .Site { site } => stellar_path(g,g.use_site(site).place)
+                }
+                paths.push("$path,")
+                if blood.intrinsics.binder_at(row,items.len(),j) is .Mut || blood.intrinsics.writes_elements_at(spec,j) {
+                    mutates.push("$j,")
+                }
+            }
+        }
+        if op is .Call { callee, args:actual, conventions, evidence, .. } {
+            for ev in evidence { proofs.push("${blood.Ordinal.index(ev)},") }
+            if callee is .Op { op:n, .. } && evidence.len() > 0 {
+                let ev = g.evidence[blood.Ordinal.index(evidence[0])]
+                dispatch = match ev {
+                    .Impl { slot, .. } => if slot.slots.len() == 1 && !slot.forwarded {
+                        "${stellar_slot(m,slot.slots[0])}#$n"
+                    } else { "path" }
+                    .Bound { param, bound } => "bound:$param:$bound"
+                }
+            }
+            for j in 0..actual.len() {
+                let v = match actual[j] {
+                    .Temp { temp } => "t${temp.index()}"
+                    .Site { site } => stellar_operand(g,.Site { site })
+                }
+                args.push("$v,")
+                let path = match actual[j] {
+                    .Temp { .. } => v.clone()
+                    .Site { site } => stellar_path(g,g.use_site(site).place)
+                }
+                paths.push("$path,")
+                if j < conventions.len() && conventions[j] is .Mut { mutates.push("$j,") }
+            }
+            name = match callee {
+                .Slot { slot } => stellar_slot(m,slot)
+                .Op { slot, op:n } => "${stellar_slot(m,slot)}#$n"
+                .SelfRef => m.full.clone()
+                .Member { index } => "member:$index"
+                .Local { local } => "local:$local"
+            }
+        }
+        let reads = ""
+        let writes = ""
+        for touch in g.touches(op) {
+            let v = stellar_operand(g,touch.operand)
+            if touch.access is .Define || touch.access is .Fill { writes.push("$v,") }
+            else { reads.push("$v,") }
+        }
+        let tag = if op is .Bind { .. } { "alias" } else { "op" }
+        out.push("$tag\t${stellar_span(ctx,g.spans.rows[i])}\t$name\t$reads\t$writes\t$args\t$mutates\t$dispatch\t$proofs\t$paths\t$origin\t$primitive\n")
+    }
+    for block in g.blocks.rows {
+        let input = match block.term {
+            .Branch { cond } => "t${cond.index()}"
+            .Switch { on, .. } => "t${on.index()}"
+            .Return { value } => "t${value.index()}"
+            _ => ""
+        }
+        let tag = if block.term is .Return { .. } { "return" } else { "term" }
+        let targets = blood.cfg.term_targets(block.term)
+        let ids = ""
+        let succ = ""
+        for id in block.ops { ids.push("${id.index()},") }
+        for target in targets { succ.push("${target.index()},") }
+        out.push("block\t$ids\t$succ\n")
+        if block.term is .Fallible { failures, .. } {
+            for edge in failures {
+                out.push("failure\tt${edge.error.index()}\t${edge.to.index()}\n")
+            }
+        }
+        if !input.is_empty() { out.push("$tag\t${stellar_span(ctx,block.term_span)}\t\t$input\t\n") }
+        for edge in block.edge_args {
+            let target = targets[edge.edge.to_u64()]
+            for j in 0..edge.args.len() {
+                let src = edge.args[j]
+                let dst = g.blocks.rows[target.index()].params[j].temp
+                out.push("join\t-\t\tt${src.index()}\tt${dst.index()}\n")
+            }
+        }
+    }
+    for i in 0..g.closures.rows.len() { stellar_cfg(mut out,m,ctx,g.closures.rows[i].body,"$key/closure$i") }
+}
+priv fn stellar_checked(mut cs:blood.query.QuerySession,sites:ImportSites,entries:[blood_core.DefEntry],
+    entry_at:Map<blood_core.DefId,u64>,mounted:bool) needs { std.sys.Fs } fails { blood.query.QueryFault } {
+    let out = ""
+    let names = Map.new<blood_core.DefId,str>()
+    for entry in entries {
+        if entry.name.ns != "stellar" { continue }
+        let .Some(m) = lint_k2_decode_member(mut cs,sites,entries,entry,mounted,false,entry_at,mut names)? else { continue }
+        let .Some(ctx) = m.ctx else { continue }
+        let .Some(c) = m.checked else { continue }
+        stellar_cfg(mut out,m,ctx,c.cfg,m.full)
+        if c.step_cfg is .Some(step) { stellar_cfg(mut out,m,ctx,step,"${m.full}/step") }
+        for i in 0..c.ops.len() { stellar_cfg(mut out,m,ctx,c.ops[i],"${m.full}#$i") }
+    }
+    let _ = try std.sys.write_text("STELLAR_REPORT",out)
+}
