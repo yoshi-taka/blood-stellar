@@ -10,6 +10,22 @@ function run(...cmd){
   const p=Bun.spawnSync(cmd,{cwd,stdout:"inherit",stderr:"inherit"})
   assert.equal(p.exitCode,0,cmd.join(" "))
 }
+// The Bloodshot portrait master has three independent regions. Center the
+// captions (offset for TikTok's controls) and preserve the square playfield.
+function exportX(){
+  run("ffmpeg","-loglevel","error","-y","-i","stellar-defense-tiktok.mp4","-filter_complex",
+    "[0:v]split=3[top][game][bottom];"+
+    "[top]crop=1028:320:0:86,scale=926:288:flags=lanczos,setsar=1,pad=1080:288:76:0:color=0x090E1C[t];"+
+    "[game]crop=1080:1080:0:406,scale=824:824:flags=lanczos,pad=1080:824:128:0:color=0x090E1C[g];"+
+    "[bottom]crop=1028:238:0:1486,pad=1080:238:26:0:color=0x090E1C[b];"+
+    "[t][g][b]vstack=inputs=3[v]",
+    "-map","[v]","-map","0:a","-c:v","libx264","-crf","16","-pix_fmt","yuv420p","-c:a","copy",
+    "-movflags","+faststart","stellar-defense-x.mp4")
+}
+if(process.argv.includes("--x-only")){
+  exportX()
+  process.exit(0)
+}
 if(!process.argv.includes("--edit")){
   mkdirSync(cwd,{recursive:true})
   assert(!existsSync(file("src")),"Use a fresh work directory")
@@ -174,7 +190,8 @@ for(const vertical of [true,false]){
   run("bloodshot","project","render",name+".json","--no-audio","--replace","-o",name+"-silent.mp4")
   run("ffmpeg","-loglevel","error","-y","-i",name+"-silent.mp4","-i","board.mp4",
     "-map","0:v","-map","1:a","-c","copy","-movflags","+faststart",name+".mp4")
-  if(!vertical)run("ffmpeg","-loglevel","error","-y","-i",name+".mp4","-filter_complex",
+  if(vertical)exportX()
+  else run("ffmpeg","-loglevel","error","-y","-i",name+".mp4","-filter_complex",
     "fps=10,scale=720:406:flags=lanczos,split[a][b];[a]palettegen=max_colors=128[p];[b][p]paletteuse=dither=none:diff_mode=rectangle",
     "-loop","0",name+".gif")
 }

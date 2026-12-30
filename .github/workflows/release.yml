@@ -127,5 +127,5 @@ jobs:
           sha256sum stellar-macos-arm64.tar.gz stellar-linux-x86_64.tar.gz stellar-windows-x86_64.zip > SHA256SUMS.txt
           gh release create "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" --verify-tag --draft \
             --title "Stellar Defense $GITHUB_REF_NAME" \
-            --notes 'Extract the entire archive and keep typed/ beside the executable. macOS 15+ (Apple Silicon) and Linux: `./stellar`. Windows PowerShell: `.\stellar.exe`. See PLAY.md for controls. Includes Blood 0.0.28. Linux requires Vulkan and desktop libraries. Windows is experimental. Builds are unsigned.' \
+            --notes 'Extract the entire archive and keep typed/ beside the executable. macOS 15+ (Apple Silicon) and Linux: `./stellar`. Windows PowerShell: `.\stellar.exe`. See PLAY.md for controls. Includes Blood 0.0.28. Linux requires Vulkan and desktop libraries. Builds are unsigned.' \
             stellar-* SHA256SUMS.txt

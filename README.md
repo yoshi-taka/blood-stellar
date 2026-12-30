@@ -2,7 +2,7 @@
 
 [![Zoom into the alien, ship and laser to see the types inferred by Blood](media/stellar-defense.gif)](media/stellar-defense.mp4)
 
-[Watch with sound · 12 seconds](media/stellar-defense.mp4) · [Vertical video](media/stellar-defense-tiktok.mp4)
+[Watch with sound · 12 seconds](media/stellar-defense.mp4) · [X · 4:5](media/stellar-defense-x.mp4) · [TikTok · 9:16](media/stellar-defense-tiktok.mp4)
 
 **[Blood](https://github.com/anomalyco/blood)’s type checker computes 100% of
 gameplay state transitions, in real time.**
@@ -65,11 +65,8 @@ manifests, development tools, the historical port and third-party sources
 
 ### Run a release build
 
-[Download v0.1.0 for Apple Silicon](https://github.com/yoshi-taka/blood-stellar/releases/download/v0.1.0/stellar-macos-arm64.tar.gz)
+[Download v0.1.0](https://github.com/yoshi-taka/blood-stellar/releases/tag/v0.1.0)
 · [SHA256 checksums](https://github.com/yoshi-taka/blood-stellar/releases/download/v0.1.0/SHA256SUMS.txt)
-
-Version 0.1.0 ships the macOS build only. Linux and Windows are build
-targets awaiting native verification.
 
 Extract the entire archive, open a terminal in the extracted folder and
 run the command for your platform. Keep `typed/` beside the executable.
@@ -77,9 +74,9 @@ Normal play needs neither Bun nor an external compiler.
 
 | Platform | Archive | Launch |
 | --- | --- | --- |
-| macOS 15+ on Apple Silicon | `stellar-macos-arm64.tar.gz` | `./stellar` |
-| Linux x86-64 (Ubuntu 24.04 target) | Build from source | `./stellar` |
-| Windows x86-64 (experimental) | Build from source | `.\stellar.exe` in PowerShell |
+| macOS 15+ on Apple Silicon | [stellar-macos-arm64.tar.gz](https://github.com/yoshi-taka/blood-stellar/releases/download/v0.1.0/stellar-macos-arm64.tar.gz) | `./stellar` |
+| Linux x86-64 (Ubuntu 24.04 target) | [stellar-linux-x86_64.tar.gz](https://github.com/yoshi-taka/blood-stellar/releases/download/v0.1.0/stellar-linux-x86_64.tar.gz) | `./stellar` |
+| Windows x86-64 | [stellar-windows-x86_64.zip](https://github.com/yoshi-taka/blood-stellar/releases/download/v0.1.0/stellar-windows-x86_64.zip) | `.\stellar.exe` in PowerShell |
 
 The macOS build is not notarized. Linux requires a Vulkan driver and
 desktop libraries; keep `libwgpu_native.so` next to `stellar`. See
@@ -118,8 +115,7 @@ Build on the target OS.
 The [release workflow](.github/workflows/release.yml) targets Ubuntu 24.04
 x86-64 with Clang 19, Wayland or X11, font libraries and wgpu-native
 29.0.1.1. Install a Vulkan driver and keep `libwgpu_native.so` next to
-`stellar`. Sound uses `libopenal.so.1` when available. The Linux and
-Windows builds have not been run for this version.
+`stellar`. Sound uses `libopenal.so.1` when available.
 
 ### Difficulty and Atari BASIC timing
 

@@ -11,7 +11,7 @@ Open a terminal in the extracted folder:
 - **Linux x86-64:** `./stellar`. Keep `libwgpu_native.so` in this folder.
   Use a graphical session with Wayland or X11 and a Vulkan driver.
   `ldd ./stellar` lists required libraries. OpenAL sound is optional.
-- **Windows x86-64 (experimental):** `.\stellar.exe` in PowerShell.
+- **Windows x86-64:** `.\stellar.exe` in PowerShell.
 
 On macOS or Linux, if extraction lost the executable bit, run
 `chmod +x ./stellar` once. To check the bundled compiler without opening
