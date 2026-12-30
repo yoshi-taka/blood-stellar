@@ -1,6 +1,11 @@
 name: Desktop release
 on:
   workflow_dispatch:
+    inputs:
+      macos:
+        description: Include the native Apple Silicon build
+        type: boolean
+        default: false
   push:
     tags: ['v*']
 
@@ -12,26 +17,12 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        include:
-          - os: macos-15
-            platform: macos-arm64
-            ext: tar.gz
-            sha: 67037f4b13d6e8eacfd9f320dac2a02f9f6fe393263bed06d02ba281db2d9ee1
-          - os: ubuntu-24.04
-            platform: linux-x86_64
-            ext: tar.gz
-            sha: 6722f48ec0407017595c0539682077132385607710f1657e3766884a6483365b
-          - os: windows-2025
-            platform: windows-x86_64
-            ext: zip
-            sha: 096ab95093b94792736121437f43f5eed7a240d14030196c126db79dd1f6aa0b
+        os: ${{ fromJSON((github.event_name == 'push' || inputs.macos) && '["ubuntu-24.04","windows-2025","macos-15"]' || '["ubuntu-24.04","windows-2025"]') }}
     runs-on: ${{ matrix.os }}
     timeout-minutes: 30
     defaults:
       run:
         shell: bash
-    env:
-      PLATFORM: ${{ matrix.platform }}
     steps:
       - uses: actions/checkout@v4
         with:
@@ -41,15 +32,25 @@ jobs:
           mkdir -p stage dist
           cd "$RUNNER_TEMP"
           mkdir compiler
-          file="blood-0.0.28-$PLATFORM.${{ matrix.ext }}"
+          case "$RUNNER_OS" in
+            macOS) PLATFORM=macos-arm64; ext=tar.gz
+              sha=67037f4b13d6e8eacfd9f320dac2a02f9f6fe393263bed06d02ba281db2d9ee1 ;;
+            Linux) PLATFORM=linux-x86_64; ext=tar.gz
+              sha=6722f48ec0407017595c0539682077132385607710f1657e3766884a6483365b ;;
+            Windows) PLATFORM=windows-x86_64; ext=zip
+              sha=096ab95093b94792736121437f43f5eed7a240d14030196c126db79dd1f6aa0b ;;
+            *) exit 1 ;;
+          esac
+          echo "PLATFORM=$PLATFORM" >> "$GITHUB_ENV"
+          file="blood-0.0.28-$PLATFORM.$ext"
           curl -fsSL --retry 3 "https://github.com/anomalyco/blood/releases/download/v0.0.28/$file" -o "$file"
           if [[ $RUNNER_OS == macOS ]]; then
-            echo "${{ matrix.sha }}  $file" | shasum -a 256 -c -
+            echo "$sha  $file" | shasum -a 256 -c -
           else
-            echo "${{ matrix.sha }}  $file" | sha256sum -c -
+            echo "$sha  $file" | sha256sum -c -
           fi
           if [[ $RUNNER_OS == Windows ]]; then
-            unzip -q "$file" -d compiler
+            pwsh -NoProfile -Command "Expand-Archive -LiteralPath '$file' -DestinationPath compiler"
             cygpath -aw "$(dirname "$(find compiler -name blood.exe -print -quit)")" >> "$GITHUB_PATH"
           else
             tar xzf "$file" -C compiler
@@ -72,6 +73,9 @@ jobs:
           curl -fsSL --retry 3 https://raw.githubusercontent.com/gfx-rs/wgpu-native/v29.0.1.1/LICENSE.MIT -o stage/LICENSE.wgpu-native
       - name: Test and build
         run: |
+          # A clean runner needs provenance receipts before frozen verification.
+          blood pkg fetch
+          git diff --exit-code -- package.lock
           blood pkg fetch --frozen
           blood test src/game_tests.blood
           exe=stellar
@@ -97,7 +101,7 @@ jobs:
         run: Compress-Archive -Path stage/* -DestinationPath "dist/stellar-$env:PLATFORM.zip"
       - uses: actions/upload-artifact@v4
         with:
-          name: stellar-${{ matrix.platform }}
+          name: stellar-${{ env.PLATFORM }}
           path: dist/*
           if-no-files-found: error
 
