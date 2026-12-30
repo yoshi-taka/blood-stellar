@@ -14,7 +14,7 @@ pub fn main() -> u8 fails { std.sys.IoError } {
         defer std.sys.IoChild.abort(move child)
         let r = ui.app.Runner.open_headless<u64,TypedMsg>()
         defer r.close()
-        let s = TypedApp { page:.Playing,speed:.A,direct:true }
+        let s = TypedApp { page:.Playing,speed:.C,direct:true }
         typed_shell(s,mut r.sh)
         r.reconcile_windows()
         let h = r.window_handle(1)
@@ -27,14 +27,11 @@ pub fn main() -> u8 fails { std.sys.IoError } {
         let checkpoint = ""
         let log = ""
         let last:Option<Snapshot> = .None
-        let jobs = std.sync.Channel.new<TypedMsg>(1)
-        let results = std.sync.Channel.new<Option<Snapshot>>(1)
-        defer std.sync.Channel.release(move jobs)
-        defer std.sync.Channel.release(move results)
-        for i in 0u64..360u64 {
+        let tape = "4001122000030030111222200050000022221111100040002211122220003"
+        let turn = 0u64
+        for i in 0u64..196u64 {
             let now = 1+i*1_000_000_000/30
-            if i == 0 || i == 180 {
-                if s.release is .Some(_) { return 10 }
+            if i == 0 {
                 child.write_all("6")?
                 let line = receive_line(mut child)? ?? return 2
                 let boot = read_receipt("",encode_request(Restart {}),line) ?? return 3
@@ -42,28 +39,21 @@ pub fn main() -> u8 fails { std.sys.IoError } {
                 s.board = .Some(boot.snap)
                 s.deadline = now
             }
-            if i == 25 {
-                let _ = drive(mut s,.Focused(true),now,jobs,results)
-                let _ = drive(mut s,.Press(4),now,jobs,results)
-            }
-            if i == 67 { let _ = drive(mut s,.Release(4),now,jobs,results) }
-            if i == 195 { let _ = drive(mut s,.Press(32),now,jobs,results) }
-            if i == 196 { let _ = drive(mut s,.Release(32),now,jobs,results) }
-            if i == 25 || i == 66 || i == 195 {
-                let key = sampled_input(s.held,s.pending)
-                s.pending = .Wait
-                if key != (if i == 195 { TypedMsg.LeftFire } else { TypedMsg.Fire }) { return 11 }
-                if s.release is .Some(_) || now < s.deadline { return 4 }
-                child.write_all(if key is .LeftFire { "4" } else { "3" })?
+            if i > 0 && s.release is .None && now >= s.deadline && turn < tape.len {
+                let code = tape.byte(turn)-48
+                let key = joystick()[code.to_u64()]
+                child.write_all("$code")?
                 let line = receive_line(mut child)? ?? return 5
+                std.sys.write_text("receipt$turn",line)?
                 let request = request_for(key) ?? return 6
                 let frame = read_receipt(checkpoint,request,line) ?? return 7
                 checkpoint = frame.state
-                log.push("result $i ${frame.snap.event} ${frame.snap.score}\n")
+                log.push("result $i ${frame.snap.event} ${frame.snap.score} $code ${frame.snap.gun} ${frame.snap.x}\n")
+                turn += 1
                 s.release = .Some(frame.snap)
                 s.exposure = 0
                 s.film_speed = s.speed
-                s.deadline = now
+                if turn == 1 { s.deadline = now }
             }
             let cue = project_film(mut s,now)
             for j in 0..sounds.len() {

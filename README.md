@@ -1,23 +1,65 @@
 # Stellar Defense: Blood Types
 
-The rules of this Atari BASIC shooter are written as
-[Blood](https://github.com/anomalyco/blood) traits. Given a sequence of
-joystick inputs, Blood's type checker infers the resulting board and score.
-During play, each joystick sample becomes a Blood type. The game asks the
-Blood 0.0.28 compiler library to infer the next state, animation and effects.
-Blood UI displays the result.
+[![Zoom into the alien, ship and laser to see the types inferred by Blood](media/stellar-defense.gif)](media/stellar-defense.mp4)
 
-Try it without running the game: in [typed/main.blood](typed/main.blood),
-the opening **Left + Fire** scores 290 points. Run `blood check` from
-`typed/`. In the final score argument of `_hit`, change just the outer
-`Even` to `Odd` (291 points). The stock compiler rejects the annotation
-with `type_mismatch`. This example only needs the stock compiler.
+[Watch with sound · 12 seconds](media/stellar-defense.mp4) · [Vertical video](media/stellar-defense-tiktok.mp4)
+
+**[Blood](https://github.com/anomalyco/blood)’s type checker computes 100% of
+gameplay state transitions, in real time.**
+
+Press **Left + Fire** on the first turn. The compiler infers a hit worth
+**290 points**. That score is part of the type it passes into the next turn.
+
+The [rules](typed/engine.blood) are Blood traits. On each turn, the
+[bundled Blood 0.0.28 compiler](tools/direct/embedded.blood) gets the previous
+state type and a joystick input. It infers the [next state](typed/film.blood),
+including enemy movement, ammunition, score and the next random seed.
+The native player samples the controls, schedules frames, draws the screen
+and plays sounds. Only the inferred state goes back into the rules.
+
+**Try claiming 291 points.** Run `blood check` in `typed/`. In the final
+score argument of `_hit` in [typed/main.blood](typed/main.blood), change
+just the outer `Even` to `Odd` and run the check again. The stock compiler
+rejects the extra point with `type_mismatch`.
 
 Based on [Mike Colvin’s 1983 Atari BASIC game](https://www.atarimagazines.com/v1n6/inthepublicdomain.php).
 
-Watch the same opening played two ways: [12-second demo](media/stellar-defense.mp4)
-· [vertical video](media/stellar-defense-tiktok.mp4). The [Bloodshot edit](tools/film/render.js)
-uses scripted inputs, the bundled compiler's answers and the game's own graphics and sounds.
+The [Bloodshot edit](tools/film/render.js) rewinds the opening shot and
+replays the impact at ¼ speed. The text scrolling inside the sprites is the
+compiler's answer for that shot. The footage uses scripted inputs at speed C
+and the game's own graphics and sounds.
+
+<details>
+<summary>Source breakdown: how many lines are type declarations?</summary>
+
+**97.6% of the game rules** (882 of 904 lines) are structs, enums, traits
+or empty `impl` blocks. The remaining 22 lines are generic helper functions
+and namespace declarations. Across the **whole player**, including the UI,
+audio and compiler bridge, the same categories account for **37.5%**
+(2,897 of 7,717 lines).
+
+![Treemap of the player: 1,865 lines of empty impls, 746 of structs and enums, 286 of traits, 3,227 of functions and 1,593 of methods and other code.](media/type-share.svg)
+
+Each rectangle represents source lines. For example, `impl<P> BeamPoints<P>
+for BeamHit<P> {}` connects a hit to its points without a method body.
+The mint area also includes ordinary data types. The percentages describe
+source layout; they don't measure how much work the compiler does.
+
+**Counting method**
+
+Run `bun tools/type-share.js` to reproduce the counts or add `--write` to
+regenerate the chart. The [counter](tools/type-share.js) groups nonblank,
+non-comment lines by top-level declaration, including attributes and
+generated tables. Functions and `impl` blocks with methods count in blue,
+including their signatures. Blue also includes namespaces and FFI bindings.
+
+The rules are the seven [typed/](typed/) files loaded during play.
+The whole player adds the release sources in `src/` and the three Blood
+files from `tools/direct/` linked into the executable. Tests, examples,
+manifests, development tools, the historical port and third-party sources
+(including Blood itself) are excluded.
+
+</details>
 
 ## Play with Blood UI
 
